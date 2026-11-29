@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 1.6.0-beta.8
+
+**A new launcher and a new in-game menu, CRTs with one setting, and online play smoothed out from playtesting.** The
+launcher looks like the in-game menu: your games as a grid of pictures (each game's last screen), with search and
+genre and series filters, and only the settings that matter before a game starts. The in-game menu is in tabs, the
+same nine in every game, with only what you change while playing, and a CRT look that is sharp on a 15 kHz screen;
+the online match's menu is in tabs too. A CRT needs one setting and nothing installed on Windows. Online, the
+modes start at once, the other player picks their own Ball battle fighter, chat lines wrap and can be recalled, and
+fighters no longer go missing in the Street Fighter II games' Ball battle and modes. The collection has an icon.
+Both players of an online match need this version.
+
 - **The Ball battle's Widescreen** is its own (on in the Enhanced preset): it widens the court while the Ball battle
   lasts, and the game's own Widescreen (the Display tab's) is as it was afterwards. Online the host chooses it for both.
 - **A leaner in-game menu**: each tab keeps what a player changes while playing, the most changed first (Game: free
