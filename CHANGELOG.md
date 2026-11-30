@@ -5,6 +5,8 @@
 - **Online: shorter waiting room.** Each player's list of games shows only the ones you both have, with Show all to see
   the rest, so a player with many games no longer pushes everyone else down the page.
 
+- **The Punisher** gains an optional 16:9 view under **Display → Widescreen**. Players can move into the extra
+  space on both sides, and the barrel bonus sight can aim all the way to either edge.
 ## 2.0.0
 
 **CPS-2 Recomp 2.0: out of beta, with a new launcher and a new in-game menu.** The launcher opens at once and shows
