@@ -19,7 +19,6 @@
 #include <condition_variable>
 #include <mutex>
 #include <map>
-#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -426,6 +425,9 @@ private:
     // (the Tabs layout: the game chosen in the grid, and each game's picture: its last screen, picture.png, or its
     // newest screenshot; looked for again now and then)
     size_t picked_game_ = static_cast<size_t>(-1);
+    // (the Tabs layout's Library: a gamepad's or the keyboard's press on a tile takes the ring to its pane's first
+    // button, and Back from the pane takes it back to the tile)
+    bool focus_pane_ = false, focus_tile_ = false, pane_focused_ = false, pane_focused_now_ = false;
     // The Library tab's filters (kept while the launcher is open): the text searched for and the series chosen
     char library_search_[96] = {};
     // The Library's drawers: closed when the launcher opens; Update opens by itself once, when a new version is found
@@ -529,7 +531,6 @@ private:
     bool room_in_ = false;
     bool room_lists_ = true; // (the check-in brings the Online page's lobby list too: until a service answers without it)
     std::vector<std::string> room_answered_;
-    std::set<std::string> games_shown_; // (the players whose whole games list is open on the Online page)
     std::vector<std::string> room_chimed_;  // (the invitations that have been chimed for)
 #ifdef LAUNCHER_UPDATE_REPO
     std::unique_ptr<launcher::Updater> updater_;
