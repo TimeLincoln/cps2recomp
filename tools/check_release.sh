@@ -28,7 +28,8 @@ work=work/$GAME/check
 build=build/$GAME-nocode
 mkdir -p "$work" "$build/no-game-code/gen"
 python3 tools/gamecfg.py --header "$build/no-game-code/gen/game_info.h" "$GAME"
-cmake -S . -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DGAME="$GAME" -DGAME_DIR="$PWD/games/$GAME" \
+# (ccache as build.mk's: CCACHE_ARGS from make, or none when run by itself)
+cmake -S . -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DGAME="$GAME" ${CCACHE_ARGS:-} -DGAME_DIR="$PWD/games/$GAME" \
     -DWORK_DIR="$PWD/$build/no-game-code" > /dev/null
 ninja -C "$build" "$GAME" > /dev/null
 translated=build/$GAME/$GAME

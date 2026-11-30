@@ -12,6 +12,12 @@
 # 40 minutes on a ten-core Mac (one game at a time, 73).
 #   tools/release/checks.sh            JOBS=1 tools/release/checks.sh: one game at a time
 #
+# A step that passed before with the same inputs is skipped (said as "skipped"): the same program, compiled from the
+# same files, with the same game folder, tools, found code and ROM set (tools/release/check_key.py), and the same
+# step; the passes are kept in ~/.cache/cps2recomp/checks (CHECKS_CACHE), for every tree. ALL=1: run every step.
+# A game whose build fails, or whose key cannot be made, runs every step.
+#   ALL=1 tools/release/checks.sh       every step, passed before or not
+#
 # Every game's code must have been found first (work/<id>/entries.txt: make GAME=<id> explore, or
 # tools/seed_entries.sh from a tree where it was): a tree without it translates from guesses, and check and
 # check-blocks fail for that alone. The checks stop at once if a game has none.
@@ -21,11 +27,25 @@ cd "$ROOT"
 LOGS=build/release-checks
 mkdir -p "$LOGS"
 
+CACHE="${CHECKS_CACHE:-$HOME/.cache/cps2recomp/checks}"
+key=""
 step() { # game, step's name, make's arguments
     game=$1 name=$2
     shift 2
+    # (the step's own key: the game's inputs, the step and its arguments)
+    passed=""
+    if [ -n "$key" ]; then
+        passed="$CACHE/$(printf '%s %s %s\n' "$key" "$name" "$*" | shasum -a 256 | cut -c1-64)"
+        if [ "${ALL:-}" != 1 ] && [ -f "$passed" ]; then
+            echo "$game $name: skipped (passed $(cat "$passed") with the same inputs)"
+            return
+        fi
+    fi
     if make GAME="$game" "$@" > "$LOGS/$game.$name.log" 2>&1; then
         echo "$game $name: passed"
+        if [ -n "$passed" ]; then
+            mkdir -p "$CACHE" && date '+%Y-%m-%d %H:%M' > "$passed"
+        fi
     else
         echo "$game $name: FAILED ($LOGS/$game.$name.log)"
         failed=1
@@ -40,6 +60,8 @@ if [ "${1:-}" = --game ]; then
         exit 1
     fi
     step "$game" build
+    # (the build never skipped: its key is made from what it compiled)
+    [ "$failed" = 0 ] && key=$(python3 tools/release/check_key.py "$game")
     step "$game" check check
     step "$game" blocks check-blocks
     if [ -f "games/$game/movies/ladder.txt" ]; then
@@ -67,6 +89,8 @@ fi
 # (each step's line as it ends, kept for the summary)
 printf '%s\n' $GAMES | xargs -P "${JOBS:-3}" -n 1 "$0" --game | tee "$LOGS/steps.txt"
 failed=$(sed -n 's/^\([^ ]*\) \([^:]*\): FAILED.*/\1:\2/p' "$LOGS/steps.txt" | tr '\n' ' ')
+skipped=$(grep -c ': skipped' "$LOGS/steps.txt")
+[ "$skipped" -gt 0 ] && echo "$skipped steps skipped: passed before with the same inputs (ALL=1 runs them)"
 if make check > "$LOGS/repository.log" 2>&1; then echo "make check: passed"; else echo "make check: FAILED"; failed="$failed check"; fi
 if [ -n "$failed" ]; then
     echo "failed: $failed"
