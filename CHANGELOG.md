@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 2.1.0
+
+**An FPS counter, training recordings that start when you are ready, and a shorter online waiting room.** Display
+has an FPS counter. In training, Record can count down before it starts, and replays can keep the wait before the
+first press. The Online page's waiting room lists only the games you and each other player both have. The Punisher
+gains an optional widescreen view. A new install's library shows every game before its ROM sets are found, the
+Controllers page can clear the keyboard, and Android sound no longer crackles on devices such as the Retroid Pocket 5.
 
 - **An FPS counter** (Display tab, off by default): the frames shown each second, at the top right. Under 60 means
   this machine is not keeping up.
@@ -15,6 +21,16 @@
 
 - **The Punisher** gains an optional 16:9 view under **Display → Widescreen**. Players can move into the extra
   space on both sides, and the barrel bonus sight can aim all the way to either edge.
+
+- **Clear keyboard** on the Controllers page: every key of the player shown becomes Not set and their gamepad stays as
+  it is, so a player on a gamepad who types in the chat or the lobby throws no punches.
+
+- **The launcher's Library on a new install** shows every game, dimmed with "No ROM set" until its set is found,
+  instead of a blank page with only Find your games.
+
+- **Android sound** asks for a buffer the size of the device's own, which stops a crackle every half second heard on
+  some devices (Retroid Pocket 5).
+
 ## 2.0.0
 
 **CPS-2 Recomp 2.0: out of beta, with a new launcher and a new in-game menu.** The launcher opens at once and shows
