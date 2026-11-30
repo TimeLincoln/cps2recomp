@@ -41,7 +41,10 @@ step() {
 
 [ "${NO_AUDIT:-}" = 1 ] || step "audit" tools/audit.sh
 
-# (CCACHE_BASE, if set: the folder each container keeps its per-target caches in, mounted at /ccache)
+# (CCACHE_BASE: the folder each target keeps its cache in, a container's mounted at /ccache; by default one for
+# every tree, lib.sh's setup_ccache)
+CCACHE_BASE="${CCACHE_BASE:-$HOME/.cache/cps2recomp/ccache}"
+export CCACHE_BASE
 if [ -n "${CCACHE_BASE:-}" ]; then
     mkdir -p "$CCACHE_BASE"
     CCACHE_BASE="$(cd "$CCACHE_BASE" && pwd)"

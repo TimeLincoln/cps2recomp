@@ -160,5 +160,9 @@ foreach (target ${GAME} ${GAME}-check)
     # (a char is signed, as on x86 and Apple's ARM, also on Linux ARM64, whose own is unsigned: every build does the
     # same sums)
     target_compile_options(${target} PRIVATE -fsigned-char)
-    target_compile_definitions(${target} PRIVATE RECOMP_VERSION="${RECOMP_VERSION}" RECOMP_COMMIT="${RECOMP_COMMIT}")
 endforeach ()
+# The version and the commit go to the one file that says them (online play's hello and log), not to every file:
+# as every file's flags they changed the command line of all of them with each commit, so ninja built everything
+# again and ccache's direct mode never hit (only its slower preprocessed mode did)
+set_source_files_properties(port/netplay.cpp PROPERTIES COMPILE_DEFINITIONS
+    "RECOMP_VERSION=\"${RECOMP_VERSION}\";RECOMP_COMMIT=\"${RECOMP_COMMIT}\"")
