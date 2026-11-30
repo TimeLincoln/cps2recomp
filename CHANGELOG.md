@@ -5,6 +5,11 @@
 - **An FPS counter** (Display tab, off by default): the frames shown each second, at the top right. Under 60 means
   this machine is not keeping up.
 
+- **Training: when recordings start.** **Dummy → Recording starts** can count down one or three seconds before
+  Record keeps anything, with your controls already working player 2 so you can put it in place. **Dummy → Replays
+  start** chooses whether Replay and the answer with the recording begin at the first press (as before, for an answer
+  on the first frame) or as recorded, with the wait before it kept.
+
 - **Online: shorter waiting room.** Each player's list of games shows only the ones you both have, with Show all to see
   the rest, so a player with many games no longer pushes everyone else down the page.
 
