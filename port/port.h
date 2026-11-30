@@ -489,6 +489,14 @@ struct Port {
     void LagMeasure();
     void LagPressed(uint64_t ns);
     void LagShown(bool ran, uint64_t ns);
+    // The FPS counter (the Display page's fps_counter): the frames handed to the screen each second, counted over the
+    // last half second; the window's to say (FrameShown)
+    struct Fps {
+        double rate = 0;
+        uint64_t from = 0;
+        unsigned frames = 0;
+    } fps;
+    void FrameShown(uint64_t ns);
     std::string LagLine() const;
     void SoundTest();
     void MusicTest();

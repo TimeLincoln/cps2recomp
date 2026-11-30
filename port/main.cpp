@@ -681,6 +681,11 @@ void RegisterPortFeatures() {
                                   "run-ahead takes off, the port's own time from the press to the screen's refresh that shows that "
                                   "frame (with VSync on, full screen on Windows; else to handing the frame to the screen), and the "
                                   "sum. Your screen's own delay comes on top of it."});
+    TheGame().features.push_back({"fps_counter", "Display", "FPS counter",
+                                  "The frames shown each second, in the top right corner: 60 at the board's full speed (its "
+                                  "screen's 59.6). Fewer means this machine is not keeping up (run-ahead's frames, a heavy shader, "
+                                  "a slow processor). The game's own slowdown is not counted here (the board's screen goes on at "
+                                  "its rate); slow motion and fast forward are said at the bottom."});
     // (online play's readout, each player's own: Port::Shown)
     TheGame().features.push_back({"online_ping", "Online", "Ping",
                                   "The host sees its highest estimated ping to a guest. A guest sees the estimate to the farthest player through the host.",
@@ -2005,8 +2010,11 @@ void Port::Overlays(uint32_t *px, int W, int H, std::vector<SDL_Rect> *panels, b
         snprintf(text, sizeof(text), "%s  %d:%02d", recomp::Tr("RECORDING VIDEO"), seconds / 60, seconds % 60);
         status(text, said * 14);
     }
+    // (the FPS counter's line at the top right: below what online draws there, the names and the network readout)
+    float fpsY = 2;
     // (online: each player's name along the top, on their side, and a win streak of two or more)
     if (net && !connecting) {
+        fpsY = 15;
         const recomp::text::Canvas canvas{px, W, H};
         auto under = [&](int side, float y, const std::string &text, recomp::text::Color colour) {
             const float width = recomp::text::TextWidth(text.c_str(), 1);
@@ -2151,6 +2159,7 @@ void Port::Overlays(uint32_t *px, int W, int H, std::vector<SDL_Rect> *panels, b
                 }
                 y += 7;
             }
+            fpsY = std::max(fpsY, y + 1);
         }
         // The chat: its lines at the left, above the super gauges, the newest lowest, and the line being typed under them
         float y = H - 44.0f;
@@ -2232,6 +2241,19 @@ void Port::Overlays(uint32_t *px, int W, int H, std::vector<SDL_Rect> *panels, b
                     panels->push_back({static_cast<int>(x) - 6, static_cast<int>(top) - 4, static_cast<int>(width) + 13, 16});
                 }
             }
+        }
+    }
+    // The FPS counter (Display): the frames handed to the screen a second (Port::FrameShown), in the small letters
+    if (notices && FeatureOn("fps_counter")) {
+        const recomp::text::Canvas canvas{px, W, H};
+        char text[16];
+        snprintf(text, sizeof(text), "%.0f FPS", fps.rate);
+        const float width = recomp::text::SmallTextWidth(text, 1) - 1;
+        const float x = W - 3 - width;
+        canvas.Fill(x - 2, fpsY, width + 4, 7, {20, 22, 30, onlineOpacity.panel});
+        canvas.SmallText(x, fpsY + 1, 1, {255, 255, 255, onlineOpacity.ink}, text);
+        if (panels) {
+            panels->push_back({static_cast<int>(x) - 2, static_cast<int>(fpsY), static_cast<int>(width) + 5, 7});
         }
     }
     // (online: the menu (Port::OpenOnlineMenu), in the middle, over the game, which goes on; the port's own, not the
@@ -3603,6 +3625,20 @@ void Port::LagMeasure() {
 void Port::LagPressed(uint64_t ns) {
     if (!lag.pressedAt && !menu.IsOpen()) {
         lag.pressedAt = ns;
+    }
+}
+
+void Port::FrameShown(uint64_t ns) {
+    if (!fps.from || ns < fps.from) {
+        fps.from = ns;
+        fps.frames = 0;
+        return;
+    }
+    fps.frames++;
+    if (ns - fps.from >= 500000000ull) {
+        fps.rate = fps.frames * 1e9 / static_cast<double>(ns - fps.from);
+        fps.from = ns;
+        fps.frames = 0;
     }
 }
 

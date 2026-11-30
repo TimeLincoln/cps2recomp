@@ -1369,6 +1369,7 @@ int RunWindowed(Port &port) {
         // clock can be and the screen's refreshes are followed; else to its handing over)
         const uint64_t up = Arcade().Handed();
         port.LagShown(ran, up ? up : SDL_GetTicksNS());
+        port.FrameShown(SDL_GetTicksNS());
 
         if (syncScreen && !port.opt.unthrottled && !FastForward()) {
             // (paced by the screen: the picture just shown waited for its refresh; the frame delay waits before the next)

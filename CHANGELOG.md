@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **An FPS counter** (Display tab, off by default): the frames shown each second, at the top right. Under 60 means
+  this machine is not keeping up.
+
 - **Online: shorter waiting room.** Each player's list of games shows only the ones you both have, with Show all to see
   the rest, so a player with many games no longer pushes everyone else down the page.
 
