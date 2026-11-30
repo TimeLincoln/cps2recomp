@@ -17,7 +17,7 @@ bad() { echo "ARCHIVE FAIL ($archive): $1"; status=1; }
 for archive in "$@"; do
     dir="$(mktemp -d)"
     case "$archive" in
-        *.zip|*.apk) unzip -q "$archive" -d "$dir" ;;
+        *.zip|*.apk) unzip -qo "$archive" -d "$dir" ;;
         *) tar -xzf "$archive" -C "$dir" ;;
     esac
     names="$(cd "$dir" && find . -type f | sort)"
