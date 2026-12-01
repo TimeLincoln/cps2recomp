@@ -3853,7 +3853,7 @@ namespace {
     // The online settings of a match this machine hosts or joins: its own input delay (the in-game menu's Your input
     // delay, else the launcher's, as said with --launcher-net-delay or kept in launcher.ini; --net-delay over both), and,
     // hosting, whether it is in the lobby and lets viewers watch (from the in-game menu: the launcher's name and choices)
-    void ApplyOnlineSettings(Netplay::Settings &settings, const Options &options, bool fromMenu) {
+    void ApplyOnlineSettings(Netplay::Settings &settings, const Options &options, bool fromMenu, int ahead) {
         const int chosen = FeatureSetting("online_host_delay");
         int global = options.launcherNetDelay;
         const bool hosting = settings.hosting || fromMenu; // (from the in-game menu: hosting, always)
@@ -3877,7 +3877,7 @@ namespace {
         settings.delay = global >= 0 ? global : Netplay::kDefaultDelay;
         if (chosen > 0) settings.delay = chosen - 1;
         if (options.netDelayOverride >= 0) settings.delay = options.netDelayOverride;
-        settings.runAhead = AheadChosen(); // (said to the others, for their network readout)
+        settings.runAhead = ahead; // (said to the others, for their network readout)
         if (hosting && FeatureOn("online_unlisted")) settings.listed = false;
     }
 }
@@ -3896,7 +3896,7 @@ void Port::HostFromMenu() {
     settings.solo = true;
     settings.arcade = false;
     settings.port = Netplay::kDefaultPort;
-    ApplyOnlineSettings(settings, opt, true);
+    ApplyOnlineSettings(settings, opt, true, AheadChosen());
     settings.renewCode.clear();
     settings.renewSecret.clear();
     waitingHost = std::make_unique<Netplay>(settings);
@@ -3986,7 +3986,7 @@ void Port::BackToSolo(bool stillHosting) {
         fprintf(stderr, "online: playing alone again\n");
         return;
     }
-    ApplyOnlineSettings(settings, opt, true);
+    ApplyOnlineSettings(settings, opt, true, AheadChosen());
     settings.invite.clear();
     settings.inviteName.clear();
     waitingHost = std::make_unique<Netplay>(settings);
@@ -4533,7 +4533,7 @@ bool Port::StartOnline(std::string &error) {
         error = "online play: not with --rollback-test, --movie or --state-load";
         return false;
     }
-    if (!opt.net.watching) ApplyOnlineSettings(opt.net, opt, false);
+    if (!opt.net.watching) ApplyOnlineSettings(opt.net, opt, false, AheadChosen());
     net = std::make_unique<Netplay>(opt.net);
     zoom.Forbid(); // (both players see the whole picture, as the board shows it)
     if (opt.headless && !net->Arcade()) {
