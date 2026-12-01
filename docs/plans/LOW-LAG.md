@@ -73,10 +73,21 @@ earlier than the refresh, by a time the refreshes don't say.
 - **Checks:** frame_delay_test.cpp grows cases for a compositor lead. Each platform logs the delay it worked out and
   the refreshes missed, the same lines Windows logs.
 
+### 2b. Early frame (done)
+
+The board reads the controls once a frame, so a press waits up to 16.7 ms (8 on average) for the next read, on the
+board and in the port alike; run-ahead can't take that wait away. **Early frame** (Game page, off by default) starts
+the next frame as soon as a press or a release comes, at most a frame early, the frames after it on the board's clock
+(docs/FEATURES.md). Online it needs no change to the protocol: the early frame's controls are sent as it runs.
+Measured on the Mac (ssf2t, 120 Hz window, VSync off, press to the compositor's display time): 16.5 / 17.4 ms without
+it, 10.1 / 10.7 ms with it. The same measurement found VSync off lower than VSync on at 120 Hz in a window
+(18.6 / 23.3 against 26.1 / 27.0 ms): the frame delay had no room (work + margin + lead over a 8.3 ms refresh).
+
 ### 3. A Lowest lag choice
 
-One row (Display, or the launcher's Display page): **Lowest lag**. It sets run-ahead to Auto, VSync and the frame
-delay to whatever part 2 measured as lowest on this machine, and one frame in flight. The row's description advises
+One row (Display, or the launcher's Display page): **Lowest lag**. It sets run-ahead to Auto, Early frame on, VSync
+and the frame delay to whatever part 2 measured as lowest on this machine (on the Mac at 120 Hz in a window: VSync
+off), and one frame in flight. The row's description advises
 a screen's game mode and VRR. It does not touch the board's speed or slowdown. The README gets one line: less input
 lag than the board, as an option.
 
