@@ -807,15 +807,16 @@ void RegisterPortFeatures() {
                                       "and one controller each, everyone chooses 1.",
                                       0, {"1", "2"}});
     }
-    // (display_picture: the GPU's picture, --video gpu, unless the CPU's is chosen, --video native; docs/NATIVE_VIDEO.md; read
-    // as the game starts. It was display_gpu, off by default, while the GPU's was a test.)
-    TheGame().features.push_back({"display_picture", "Display", "Picture drawn by",
-                                  "The GPU: the game's picture drawn on the graphics card from what the game's code hands over (its "
-                                  "sprites, its scroll layers and palettes), the same picture pixel for pixel; frames it cannot draw "
-                                  "yet (a shader preset, the modes that put two pictures together) are drawn by the CPU, and so is "
-                                  "everything on a machine whose graphics card cannot be used. The CPU: every frame drawn by the "
-                                  "processor, as before. Takes effect when the game starts.",
-                                  0, {"The GPU", "The CPU"}});
+    // (display_drawn: the CPU's picture, --video native, unless the GPU's is chosen, --video gpu; docs/NATIVE_VIDEO.md; read
+    // as the game starts. It was display_picture, the GPU by default, and before that display_gpu, off, while the GPU's
+    // was a test: a new name, so that settings files that kept display_picture's default all start on the CPU.)
+    TheGame().features.push_back({"display_drawn", "Display", "Picture drawn by",
+                                  "The CPU: every frame drawn by the processor. The GPU: the game's picture drawn on the graphics "
+                                  "card from what the game's code hands over (its sprites, its scroll layers and palettes), the "
+                                  "same picture pixel for pixel; frames it cannot draw yet (a shader preset, the modes that put two "
+                                  "pictures together) are drawn by the CPU, and so is everything on a machine whose graphics card "
+                                  "cannot be used. Takes effect when the game starts.",
+                                  0, {"The CPU", "The GPU"}});
     // (display_vsync: Presenter::SetVsync, issue #185)
     TheGame().features.push_back({"display_vsync", "Display", "VSync",
                                   "Each picture shown when the screen refreshes, so the picture never tears. The game keeps the "
@@ -1143,7 +1144,7 @@ bool Port::Init(std::string &error) {
     if (opt.video == "cpu") {
         opt.video = "native";
     }
-    const bool gpu = opt.video == "gpu" || (opt.video.empty() && FeatureValue("display_picture") == 0);
+    const bool gpu = opt.video == "gpu" || (opt.video.empty() && FeatureValue("display_drawn") == 1);
     if (opt.video == "native" || gpu || opt.video.empty()) {
         machine->nativeVideo.recording = true;
         machine->nativeVideo.drawsPicture = true;
@@ -5171,7 +5172,7 @@ std::string LauncherFeatureList() {
     // recomp-common settings.h's kFeatureLauncher. The board's own settings are its own card on the game's page, and
     // Keyboard only is on the Controllers page: launcher/src/description.cpp)
     static const char *const kInLauncher[] = {
-        "window_size", "display_picture", "display_vsync", "overlay_opacity",                //  the window and how it is drawn
+        "window_size", "display_drawn", "display_vsync", "overlay_opacity",                //  the window and how it is drawn
         "crt_output", "crt_display",                                                 // the arcade monitor's mode
         "online_first_to", "online_unlisted", "online_host_delay", "online_people",   // set before hosting
         "online_hide_names", "online_hide_streak", "online_chat_size", // how a match shows (port/menu.cpp: launcher only)
@@ -5218,9 +5219,9 @@ void Usage() {
             "  --sound SIDE           driver (the sound program as ordinary code), z80 (the program itself),\n"
             "                         check (both, every write to the chip compared)\n"
             "  --video SIDE           gpu (the window's picture drawn on the GPU from the records the game's video\n"
-            "                         code hands over, where it can be: the default, unless the Display page's\n"
-            "                         Picture drawn by says the CPU), native or cpu (drawn from those records on\n"
-            "                         the CPU), board (the picture from the board's registers and memories, the\n"
+            "                         code hands over, where it can be: when the Display page's Picture drawn by\n"
+            "                         says the GPU), native or cpu (drawn from those records on the CPU: the\n"
+            "                         default), board (the picture from the board's registers and memories, the\n"
             "                         reference), check (the native interface the game's video code hands over\n"
             "                         compared with the board's, every record: docs/NATIVE_VIDEO.md), gpu-check\n"
             "                         (that, and each frame drawn on the GPU from it too, read back and compared)\n"

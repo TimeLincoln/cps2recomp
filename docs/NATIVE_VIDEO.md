@@ -868,8 +868,9 @@ Sizes: S a session, M a few, L a week or more. Done:
   window, the readouts over it, the game's side in the save state for online play's rollback; guest boards' stages under
   the game's fighters, each drawn from its own board's records on the same device and put together in one pass
   (in the game's frame's last pass, colours.frag reading the stage's picture: its pieces in front of the fighters, the game's panel over all).
-- **The GPU picture by default** (the Display page's **Picture drawn by**, the GPU unless the CPU is chosen; `--video
-  gpu`, or `native`/`cpu` and `board` for the CPU's), after it was looked at in the window. Frames it cannot draw are the
+- **The GPU picture on the Display page** (**Picture drawn by**: the CPU unless the GPU is chosen, `display_drawn`;
+  `--video gpu`, or `native`/`cpu` and `board` for the CPU's). It was the default for a while (`display_picture`); the
+  CPU's is again, as the GPU's shows the same picture and is the less tried on players' machines. Frames it cannot draw are the
   CPU's: those put together on the CPU (`MarkPictureMade`: the spares, the endless battle, the colour editor), a shader
   preset's (OpenGL), and every frame where the window is not drawn with SDL_GPU (no usable device: SDL's renderer; a
   GLES window on Android) or the GPU's picture cannot be made there (it says so and goes on with the CPU's).

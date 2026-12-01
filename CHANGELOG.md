@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The picture is drawn by the CPU by default again.** The Display page's **Picture drawn by** starts on the CPU, for
+  everyone, a choice made before too (the GPU draws the same picture, pixel for pixel, and is the less tried on players'
+  machines). Choose The GPU there to have it back. `--video gpu` as before.
 - **Run-ahead in the Alternative modes.** Ball battle, survival, VS CPU and the team battle now run ahead like a
   normal match (Auto too). It stays off only with another stage drawn behind the fight (the endless battle's shuffle
   and scroll, the ring out), whose own machine's sound the frames ahead would mix in again.
