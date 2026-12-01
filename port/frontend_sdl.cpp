@@ -563,6 +563,24 @@ int RunWindowed(Port &port) {
     int zoomRow = port.zoom.Choice();
     const double kFrameNs = 1e9 / Machine::kFramesPerSecond;
     uint64_t nextFrame = SDL_GetTicksNS();
+    // (Early frame, the Game page's: the wait for the board's next frame cut short by a press or a release of the
+    // players' controls, so the frame that reads it starts at once. The controls as the keys and the gamepads are held,
+    // each player's in 16 bits: as they were when the frame before read them, and as they are while it waits)
+    const auto controlsHeld = [&]() {
+        int keyCount = 0;
+        const bool *keys = SDL_GetKeyboardState(&keyCount);
+        uint64_t held = 0;
+        for (int player = 0; player < Players() && player < Machine::kMaxPlayers; player++) {
+            uint16_t one = keyboard.Read(keys, player, false, false);
+            if (player < recomp::kBindMaxPlayers && playerPads[player]) {
+                one |= ReadGamepad(playerPads[player], player);
+            }
+            held |= static_cast<uint64_t>(one) << (16 * player);
+        }
+        return held;
+    };
+    uint64_t controlsRead = 0;
+    uint64_t earlyFrames = 0; // (how many frames a press started early: the log, as the game ends)
     bool running = true;
     // The CRT picture (the menu's command: recomp-common's crt_picture.h): a test grid in place of the game, which
     // doesn't run meanwhile; the player's presses its own
@@ -1010,6 +1028,7 @@ int RunWindowed(Port &port) {
             for (int player = 0; player < Machine::kMaxPlayers; player++) {
                 port.pad[player] = pads[player] & ~heldAtClose;
             }
+            controlsRead = controlsHeld(); // (Early frame: what this frame reads, the wait below compared with it)
         }
 
         // The window takes the picture's shape again when that changes (widescreen, or the Display page's
@@ -1387,9 +1406,34 @@ int RunWindowed(Port &port) {
             } else if (const uint64_t start = Arcade().BoardStart(nextFrame, now); start > now) {
                 // (the board's frame due at nextFrame; with VSync on, started later by the frame delay, but the frames
                 // still the board's: nextFrame, the board's clock, goes on as it was)
-                SDL_DelayPrecise(start - now);
+                if (FeatureOn("early_frame") && !FeatureOn("display_vsync") && port.opt.moviePlay.empty() && !port.opt.autoPlay &&
+                    !(port.net && port.net->Watching())) {
+                    // (Early frame: started as soon as the controls change, but never before the frame before was due,
+                    // so it is at most a frame early, and the frames after it keep the board's clock)
+                    const uint64_t earliest = nextFrame - static_cast<uint64_t>(kFrameNs);
+                    for (uint64_t at = now; at < start; at = SDL_GetTicksNS()) {
+                        if (at >= earliest) {
+                            SDL_PumpEvents(); // (the keys' and the gamepads' state brought up to now; their events wait for the loop)
+                            if (controlsHeld() != controlsRead) {
+                                earlyFrames++;
+                                break;
+                            }
+                        }
+                        const uint64_t left = start - at;
+                        if (left > 1500000) {
+                            SDL_DelayNS(500000); // (looked again every half millisecond)
+                        } else {
+                            SDL_DelayPrecise(std::min<uint64_t>(left, 250000));
+                        }
+                    }
+                } else {
+                    SDL_DelayPrecise(start - now);
+                }
             }
         }
+    }
+    if (earlyFrames) {
+        fprintf(stderr, "early frame: %llu frames started early by a press\n", static_cast<unsigned long long>(earlyFrames));
     }
     // (for the checks: what a shaded window showed last, CPS2RECOMP_SHADER_SHOT=FILE.png)
     if (const char *shot = getenv("CPS2RECOMP_SHADER_SHOT"); shot && presenter.Shaded()) {
