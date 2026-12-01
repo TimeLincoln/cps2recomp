@@ -487,7 +487,8 @@ void Register(const Description &description) {
     game.features.push_back({"frame_meter", page, "Frame meter",
                              "A row of cells for each player, one for every step of the game: green before a move can hit, red while it "
                              "can, blue after; yellow reeling from a hit, light blue from a guarded one; grey in the air."});
-    game.features.push_back({"health_refill", page, "Health refills", "A player's health comes back when they have not been hit for a moment."});
+    game.features.push_back({"health_refill", page, "Health refills", "A player's health comes back when they have not been hit for a moment.",
+                             kFeatureEnhanced}); // (on by default: the Enhanced preset, a new settings file's)
     fight::RegisterDummy(d.dummy);
     for (const char *name : {"damage_readout", "input_display", "hit_boxes", "frame_data", "frame_log", "frame_meter", "health_refill", "training_clock"}) {
         TrainingAids({name});
