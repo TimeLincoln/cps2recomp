@@ -28,6 +28,18 @@ B := build/$(GAME)
 GEN := $(WORK)/gen
 PORT := $(B)/$(GAME)
 export GAME B
+# ccache, where there is one (NO_CCACHE=1: not): one cache for every tree's builds, so that a game built again with only
+# the shared code changed compiles that alone, its translated code coming from the cache (the release's own caches
+# are tools/release/lib.sh's, one a system)
+CCACHE_ARGS := $(if $(NO_CCACHE),,$(if $(shell command -v ccache 2>/dev/null),-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache))
+ifneq ($(CCACHE_ARGS),)
+export CCACHE_DIR ?= $(HOME)/.cache/cps2recomp/ccache/dev
+export CCACHE_BASEDIR ?= $(CURDIR)
+export CCACHE_MAXSIZE ?= 8G
+else
+CCACHE_ARGS := -UCMAKE_C_COMPILER_LAUNCHER -UCMAKE_CXX_COMPILER_LAUNCHER
+endif
+export CCACHE_ARGS
 
 ROM ?= rom
 FRAMES ?= 3000
@@ -104,7 +116,7 @@ gen:
 	fi
 
 configure:
-	@cmake -S $(CR) -B $(B) -G Ninja -DCMAKE_BUILD_TYPE=Release -DGAME=$(GAME) \
+	@cmake -S $(CR) -B $(B) -G Ninja -DCMAKE_BUILD_TYPE=Release -DGAME=$(GAME) $(CCACHE_ARGS) \
 	  -DGAME_DIR=$(CURDIR)/games/$(GAME) -DWORK_DIR=$(CURDIR)/work/$(GAME) > /dev/null
 
 port: gen configure
