@@ -31,10 +31,11 @@ This is spelunkomp's #106 (`port/auto_ahead.h`, its docs/plans/AUTO-RUN-AHEAD.md
 - **How Auto chooses:** it picks 0 to 3 frames from the host's time per frame against the board's frame. It steps
   down at once when frames come late, and steps up slowly once the next level fits, the same thresholds as
   spelunkomp's.
-- **The cap:** Auto never runs further ahead than the game's own frames, the number the input lag readout finds in a
-  fight (`Port::Lag::game`). Past that, the picture shows the frames after a press with the controls guessed, so the
-  frames shown are not the game's. The cap also applies to a fixed choice: 3 frames on a game that answers in 2 runs
-  2.
+- **The cap:** run-ahead never runs further ahead than it can hide: the game's own frames after the one a press first
+  shows in, `Port::Lag::game - 1` (`Lag::game` is the frame the input lag readout finds a press first shows in, in a
+  fight). That far ahead, a press shows in the very next picture. One frame more would skip the first frame of what
+  the press does, the jump run-ahead is known for. The cap also applies to a fixed choice: 3 frames on a game that
+  answers in 3 runs 2. Online the same: the frames ahead run with the delayed controls, so the delay is never hidden.
   - The readout's search must run even when the readout is hidden, once a fight starts.
   - Until it has found the number, Auto runs at most 1.
 - **Online:** each player's own run-ahead already works (protocol 16). Auto is allowed online, capped the same way.
@@ -87,6 +88,10 @@ default (the user, 2026-12-01).
 - **The object latch:** `Machine` copies the object list at the vertical blank (`Video::LatchObjects`, and
   `LatchObjectsCps1` on the CPS-1 boards). Drawing the newest list the game has written, instead of the copy, would
   show sprites a frame sooner at no processor cost, unlike run-ahead's 2 to 3 times.
+  - Likely no gain (found while writing part 1): the layers are drawn line by line from the registers as they are, but
+    the game writes its scroll registers in the same vertical blank, from the same frame of logic as the object list.
+    Sprites from the newest list would then sit a frame ahead of the stage as it scrolls. Getting both a frame sooner
+    means running the next vertical blank, which is run-ahead 1. Confirm in the sims before dropping this part.
   - First find in the jtcps1 and jtcps2 sims which frame each part of the picture (objects, the scroll layers, the
     row and line scroll, the palette) is latched from. Sprites drawn early must not come apart from the layers they
     sit on: the life bars are layers, and the stage scrolls.
