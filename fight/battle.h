@@ -270,6 +270,10 @@ void RegisterTeamTag(float labelY);
 
 // Whether one of these modes is on, and ending it
 bool BattleMode();
+// Whether one of these modes is on with another stage's machine behind the fight (the endless battle's shuffle and
+// scroll, the ring out's stages): run-ahead is not run there (the game's noRunAhead), as its frames would mix that
+// machine's sound in again. The other modes' state is all in a save state (online rollback's too), so they run ahead.
+bool BattleNoRunAhead();
 // The player's stage (the menu's Stage page: session.h) in the survival, the team battle or the endless battle's one
 // stage when it is another game's, after the game's own in the list (the game's `stages` first): its number there, from
 // 1 (0: none, or the game's own). Such a match is fought on the game's first stage, and the other drawn behind it
