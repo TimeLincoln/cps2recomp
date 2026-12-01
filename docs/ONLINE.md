@@ -319,7 +319,8 @@ and how many.
   how to send or put away the line you're typing. Chat goes straight from one game to the other, as the
   controls do (through the host's to the others, with more machines): nothing of it passes through our service. While you type, the keyboard is the chat's, so a keyboard
   player's fighter stands still; a gamepad still plays.
-- **Run-ahead** works online, each player's own (Game page): it shows the frames after the one played with your
+- **Run-ahead** (Off, Auto, 1 to 3 frames) works online, each player's own (Game page); Auto too, which counts the
+  rollbacks' time among the frame's. It shows the frames after the one played with your
   controls as they are and the others' as guessed, then puts the game back, so the match itself is the same for
   everyone. A guess the frames ahead got wrong is put right on the next frame, as any rollback is. The **Input lag
   readout** (Display page) adds up what a press takes to show: the game's own frames, your delay, less run-ahead,

@@ -5,8 +5,10 @@
 // and the like), what to do around every frame, and their own state for save states.
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <functional>
 #include <initializer_list>
 #include <string>
@@ -30,6 +32,10 @@ struct Feature {
     // For a feature that is a choice of several things rather than on or off: their names, the first being
     // the one that means off (FeatureValue gives the number of the one chosen)
     std::vector<const char *> choices = {};
+    // A choice kept by name, as recomp-common's FeatureInfo::ids and ::numbered (settings.h): its ids, one for each choice,
+    // and what the numbers of an older build meant. Empty: kept by number.
+    std::vector<const char *> ids = {};
+    std::vector<const char *> numbered = {};
 };
 enum : unsigned {
     kFeatureEnhanced = 2,  // on in the launcher's "Enhanced" preset
@@ -188,6 +194,13 @@ bool FeatureOn(const char *name);
 void SetFeature(const char *name, bool on);
 // For a feature with choices: which is chosen (0: the first, which is off), and choosing
 int FeatureValue(const char *name);
+// A choice as text, among a feature's ids (Feature::ids): the id's place; text that is no id (or no ids): its number
+inline int ChoiceOfText(const std::vector<const char *> &ids, const std::string &text) {
+    const auto id = std::find_if(ids.begin(), ids.end(), [&](const char *each) { return text == each; });
+    return id != ids.end() ? static_cast<int>(id - ids.begin()) : atoi(text.c_str());
+}
+// A choice of a feature as --features names it (NAME=text): text as one of the feature's ids where it has them, else as its number
+int FeatureChoiceNamed(const std::string &name, const std::string &text);
 void SetFeatureValue(const char *name, int value);
 // ... for this run only, settings.ini left as it is (online play: the host's choices, port/netplay.h)
 void SetFeatureForNow(const char *name, int value);

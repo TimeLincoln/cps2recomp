@@ -35,6 +35,26 @@ practice point on the Game page, and on the Display page how the picture is fitt
 `display_shape`: `port/present.h`) and the size it opens at (`window_size`). The first choice of each
 is how the port always drew it, so they are the same in every preset.
 
+**Run-ahead** (`run_ahead`, `Port::RunAhead`, `port/auto_ahead.h`) is Off, Auto, 1, 2 or 3 frames, and Off by default.
+It is kept by name (`run_ahead_id`), so a saved `run_ahead = 2` is still 2 frames and an older build reads Auto as Off;
+`--features run_ahead=N` is N frames and `run_ahead=auto` is Auto.
+- **Never past the game's own lag.** The frames run ahead are never more than `Port::Lag::game`, the frames the game
+  takes to show a press, which the input lag search finds in a fight (it runs whenever run-ahead is on, with the
+  readout hidden if its row is off). Until it is found, Auto runs 1 at most and a fixed choice runs as chosen.
+- **Auto** picks 0 to 3 frames from the port's time for a frame against the board's frame (about 16.8 ms).
+  - Down at once, a level at a time: 3 frames over the board's frame within the last 30.
+  - Up slowly: after 3 s at a level with at most 1 frame over, when the next level's cost fits in 85% of the board's
+    frame. The cost is the frame's other work (95th percentile of the 3 s) plus the level's frames, each a board
+    frame's work (95th percentile).
+  - A step up taken back within 10 s doubles the wait before the next (30 s at most); a minute at a level sets it
+    back to 3 s.
+  - Online it counts the rollbacks' frames in the frame's time, so a stretch of them steps it down.
+- The input lag readout says `RUN-AHEAD AUTO -N` with Auto on, N being the level in use.
+- Checks: `make check-auto-ahead` (the controller, the cap and the setting, no game data) and
+  `make GAME=<id> check-run-ahead` (every frame's state hash the same with run-ahead on and off).
+  `CPS2RECOMP_AHEAD_LOG=1` says each change of Auto's level and why; `CPS2RECOMP_AHEAD_FORCE_CYCLE=N` forces the
+  level through every change every N frames, for the check.
+
 ## Players and buttons
 
 A game says in its `game.cfg` how many play at once (`players = 3`; two unless it says, four at most) and, if it is not

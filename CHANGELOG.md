@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Run-ahead: Auto, and never past the game's own lag.** Game → Run-ahead is Off, Auto, 1, 2 or 3 frames (Off
+  stays the default, and a saved 1 or 2 frames is kept). Auto picks 0 to 3 frames as this machine keeps up: fewer as
+  soon as frames start coming late, more again once a few seconds show the next fits. Run-ahead never runs more frames
+  than the game's own lag, which the input lag search finds in a fight (until then Auto runs 1 at most); the readout
+  shows `RUN-AHEAD AUTO -N`. Works online too.
+
 - **ROM sets kept as .7z** work as well as .zip (solid or not): the launcher's folder check, Add ROM sets…, the games,
   and a set and its parent in either form beside each other.
 

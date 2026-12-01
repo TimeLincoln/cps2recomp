@@ -43,7 +43,7 @@ check-widescreen: port
 else
 
 .PHONY: check audit example smoke check-common check-socd clean games collection collection-app android
-check: audit check-common check-first-to check-fighter-sets check-movie check-socd smoke
+check: audit check-common check-first-to check-fighter-sets check-movie check-socd check-auto-ahead smoke
 
 .PHONY: check-first-to
 check-first-to:
@@ -88,7 +88,7 @@ clean:
 endif
 
 .PHONY: check-netplay check-online-service check-crossfever-reset
-.PHONY: check-movie check-gamepad-slots
+.PHONY: check-movie check-gamepad-slots check-auto-ahead
 check-movie:
 	@mkdir -p build/checks
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -Wall -Wextra -Werror -Wno-unused-parameter -Imachine -Ivideo -Isound \
@@ -99,6 +99,17 @@ check-socd:
 	@mkdir -p build/checks
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -Wall -Wextra -Werror -Wno-unused-parameter tools/check_socd.cpp -o build/checks/socd
 	@build/checks/socd
+
+# Run-ahead's Auto, its cap at the game's own lag, and its setting kept by name: no game data
+check-auto-ahead:
+	@mkdir -p build/checks
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -Wall -Wextra -Werror tools/check_auto_ahead.cpp -o build/checks/auto-ahead
+	@build/checks/auto-ahead
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -Wall -Wextra -Werror tools/check_ahead_cap.cpp -o build/checks/ahead-cap
+	@build/checks/ahead-cap
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -Wall -Wextra -Werror tools/check_run_ahead_settings.cpp recomp-common/settings.cpp \
+		-o build/checks/run-ahead-settings
+	@build/checks/run-ahead-settings
 
 check-gamepad-slots:
 	@mkdir -p build/checks

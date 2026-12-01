@@ -132,6 +132,8 @@ std::vector<recomp::FeatureInfo> FeatureList() {
     for (const Feature &feature : TheGame().features) {
         recomp::FeatureInfo info{feature.name, feature.category, feature.title, feature.description, feature.flags, {}};
         info.choices.assign(feature.choices.begin(), feature.choices.end());
+        info.ids.assign(feature.ids.begin(), feature.ids.end());
+        info.numbered.assign(feature.numbered.begin(), feature.numbered.end());
         list.push_back(info);
     }
     return list;
@@ -173,11 +175,20 @@ void LoadFeatures(const std::string &settingsPath, const std::string &list) {
             // (NAME, -NAME, or NAME=N for one of a feature's choices)
             const size_t eq = name.find('=');
             std::string key = eq == std::string::npos ? name.substr(off ? 1 : 0) : name.substr(0, eq);
-            int value = eq == std::string::npos ? !off : atoi(name.c_str() + eq + 1);
+            int value = eq == std::string::npos ? !off : FeatureChoiceNamed(key, name.substr(eq + 1));
             if (TheGame().migrateOption) TheGame().migrateOption(key, value);
             g_on[key] = value;
         }
     }
+}
+
+int FeatureChoiceNamed(const std::string &name, const std::string &text) {
+    for (const Feature &feature : TheGame().features) {
+        if (name == feature.name) {
+            return ChoiceOfText(feature.ids, text); // (a feature kept by name: the text as one of its ids first, then as a number)
+        }
+    }
+    return atoi(text.c_str());
 }
 
 bool FeatureOn(const char *name) {

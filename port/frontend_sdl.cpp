@@ -1230,6 +1230,7 @@ int RunWindowed(Port &port) {
         } else {
             onlinePads.Clear();
         }
+        const uint64_t workFrom = NowNs();
         const bool ran = port.Tick();
         if (sampleOnline) {
             if (ran) onlinePads.Accepted();
@@ -1322,6 +1323,9 @@ int RunWindowed(Port &port) {
         // presenter draws with SDL_GPU and the GPU can draw the frame: gpu_picture.h; else the CPU's picture)
         bool drawn = false;
         Arcade().WorkDone(); // (the frame run; drawing it and showing it are the presenter's, below)
+        if (ran) {
+            port.AutoAheadFrame(NowNs() - workFrom); // (run-ahead's Auto: the frame's work, not the wait for the screen)
+        }
         if (port.gpuWanted && presenter.UsesGpu() && !presenter.Shaded() && !turned && !port.FramedColumns()) {
             if (port.gpuPicture.Device() != presenter.Device()) {
                 port.gpuPicture.Close();

@@ -5,6 +5,7 @@
 #pragma once
 
 #include "../machine/machine.h"
+#include "auto_ahead.h"
 #include "menu.h"
 #include "movie.h"
 #include "netplay.h"
@@ -470,6 +471,19 @@ struct Port {
     uint64_t againAt = 0; // (joining: the tick to try again at)
     void RunAhead();
     int RunsAhead() const; // (the frames run-ahead runs now: 0 when it does not)
+    // Run-ahead's choice, Auto's level, and the game's own lag as the cap (auto_ahead.h): AheadChosen is the frames the
+    // setting asks for now, whether or not run-ahead may run; AutoAheadFrame, once a frame, says how long the frame's work
+    // took and chooses Auto's level for the frames from the next on. Online the time counts the rollbacks' frames.
+    int AheadChosen() const;
+    bool RunsAheadMay() const; // (nothing stops run-ahead: not paused, slowed, fast-forwarded, a spectator...)
+    void AutoAheadFrame(uint64_t workNs);
+    AutoAhead autoAhead{1000.0 / cps2recomp::Machine::kFramesPerSecond};
+    bool autoWas = false;
+    int aheadRan = 0; // (the frames ahead run in this tick)
+    struct BoardTime {
+        uint64_t ns = 0, count = 0; // (every board frame run, the game's, rollbacks' and those ahead: Auto's measure)
+        uint64_t seenNs = 0, seenCount = 0;
+    } boardTime;
     // The input lag readout (the Display page's input_lag), in three parts. The game's: how many frames after a press
     // the picture first shows it, found in a fight by running the next frames both ways from one state (nothing held,
     // and player 1's light punch held: the first frame whose picture is not the same), the least of the tries (a

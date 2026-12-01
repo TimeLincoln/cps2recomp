@@ -49,7 +49,7 @@ jobs:
       - name: Cross Fever reset and save-state regression (no game data)
         run: make check-crossfever-reset
       - name: First-to scoring and confirmation regressions (no game data)
-        run: make check-first-to check-movie
+        run: make check-first-to check-movie check-auto-ahead
 
   # Whether anything but words changed (the README, docs/, a changelog): the builds are skipped when not
   changes:
