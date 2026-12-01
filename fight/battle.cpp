@@ -1803,7 +1803,7 @@ namespace {
                 if (g.since >= kFallFor && g.out == 0) {
                     g.phase = Phase::Over;
                     g.since = 0;
-                    if (g.score > FeatureValue("ringout_best")) {
+                    if (g.score > FeatureValue("ringout_best") && !RunningAhead()) { // (a best is the frame's own, not run-ahead's)
                         SetFeatureValue("ringout_best", std::min(g.score, 99));
                     }
                 } else if (g.since >= kFallFor && g_next.ready && g_dropBack.ready) {
@@ -1899,7 +1899,7 @@ namespace {
                 } else if (g.kind == Kind::Survival) {
                     if (result != 1) {
                         g.phase = Phase::Over;
-                        if (g.score > FeatureValue("survival_best")) {
+                        if (g.score > FeatureValue("survival_best") && !RunningAhead()) { // (a best is the frame's own, not run-ahead's)
                             SetFeatureValue("survival_best", std::min(g.score, 99));
                         }
                     } else {
@@ -2019,6 +2019,9 @@ namespace {
 
 bool BattleMode() {
     return g.kind != Kind::None;
+}
+bool BattleNoRunAhead() {
+    return g.kind != Kind::None && Layered();
 }
 int BattleStage() {
     // (the player's stage, the menu's Stage page: the survival's, the team battle's, the ball battle's, and the endless battle's one stage)
