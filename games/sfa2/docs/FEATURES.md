@@ -147,6 +147,7 @@ Its own page on the in-game menu's first page. Online, the match is on the host'
 | Frame data log | `frame_log` | Writes every move's frame data to frame_data.csv, beside the settings file: the character, what was held as it began, startup, active, recovery and the advantage after a hit or a guarded one. |
 | Frame meter | `frame_meter` | A row of cells for each player, one for every step of the game: green before a move can hit, red while it can, blue after; yellow reeling from a hit, light blue from a guarded one; grey in the air. |
 | Health refills | `health_refill` | A player's health comes back when they have not been hit for a moment. |
+| Clock runs | `training_clock` | The round's clock counts down in a training session, and starts again from full at its last second (nobody loses on time). Off: the clock stands still. |
 | Gauge refills | `gauge_refill` | Both players' super combo gauge kept full (three levels), filled again after a Custom Combo. |
 | Fixed damage | `fixed_damage` | The damage of a hit has no random part (the average of the game's own in its place), so the same combo always does the same damage. (On the board each hit's damage varies a little.) |
 
