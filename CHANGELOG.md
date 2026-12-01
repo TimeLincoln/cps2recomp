@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Run-ahead in the Alternative modes.** Ball battle, survival, VS CPU and the team battle now run ahead like a
+  normal match (Auto too). It stays off only with another stage drawn behind the fight (the endless battle's shuffle
+  and scroll, the ring out), whose own machine's sound the frames ahead would mix in again.
 - **Input lag search: one wrong try no longer wins.** The game's input lag (the readout's GAME, and the most Auto
   run-ahead runs) is the least that two tries agree on, not the least of three: a press that does something at once (a
   dizzy mashed out of) could make it 1 frame, and run-ahead then ran none. Each try is also split over two frames.
