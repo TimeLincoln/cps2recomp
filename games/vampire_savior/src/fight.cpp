@@ -5,6 +5,7 @@
 // player's health, a frame of the round (the clock, and seeing who has won), and the test for an attack being
 // near enough to guard. The cheats that change damage and the clock are here, in the rules they change.
 #include "vsav.h"
+#include "session.h"
 
 namespace cps2recomp {
 
@@ -283,7 +284,7 @@ namespace {
             SetRam8(Var(c, kRoundClockPart), part);
             if (part == 0) {
                 Call(c, At(0x00A3EA)); // (the frames of the next second)
-                if (!FeatureOn("infinite_time") && !training && !BattleNoClock()) {
+                if (!FeatureOn("infinite_time") && (!training || session::ClockRuns()) && !BattleNoClock()) {
                     const uint8_t seconds = static_cast<uint8_t>(Ram8(Var(c, kRoundClock)) - 1);
                     SetRam8(Var(c, kRoundClock), seconds);
                     if (seconds & 0x80) {

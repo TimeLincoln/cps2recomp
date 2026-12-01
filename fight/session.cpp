@@ -259,8 +259,11 @@ int PlayersStage() {
     return stage;
 }
 
+bool ClockRuns() {
+    return InSession() && FeatureOn("training_clock");
+}
 bool NoClock() {
-    return InSession() || modes::StageViewer() || BattleNoClock();
+    return (InSession() && !ClockRuns()) || modes::StageViewer() || BattleNoClock();
 }
 bool NoKnockOut() {
     return InSession() || modes::StageViewer() || BattleNoKnockOut();
@@ -330,6 +333,10 @@ void Frame(Machine &machine) {
         machine.Serialize(ar);
     }
     g_roundFought = fought;
+    if (ClockRuns() && d.clock && Ram8(d.clock) == 1) {
+        // The clock never gets to time over (nobody loses in a session): at its last second it starts again from full
+        SetRam8(d.clock, d.clockFull);
+    }
     const bool fighting = Fighting();
     if (!fighting || !g_fighting) {
         // (a round starting: start afresh)
@@ -445,6 +452,9 @@ void Register(const Description &description) {
                              "The fight has no clock and nobody is knocked out. (\"Start\" above switches this on and takes the game to "
                              "the character choice; Reset ends it.)",
                              kFeatureSession});
+    game.features.push_back({"training_clock", page, "Clock runs",
+                             "The round's clock counts down in a training session, and starts again from full at its last second "
+                             "(nobody loses on time)."});
     game.features.push_back({"damage_readout", page, "Combo readout",
                              d.healthCeiling ? "Under the bar of the player hit: what the hit took off; for a combo (hits landing before the "
                                                "player is free again) the hits and the damage; how much of it is lost for good and how much "
@@ -479,7 +489,7 @@ void Register(const Description &description) {
                              "can, blue after; yellow reeling from a hit, light blue from a guarded one; grey in the air."});
     game.features.push_back({"health_refill", page, "Health refills", "A player's health comes back when they have not been hit for a moment."});
     fight::RegisterDummy(d.dummy);
-    for (const char *name : {"damage_readout", "input_display", "hit_boxes", "frame_data", "frame_log", "frame_meter", "health_refill"}) {
+    for (const char *name : {"damage_readout", "input_display", "hit_boxes", "frame_data", "frame_log", "frame_meter", "health_refill", "training_clock"}) {
         TrainingAids({name});
     }
     for (const char *name : d.ownAids) {

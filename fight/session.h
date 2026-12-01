@@ -142,6 +142,8 @@ int PlayersStage();
 inline constexpr const char *kStagePage = "Stage", *kStageFeature = "stage";
 // No clock, and nobody knocked out: a session, the stage viewer, or a fighting mode that wants it
 bool NoClock();
+// A training session whose clock runs (the menu's "Clock runs"), for a game that stops its clock in a session by its own test
+bool ClockRuns();
 bool NoKnockOut();
 
 // From the game's hooks: a player's step of a fight; a hit landing on a player or guarded; a hit's damage taken (a chip

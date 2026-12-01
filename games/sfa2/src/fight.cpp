@@ -5,6 +5,7 @@
 // clock, and what happens once the round is decided. The damage a hit does, looked at as the game takes it off
 // (hooks: the damage routine is the game's own code still), for the combo readout and the cheats.
 #include "sfa2.h"
+#include "session.h"
 
 #include <algorithm>
 
@@ -42,7 +43,7 @@ namespace {
             if (part == 0) {
                 Call(c, At(0x0066B0)); // (the frames of the next second, by the speed setting)
                 // The clock stands still with the cheat, and in a training session
-                if (!FeatureOn("infinite_time") && !TrainingMode() && !BattleNoClock()) {
+                if (!FeatureOn("infinite_time") && (!TrainingMode() || session::ClockRuns()) && !BattleNoClock()) {
                     const uint8_t seconds = static_cast<uint8_t>(Ram8(Var(c, kRoundClock)) - 1);
                     SetRam8(Var(c, kRoundClock), seconds);
                     if (seconds & 0x80) {
