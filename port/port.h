@@ -475,6 +475,7 @@ struct Port {
     // setting asks for now, whether or not run-ahead may run; AutoAheadFrame, once a frame, says how long the frame's work
     // took and chooses Auto's level for the frames from the next on. Online the time counts the rollbacks' frames.
     int AheadChosen() const;
+    int Hideable() const; // (the frames run-ahead can hide: -1 while the game's own lag is not found)
     bool RunsAheadMay() const; // (nothing stops run-ahead: not paused, slowed, fast-forwarded, a spectator...)
     void AutoAheadFrame(uint64_t workNs);
     AutoAhead autoAhead{1000.0 / cps2recomp::Machine::kFramesPerSecond};

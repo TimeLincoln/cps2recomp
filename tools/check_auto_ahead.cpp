@@ -119,23 +119,24 @@ int main() {
         Expect(a.Level() == 1, "a steady cost that fits steps up again");
     }
     {
-        // (the cap: the game's own lag; Auto never up past it, and at once down to it when it is found lower)
+        // (the cap: what run-ahead can hide, the game's own lag less 1; Auto never up past it, and at once down to it when it
+        // is found lower)
         port::AutoAhead a(kFrame);
         a.Reset();
-        a.Cap(port::AutoCap(0));
+        a.Cap(port::AutoCap(-1));
         Expect(a.Capped() == 1, "the game's lag not found: at most 1");
         Run(a, 1500, 3, 2);
         Expect(a.Level() == 1, "unknown lag: stays at 1 on a fast machine");
         a.Cap(port::AutoCap(3));
         Run(a, 360, 3, 2);
-        Expect(a.Level() == 3, "lag 3 found: up to 3");
+        Expect(a.Level() == 3, "3 to hide (a lag of 4): up to 3");
         a.Cap(port::AutoCap(2));
         const bool changed = a.Frame(3, 1, 2);
-        Expect(changed && a.Level() == 2, "lag found lower than the level: down to it at once");
+        Expect(changed && a.Level() == 2, "less to hide than the level: down to it at once");
         Run(a, 1500, 3, 2);
-        Expect(a.Level() == 2, "never past a lag of 2");
+        Expect(a.Level() == 2, "never past 2 to hide");
         a.Cap(port::AutoCap(40));
-        Expect(a.Capped() == kMost, "a lag over 3 caps at 3");
+        Expect(a.Capped() == kMost, "more than 3 to hide caps at 3");
     }
     printf(failed ? "check-auto-ahead: %d FAILED\n" : "check-auto-ahead: all ok\n", failed);
     return failed ? EXIT_FAILURE : EXIT_SUCCESS;

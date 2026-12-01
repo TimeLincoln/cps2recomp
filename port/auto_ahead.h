@@ -12,9 +12,10 @@
 // does not go to and fro; a minute at a level without a step down sets it back to 3 s. The level is only what is shown:
 // the board runs the same frames, sound and state at any.
 //
-// The cap (new here): a picture ahead of the game's own lag shows frames the game does not have, with the controls
-// guessed, so the frames run are never more than the game's own lag, once the input lag search (Port::Lag::game) has
-// found it, and Auto runs at most 1 until it has (AheadFrames, AutoCap).
+// The cap (new here): run-ahead past the frames it can hide (the game's own after the one a press first shows in) only
+// skips the first frames of what a press does, so the frames run are never more than
+// that, once the input lag search (Port::Lag::game) has found the game's, and Auto runs at most 1 until it has
+// (AheadFrames, AutoCap).
 //
 // Why these numbers: they are Spelunkomp's, from a Steam Deck. A heavy stretch there is 64 to 96 frames over the
 // board's frame in a row, against single frames over now and then in light play (0.7% of a light game's frames); 3 in
@@ -47,20 +48,23 @@ inline constexpr int RunAheadFrames(int choice) {
 }
 // The most frames Auto runs ahead until the game's own lag is known
 inline constexpr int kAutoUntilKnown = 1;
-// The most frames Auto may run ahead: the game's own lag where it is known (> 0), else kAutoUntilKnown
-inline constexpr int AutoCap(int gameLag) {
-    return gameLag > 0 ? (gameLag < 3 ? gameLag : 3) : kAutoUntilKnown;
+// The frames run-ahead can hide (`hideable`, Port::Hideable): the game's own frames after the one a press first shows in
+// (Port::Lag::game less 1), online too (never the match's delay); -1 while the lag is not found yet. Run that far ahead, a
+// press shows in the very next picture; further, the first frames of what it does would never be shown at all (the
+// picture jumps past them)
+// The most frames Auto may run ahead: what can be hidden where that is known, else kAutoUntilKnown
+inline constexpr int AutoCap(int hideable) {
+    return hideable >= 0 ? (hideable < 3 ? hideable : 3) : kAutoUntilKnown;
 }
-// The frames run ahead for a choice of the setting (Off, Auto, 1 to 3 frames: the feature's value), Auto's level now and the
-// game's own lag (Port::Lag::game; 0: not found yet). Never past the game's own lag; a fixed choice runs as chosen until the
-// lag is known
-inline constexpr int AheadFrames(int choice, int autoLevel, int gameLag) {
+// The frames run ahead for a choice of the setting (Off, Auto, 1 to 3 frames: the feature's value), Auto's level now and
+// what can be hidden (-1: not known yet). Never past what can be hidden; a fixed choice runs as chosen until that is known
+inline constexpr int AheadFrames(int choice, int autoLevel, int hideable) {
     if (choice == kRunAheadAuto) {
-        const int cap = AutoCap(gameLag);
+        const int cap = AutoCap(hideable);
         return autoLevel < cap ? autoLevel : cap;
     }
     const int chosen = RunAheadFrames(choice);
-    return gameLag > 0 && gameLag < chosen ? gameLag : chosen;
+    return hideable >= 0 && hideable < chosen ? hideable : chosen;
 }
 
 // The host's clock in ns: Auto's times

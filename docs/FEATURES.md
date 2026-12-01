@@ -38,8 +38,10 @@ is how the port always drew it, so they are the same in every preset.
 **Run-ahead** (`run_ahead`, `Port::RunAhead`, `port/auto_ahead.h`) is Off, Auto, 1, 2 or 3 frames, and Off by default.
 It is kept by name (`run_ahead_id`), so a saved `run_ahead = 2` is still 2 frames and an older build reads Auto as Off;
 `--features run_ahead=N` is N frames and `run_ahead=auto` is Auto.
-- **Never past the game's own lag.** The frames run ahead are never more than `Port::Lag::game`, the frames the game
-  takes to show a press, which the input lag search finds in a fight (it runs whenever run-ahead is on, with the
+- **Never past the game's own lag.** The frames run ahead are never more than run-ahead can hide (`Port::Hideable`):
+  `Port::Lag::game` less 1, the game's frames after the one a press first shows in (online too: the frames ahead run
+  with the delayed controls, so the delay is never hidden). Run that far ahead, a press shows in the very next picture; further, its first frames would be skipped. The
+  input lag search finds `Lag::game` in a fight (it runs whenever run-ahead is on, with the
   readout hidden if its row is off). Until it is found, Auto runs 1 at most and a fixed choice runs as chosen.
 - **Auto** picks 0 to 3 frames from the port's time for a frame against the board's frame (about 16.8 ms).
   - Down at once, a level at a time: 3 frames over the board's frame within the last 30.

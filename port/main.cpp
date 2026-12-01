@@ -3506,10 +3506,17 @@ void Port::RollbackFrame(const uint16_t *real) {
 // the readout) of the last is the one shown; then the machine and the game's sources are put back as they were
 // after the frame, and its sound is the frame's own. So the game goes on exactly as without it, and the picture
 // shows what a press does a frame or two sooner. Not done for a frame a spare machine ran in (runtime/spare.h).
-// The frames the setting asks for now: a fixed choice's, or Auto's level, never past the game's own lag where it is known
-// (the input lag search's, Port::Lag::game; auto_ahead.h). Auto's level is only measured while run-ahead may run.
+// The frames the setting asks for now: a fixed choice's, or Auto's level, never past what run-ahead can hide where that
+// is known (Hideable; auto_ahead.h). Auto's level is only measured while run-ahead may run.
 int Port::AheadChosen() const {
-    return AheadFrames(FeatureValue("run_ahead"), autoAhead.Level(), lag.game);
+    return AheadFrames(FeatureValue("run_ahead"), autoAhead.Level(), Hideable());
+}
+// The frames run-ahead can hide: the game's own after the one a press first shows in (the input lag search's
+// Port::Lag::game, less 1); -1 while it is not found. Online too, never the match's input delay: the frames ahead run
+// with this frame's controls, which online are already the delayed ones, so past this a press's first frames would be
+// skipped whatever the delay
+int Port::Hideable() const {
+    return lag.game > 0 ? lag.game - 1 : -1;
 }
 
 // (not while stopped, stepped a frame at a time or slowed: there the frame shown is the frame; online, nor for a
@@ -3579,7 +3586,7 @@ void Port::AutoAheadFrame(uint64_t workNs) {
         autoAhead.Reset();
         autoWas = true;
     }
-    autoAhead.Cap(AutoCap(lag.game));
+    autoAhead.Cap(AutoCap(Hideable()));
     static const int cycle = getenv("CPS2RECOMP_AHEAD_FORCE_CYCLE") ? atoi(getenv("CPS2RECOMP_AHEAD_FORCE_CYCLE")) : 0;
     static const bool say = getenv("CPS2RECOMP_AHEAD_LOG") != nullptr;
     const double hostMs = static_cast<double>(workNs) / 1e6;
@@ -3604,7 +3611,7 @@ void Port::AutoAheadFrame(uint64_t workNs) {
 // back as they were, as for a spare (runtime/spare.h). Its frames are not the picture shown, nor counted (records,
 // loading's resets: runtime/game.h). Online the frames are this machine's alone, like run-ahead's.
 void Port::LagMeasure() {
-    // (searched for the readout, and for run-ahead's cap, which is the game's own lag: until the search has it, Auto runs
+    // (searched for the readout, and for run-ahead's cap, from the game's own lag (Hideable): until the search has it, Auto runs
     // 1 at most; the readout is shown only when its row is on: LagLine)
     const bool on = (FeatureOn("input_lag") || FeatureOn("run_ahead")) && !opt.rollbackTest && !(net && (connecting || net->Watching()));
     if (on != lag.wasOn) {
