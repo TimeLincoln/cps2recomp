@@ -487,14 +487,21 @@ struct Port {
     } boardTime;
     // The input lag readout (the Display page's input_lag), in three parts. The game's: how many frames after a press
     // the picture first shows it, found in a fight by running the next frames both ways from one state (nothing held,
-    // and player 1's light punch held: the first frame whose picture is not the same), the least of the tries (a
-    // fighter that cannot move answers nothing). Online, the match's input delay on top; run-ahead's frames off that.
+    // and player 1's light punch held: the first frame whose picture is not the same), the two ways a tick apart so
+    // that no one tick runs both (a fighter that cannot move answers nothing). A try alone is not trusted (a press that
+    // does something at once, mashing out of a dizzy or a hold, says 1): the least that two tries agree on, so a press
+    // landing early in the frame (a frame less) is still found. Online, the match's input delay on top; run-ahead's
+    // frames off that.
     // The port's: from a key or button going down (the event's own time) to the frame that has it handed to the
     // screen, or with VSync on where the screen's refreshes are followed, to the refresh it goes up at; the window's to
     // say (LagPressed, LagShown). What the screen itself adds is not known here.
     struct Lag {
-        static constexpr int kFrames = 10, kTries = 3;
+        static constexpr int kFrames = 10, kTries = 5, kMostTries = 9;
         int game = 0, tries = 0; // (0: not found yet)
+        int found[kMostTries] = {};
+        uint32_t plain[kFrames] = {}; // (the way with nothing held, run the tick before the other)
+        bool plainRun = false;
+        uint64_t plainAt = 0; // (the frame its state is from)
         uint64_t nextAt = 0;
         bool wasOn = false;
         uint64_t pressedAt = 0; // ns; 0: no press waiting to be shown
