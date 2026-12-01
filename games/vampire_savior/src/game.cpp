@@ -62,6 +62,7 @@ bool TrainingMode(); // training.cpp
 bool AttractMode();  // modes.cpp
 bool StageViewer();
 bool BattleMode();   // battle.cpp
+bool BattleNoRunAhead(); // battle.cpp
 bool WidePlay();     // widescreen.cpp
 
 void RegisterGame() {
@@ -124,7 +125,7 @@ void RegisterGame() {
         CheatsFrame(machine);
     };
     // (run-ahead: not in the modes, whose workings a save state does not wholly hold)
-    TheGame().noRunAhead = [] { return AttractMode() || StageViewer() || BattleMode() || ModelViewer(); };
+    TheGame().noRunAhead = [] { return AttractMode() || StageViewer() || BattleNoRunAhead() || ModelViewer(); };
     TheGame().state = [](Archive &ar) {
         TrainingState(ar);
         ModesState(ar);

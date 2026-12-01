@@ -3628,15 +3628,29 @@ void Port::LagMeasure() {
         lag.wasOn = on;
     }
     const Game &game = TheGame();
-    if (!on || lag.tries >= Lag::kTries || frame < lag.nextAt || FastForward() || hurry || paused || SpareRan() ||
-        !game.fighting || !game.fighting()) {
+    const bool done = lag.tries >= Lag::kMostTries || (lag.game && lag.tries >= Lag::kTries);
+    if (!on || done || FastForward() || hurry || paused || SpareRan() || !game.fighting || !game.fighting()) {
+        lag.plainRun = false;
         return;
     }
-    lag.nextAt = frame + 240;
-    static std::vector<uint8_t> kept;
-    KeepState(kept);
-    uint16_t held[Machine::kMaxPlayers];
-    memcpy(held, machine->players, sizeof(held));
+    // (the way with light punch held: a later tick than the plain way's, from the same state, which is the plain way's
+    // start, not this tick's; soon after it, or the plain way again)
+    const bool held = lag.plainRun && frame > lag.plainAt && frame <= lag.plainAt + 30;
+    if (!held) {
+        lag.plainRun = false;
+        if (frame < lag.nextAt) {
+            return;
+        }
+        lag.nextAt = frame + 240;
+    }
+    static std::vector<uint8_t> start, now;
+    if (held) {
+        KeepState(now);
+    } else {
+        KeepState(start);
+    }
+    uint16_t players[Machine::kMaxPlayers];
+    memcpy(players, machine->players, sizeof(players));
     const auto hide = machine->video.hideObject;
     const unsigned layers = machine->video.layerMask, markLayers = machine->video.markLayers;
     const bool mark = machine->video.markObjects, drawing = machine->drawing;
@@ -3648,40 +3662,37 @@ void Port::LagMeasure() {
     SetRunningAhead(true);
     NativeVideo::inSpare = true; // (not the picture shown: video/native.h, ShownFrame)
     machine->drawing = true;
-    uint32_t plain[Lag::kFrames] = {};
+    if (held) {
+        PutBackState(start);
+    }
     int found = 0;
-    for (int way = 0; way < 2 && !found; way++) {
-        if (way) {
-            PutBackState(kept);
+    for (int n = 0; n < Lag::kFrames; n++) {
+        memset(machine->players, 0, sizeof(machine->players));
+        machine->players[0] = held ? kPunch1 : 0;
+        if (game.beforeFrame) {
+            game.beforeFrame(*machine);
         }
-        for (int n = 0; n < Lag::kFrames; n++) {
-            memset(machine->players, 0, sizeof(machine->players));
-            machine->players[0] = way ? kPunch1 : 0;
-            if (game.beforeFrame) {
-                game.beforeFrame(*machine);
-            }
-            machine->RunFrame();
-            if (game.frame) {
-                game.frame(*machine);
-            }
-            const uint32_t at = static_cast<uint32_t>(
-                crc32(0, reinterpret_cast<const Bytef *>(machine->Picture()),
-                      static_cast<uInt>(sizeof(uint32_t) * machine->PictureWidth() * Video::kHeight)));
-            if (!way) {
-                plain[n] = at;
-            } else if (at != plain[n]) {
-                found = n + 1;
-                break;
-            }
+        machine->RunFrame();
+        if (game.frame) {
+            game.frame(*machine);
+        }
+        const uint32_t at = static_cast<uint32_t>(
+            crc32(0, reinterpret_cast<const Bytef *>(machine->Picture()),
+                  static_cast<uInt>(sizeof(uint32_t) * machine->PictureWidth() * Video::kHeight)));
+        if (!held) {
+            lag.plain[n] = at;
+        } else if (at != lag.plain[n]) {
+            found = n + 1;
+            break;
         }
     }
     NativeVideo::keepLastFrame = true; // (the frame shown is still the one just run: video/native.h)
-    PutBackState(kept);
+    PutBackState(held ? now : start);
     NativeVideo::keepLastFrame = false;
     NativeVideo::inSpare = false;
     SetRunningAhead(false);
     memcpy(machine->Picture(), picture.data(), pixels * sizeof(uint32_t));
-    memcpy(machine->players, held, sizeof(held));
+    memcpy(machine->players, players, sizeof(players));
     machine->drawing = drawing;
     machine->video.hideObject = hide;
     machine->video.layerMask = layers;
@@ -3690,11 +3701,33 @@ void Port::LagMeasure() {
     machine->video.wide = wide;
     machine->audio.resize(sound);
     MarkPictureMade(); // (the window draws the CPU's picture, the port's, this tick: gpu_picture.h)
-    if (found) {
-        lag.game = lag.game ? std::min(lag.game, found) : found;
-        lag.tries++;
-        fprintf(stderr, "input lag: the game shows a press %d frames on (try %d; the least so far %d)\n", found, lag.tries, lag.game);
+    if (!held) {
+        lag.plainRun = true;
+        lag.plainAt = frame;
+        return;
     }
+    lag.plainRun = false;
+    if (!found) {
+        return; // (nothing to say: a fighter that cannot move)
+    }
+    lag.found[lag.tries++] = found;
+    // (the least that two tries agree on; with none after the most tries, the middle one)
+    int agreed = 0;
+    for (int i = 0; i < lag.tries; i++) {
+        for (int j = i + 1; j < lag.tries; j++) {
+            if (lag.found[i] == lag.found[j] && (!agreed || lag.found[i] < agreed)) {
+                agreed = lag.found[i];
+            }
+        }
+    }
+    if (!agreed && lag.tries >= Lag::kMostTries) {
+        int sorted[Lag::kMostTries];
+        std::copy(lag.found, lag.found + lag.tries, sorted);
+        std::sort(sorted, sorted + lag.tries);
+        agreed = sorted[lag.tries / 2];
+    }
+    lag.game = agreed;
+    fprintf(stderr, "input lag: the game shows a press %d frames on (try %d; agreed so far %d)\n", found, lag.tries, lag.game);
 }
 
 void Port::LagPressed(uint64_t ns) {

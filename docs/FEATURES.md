@@ -42,7 +42,10 @@ It is kept by name (`run_ahead_id`), so a saved `run_ahead = 2` is still 2 frame
   `Port::Lag::game` less 1, the game's frames after the one a press first shows in (online too: the frames ahead run
   with the delayed controls, so the delay is never hidden). Run that far ahead, a press shows in the very next picture; further, its first frames would be skipped. The
   input lag search finds `Lag::game` in a fight (it runs whenever run-ahead is on, with the
-  readout hidden if its row is off). Until it is found, Auto runs 1 at most and a fixed choice runs as chosen.
+  readout hidden if its row is off): each try runs the next frames with nothing held, and a tick later from the same
+  state with light punch held, and `Lag::game` is the least that two tries agree on (a lone try can be fooled: a press
+  that does something at once, mashing out of a dizzy, says 1, which would leave run-ahead nothing). Until it is found,
+  Auto runs 1 at most and a fixed choice runs as chosen.
 - **Auto** picks 0 to 3 frames from the port's time for a frame against the board's frame (about 16.8 ms).
   - Down at once, a level at a time: 3 frames over the board's frame within the last 30.
   - Up slowly: after 3 s at a level with at most 1 frame over, when the next level's cost fits in 85% of the board's
