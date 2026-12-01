@@ -23,6 +23,8 @@ namespace cps2recomp {
 // A guest's game, as its game.cfg has it (tools/gamecfg.py writes them into the game's header: GAME_GUEST_TABLE)
 struct GuestGame {
     const char *id, *name, *set, *program, *graphics, *soundProgram, *samples, *key;
+    // (its parent set: a split set's clone, sfa3u.zip say, keeps only its own files, the rest in its parent's zip beside it)
+    const char *parent;
 };
 
 // The port loads a guest's set (from --guest ID=PATH, or beside --rom); false, and `error` why, when it is not there

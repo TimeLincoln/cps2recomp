@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Other games' stages from split ROM sets.** A game whose set is a clone (Alpha 2's sfa2u, Alpha 3's sfa3u, Super
+  Turbo's ssf2xjr1, Vampire Savior's vsavj) now shows its stages in the other games when its set is split, its shared
+  files in the parent's zip beside it (sfa3u.zip with sfa3.zip), as the game itself already played.
 - **Input lag search: one wrong try no longer wins.** The game's input lag (the readout's GAME, and the most Auto
   run-ahead runs) is the least that two tries agree on, not the least of three: a press that does something at once (a
   dizzy mashed out of) could make it 1 frame, and run-ahead then ran none. Each try is also split over two frames.
