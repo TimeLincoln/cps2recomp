@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Mods folded into their game's Library tile.** Hyper Fighting's tile now holds its CSL and CSL-R editions: choose one in
+  its Version list, and Play plays it. Filter & Sort has Has mods, and Versions as tiles for a tile each as before.
 - **Run-ahead in the Alternative modes.** Ball battle, survival, VS CPU and the team battle now run ahead like a
   normal match (Auto too). It stays off only with another stage drawn behind the fight (the endless battle's shuffle
   and scroll, the ring out), whose own machine's sound the frames ahead would mix in again.
