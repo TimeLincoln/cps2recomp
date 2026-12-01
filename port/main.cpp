@@ -588,6 +588,15 @@ void RegisterPortFeatures() {
                                   "itself in the game's own modes beyond fights and training. Online it is each player's own: the other "
                                   "player's moves in the frames ahead are guessed, and put right as they come.",
                                   0, port::kRunAheadChoices, port::kRunAheadIds, port::kRunAheadNumbered});
+    // (early_frame: frontend_sdl.cpp, the wait for the next frame)
+    TheGame().features.push_back({"early_frame", "Game", "Early frame",
+                                  "A press or a release starts the game's next frame at once, instead of waiting for the "
+                                  "board's next one: up to a frame (8 ms on average) taken off the input lag, beside what "
+                                  "run-ahead takes. The frames after it keep the board's pace, so the game's speed is the "
+                                  "same; the picture before the press is shown for less than a frame. Online too, each "
+                                  "player's own: the other player just has the press sooner. With VSync off only (with it "
+                                  "on, the frame still waits for the screen).",
+                                  0});
     // (rewind, practice_point: Port::RewindTick, PracticeSet; docs/PRACTICE.md)
     TheGame().features.push_back({"rewind", "Game", "Rewind",
                                   "Hold R (a gamepad's left trigger) and the game runs backwards, three times as fast as play, "

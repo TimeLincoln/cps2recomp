@@ -57,6 +57,20 @@ It is kept by name (`run_ahead_id`), so a saved `run_ahead = 2` is still 2 frame
   `CPS2RECOMP_AHEAD_LOG=1` says each change of Auto's level and why; `CPS2RECOMP_AHEAD_FORCE_CYCLE=N` forces the
   level through every change every N frames, for the check.
 
+**Early frame** (`early_frame`, `port/frontend_sdl.cpp`, the wait at the end of the frame loop) is off by default.
+While the loop waits for the board's next frame (VSync off), it looks at the keys and the players' gamepads every half
+millisecond (`SDL_PumpEvents`, then the bindings read as the frame reads them). If they differ from what the last frame
+read, a press or a release, the next frame starts at once. A frame never starts before the frame before it was due, so
+it is at most one frame early, and the frames after it are due on the board's clock as before: the game's speed is
+unchanged, only the frame a press lands in comes sooner. The picture before it is shown for less than a frame.
+- Saves the wait for the board's next read of the controls, 0 to 16.7 ms (8 on average). Measured with the lag probe
+  (ssf2t's input display, ScreenCaptureKit's display times, 120 Hz in a window, VSync off): 16.5 and 17.4 ms mean
+  without it, 10.1 and 10.7 ms with it, 60 presses each.
+- Online it is each player's own (`Netplay::Shared`, like run-ahead): the frame that runs early takes the controls
+  then and sends them, so the other machine has them sooner. Nothing in the protocol changes.
+- With VSync on it does nothing (the frame would still wait for the screen's refresh), nor in a movie, the auto play or
+  watching a match. The log says how many frames started early when the game ends.
+
 ## Players and buttons
 
 A game says in its `game.cfg` how many play at once (`players = 3`; two unless it says, four at most) and, if it is not

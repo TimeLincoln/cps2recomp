@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Early frame: less input lag than the board's next frame.** Game → Early frame (off by default): a press or a
+  release starts the game's next frame at once, instead of waiting for the board's next one. The frames after it keep
+  the board's pace, so the game's speed is the same. Measured in a window at 120 Hz with VSync off: 17 ms from a press
+  to the screen without it, 10.5 ms with it, and the slowest press 19 ms instead of 30. Online too, each player's own
+  (the other player gets the press sooner); with VSync off only.
 - **The frame delay on macOS, Linux and the Steam Deck, and in a window.** With VSync on, the controls are read as
   late before each refresh as the frame still makes it, on every computer now, not only Windows full screen. In a
   window the picture is handed over a little earlier, for the system's compositor.
