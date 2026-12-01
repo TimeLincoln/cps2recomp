@@ -177,7 +177,7 @@ Linux, the Steam Deck and Windows can play each other.
 1. Download the build for your system from the [releases page](https://github.com/tmcleroy/cps2recomp/releases) and
    unpack it.
 2. Open the launcher (`CPS-2 Recomp.app`, `cps2recomp-launcher`). On its Settings tab, **Choose folder…** and pick the
-   folder you keep your ROM sets in: it finds each game's set by name (`sfa2u.zip` or a folder of the set's files).
+   folder you keep your ROM sets in: it finds each game's set by name (`sfa2u.zip`, `sfa2u.7z` or a folder of the set's files).
    Your ROM sets are only ever read.
 3. Press **Play** beside a game.
 
@@ -193,7 +193,7 @@ together).
 
 1. Download `CPS2Recomp-android.apk` from the releases page on your phone or tablet and open it to install it
    (Android 9 or later, 64-bit ARM; allow installs from your browser or file manager when asked).
-2. Open CPS-2 Recomp and press **Add ROM sets…** on its Settings tab: choose your sets' zips, as many at once as you
+2. Open CPS-2 Recomp and press **Add ROM sets…** on its Settings tab: choose your sets' zips or 7zs, as many at once as you
    like. They are copied into the app's folder.
 3. Press **Play** beside a game.
 
@@ -210,7 +210,7 @@ place. Back, or the screen's **Menu**, opens the in-game menu.
 
 ## What you need
 
-- The ROM set of each game you want, as named in the table above: a zip (with its parent set's zip beside it if your
+- The ROM set of each game you want, as named in the table above: a .zip or .7z (with its parent set's beside it if your
   collection keeps the shared files there) or a folder of its files. The launcher checks every file and says which
   is missing or different. **Other regions** of the same release work too, played as the board plays in that region:
   the Marvel games', Super Gem Fighter's (*Pocket Fighter* in Japan), Puzzle Fighter's, Alpha's, Alpha 3's, Super

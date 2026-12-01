@@ -7,6 +7,8 @@
 
 #include "cps2crypt.h"
 
+#include "archive.h"
+
 #include <zlib.h>
 
 #include <algorithm>
@@ -86,120 +88,18 @@ namespace {
         return got == data.size();
     }
 
-    // A zip file: its list of files, and one of them unpacked
-    struct Zip {
-        struct Entry {
-            std::string name;
-            uint32_t crc = 0, packed = 0, size = 0, offset = 0;
-            uint16_t method = 0;
-        };
-        std::string path;
-        std::vector<Entry> entries;
-
-        static uint32_t Le32(const uint8_t *p) {
-            return p[0] | (p[1] << 8) | (p[2] << 16) | (static_cast<uint32_t>(p[3]) << 24);
-        }
-        static uint16_t Le16(const uint8_t *p) {
-            return static_cast<uint16_t>(p[0] | (p[1] << 8));
-        }
-        bool Open(const std::string &file) {
-            path = file;
-            FILE *f = OpenRead(file);
-            if (!f) {
-                return false;
-            }
-            // The directory is at the end, after a record that says where
-            fseek(f, 0, SEEK_END);
-            const long size = ftell(f);
-            const long tailSize = std::min<long>(size, 65536 + 22);
-            std::vector<uint8_t> tail(static_cast<size_t>(tailSize));
-            fseek(f, size - tailSize, SEEK_SET);
-            bool ok = fread(tail.data(), 1, tail.size(), f) == tail.size();
-            long end = -1;
-            for (long at = tailSize - 22; ok && at >= 0; at--) {
-                if (Le32(&tail[at]) == 0x06054B50) {
-                    end = at;
-                    break;
-                }
-            }
-            if (end < 0) {
-                fclose(f);
-                return false;
-            }
-            const uint32_t count = Le16(&tail[end + 10]), dirSize = Le32(&tail[end + 12]), dirAt = Le32(&tail[end + 16]);
-            std::vector<uint8_t> dir(dirSize);
-            fseek(f, dirAt, SEEK_SET);
-            ok = fread(dir.data(), 1, dir.size(), f) == dir.size();
-            fclose(f);
-            size_t at = 0;
-            for (uint32_t n = 0; ok && n < count && at + 46 <= dir.size() && Le32(&dir[at]) == 0x02014B50; n++) {
-                Entry e;
-                e.method = Le16(&dir[at + 10]);
-                e.crc = Le32(&dir[at + 16]);
-                e.packed = Le32(&dir[at + 20]);
-                e.size = Le32(&dir[at + 24]);
-                e.offset = Le32(&dir[at + 42]);
-                const size_t nameLen = Le16(&dir[at + 28]);
-                if (at + 46 + nameLen > dir.size()) {
-                    break;
-                }
-                e.name.assign(reinterpret_cast<const char *>(&dir[at + 46]), nameLen);
-                entries.push_back(e);
-                at += 46 + nameLen + Le16(&dir[at + 30]) + Le16(&dir[at + 32]);
-            }
-            return ok;
-        }
-        bool Read(const Entry &e, std::vector<uint8_t> &data) const {
-            FILE *f = OpenRead(path);
-            if (!f) {
-                return false;
-            }
-            uint8_t local[30];
-            fseek(f, e.offset, SEEK_SET);
-            bool ok = fread(local, 1, 30, f) == 30 && Le32(local) == 0x04034B50;
-            std::vector<uint8_t> packed(e.packed);
-            if (ok) {
-                fseek(f, e.offset + 30 + Le16(&local[26]) + Le16(&local[28]), SEEK_SET);
-                ok = fread(packed.data(), 1, packed.size(), f) == packed.size();
-            }
-            fclose(f);
-            if (!ok) {
-                return false;
-            }
-            if (e.method == 0) {
-                data = std::move(packed);
-                return data.size() == e.size;
-            }
-            if (e.method != 8) {
-                return false;
-            }
-            data.resize(e.size);
-            z_stream z = {};
-            if (inflateInit2(&z, -MAX_WBITS) != Z_OK) {
-                return false;
-            }
-            z.next_in = packed.data();
-            z.avail_in = static_cast<uInt>(packed.size());
-            z.next_out = data.data();
-            z.avail_out = static_cast<uInt>(data.size());
-            const int result = inflate(&z, Z_FINISH);
-            inflateEnd(&z);
-            return result == Z_STREAM_END && z.total_out == e.size;
-        }
-    };
-
-    // Where the set's files are looked for: zips first (by checksum), then loose files in a folder (by name)
+    // Where the set's files are looked for: archives (.zip or .7z) first (by checksum), then loose files in a folder (by name)
     struct Places {
-        std::vector<Zip> zips;
+        std::vector<recomp::Archive> zips;
         std::string folder;
     };
 
     bool ReadFile(const Places &places, const RomFile &file, std::vector<uint8_t> &data, std::string &error) {
-        for (const Zip &zip : places.zips) {
-            for (const Zip::Entry &e : zip.entries) {
+        for (const recomp::Archive &zip : places.zips) {
+            for (const recomp::Archive::Entry &e : zip.entries) {
                 const size_t slash = e.name.find_last_of('/');
                 const std::string base = slash == std::string::npos ? e.name : e.name.substr(slash + 1);
-                if (file.crc ? e.crc == file.crc : base == file.name) {
+                if (file.crc && e.hasCrc ? e.crc == file.crc : base == file.name) {
                     if (zip.Read(e, data) &&
                         (!file.crc || static_cast<uint32_t>(crc32(0, data.data(), static_cast<uInt>(data.size()))) == file.crc)) {
                         return true;
@@ -213,7 +113,7 @@ namespace {
             char crc[16];
             snprintf(crc, sizeof(crc), "%08x", file.crc);
             error = "the set has no " + file.name + (file.crc ? std::string(" (CRC32 ") + crc + ")" : std::string()) +
-                    " (it may be in the parent set's zip, which should be beside this one)";
+                    " (it may be in the parent set's .zip or .7z, which should be beside this one)";
             return false;
         }
         const std::string path = places.folder + "/" + file.name;
@@ -440,16 +340,18 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
             names.push_back(other.set);
         }
         for (const std::string &name : names) {
-            if (!name.empty() && beside + "/" + name + ".zip" != path) {
-                zips.push_back(beside + "/" + name + ".zip");
+            for (const std::string &archive : recomp::ArchivePaths(beside, name)) {
+                if (!name.empty() && archive != path && std::filesystem::exists(PathOf(archive), missing)) {
+                    zips.push_back(archive);
+                }
             }
         }
         for (size_t n = 0; n < zips.size(); n++) {
-            Zip zip;
+            recomp::Archive zip;
             if (zip.Open(zips[n])) {
                 folder.zips.push_back(std::move(zip));
             } else if (n == 0 && folder.folder.empty()) {
-                error = path + " is not a zip file";
+                error = path + " is not a zip or 7z file";
                 return false;
             }
         }
@@ -504,9 +406,7 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
         chosen.pop_back();
     }
     chosen = chosen.substr(chosen.find_last_of("/\\") + 1);
-    if (chosen.size() > 4 && chosen.compare(chosen.size() - 4, 4, ".zip") == 0) {
-        chosen.resize(chosen.size() - 4);
-    }
+    chosen = recomp::WithoutArchiveEnding(chosen);
     std::vector<const RomList::Other *> order;
     for (const RomList::Other &other : list.others) {
         if (other.set == chosen) {
@@ -656,6 +556,26 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
         }
     }
     return true;
+}
+
+bool LoadFromArchive(const std::string &name, const RomList &list, RomSet &set, std::string &firstError) {
+    bool first = true, said = false;
+    for (const std::string &archive : recomp::ArchivePaths("", name)) {
+        std::string error;
+        if (LoadRomSet(archive, list, set, error)) {
+            return true;
+        }
+        std::error_code missing;
+        if (first || !said) {
+            const bool there = std::filesystem::exists(PathOf(archive), missing);
+            if (first || there) {
+                firstError = error;
+                said = there;
+            }
+        }
+        first = false;
+    }
+    return false;
 }
 
 } // namespace cps2recomp

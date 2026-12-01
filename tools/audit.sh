@@ -14,8 +14,10 @@ git ls-files > "$LIST"
 fail=0
 check() { if [ -n "$2" ]; then echo "AUDIT FAIL: $1"; echo "$2" | head -10; fail=1; else echo "ok: $1"; fi; }
 # (this script names the things it looks for, so it is not searched itself; nor are third_party/'s decoders, other
-# projects' files as they publish them, which only the ones the notices list may be: checked below)
-grep_files() { grep -v -e '^tools/audit\.sh$' -e '^third_party/' "$LIST" | tr '\n' '\0' | xargs -0 grep -nIE "$@" 2>/dev/null || true; }
+# projects' files as they publish them, which only the ones the notices list may be: checked below; nor is
+# recomp-common/lzma/, the LZMA SDK as 7-zip.org publishes it, public domain, with no SPDX lines and Windows SDK
+# version numbers in its comments)
+grep_files() { grep -v -e '^tools/audit\.sh$' -e '^third_party/' -e '^recomp-common/lzma/' "$LIST" | tr '\n' '\0' | xargs -0 grep -nIE "$@" 2>/dev/null || true; }
 
 check "no game, key, save or archive file types" "$(grep -iE '\.(zip|7z|rar|key|bin|rom|chd|state|sav|eep|nv|lst)$|(^|/)[a-z0-9]{2,5}\.[0-9]{2}[a-z]?m?$' "$LIST" || true)"
 # (a game's movies are the player's key presses, as text: they are allowed, in games/<id>/movies/)
@@ -53,7 +55,7 @@ check "no emulator's sources in the tree" "$(grep -iE '(^|/)(third_party|vendor|
 check "files of another project's are only the ones the notices list" "$(grep_files -l -e '^(//|#) *license: *BSD' -e 'SPDX-License-Identifier: (GPL-3\.0-or-later|BSD|MIT|Zlib)' \
     | grep -vE '^machine/cps2crypt\.cpp$|^recomp-common/launcher/src/(ui\.cpp|ui\.h|embedded\.h)$|^(THIRD_PARTY_NOTICES|CONTRIBUTING)\.md$' || true)"
 # (third_party/'s files have their licences at their ends, and are named in the notices)
-check "every source file has a license line" "$(grep -E '\.(h|c|cpp|inc|frag|vert|py|sh|mk|cmake|cfg)$|CMakeLists\.txt$|(^|/)Makefile$' "$LIST" | grep -v '^third_party/' | tr '\n' '\0' | xargs -0 grep -LiE 'SPDX-License-Identifier:|^// license:' 2>/dev/null || true)"
+check "every source file has a license line" "$(grep -E '\.(h|c|cpp|inc|frag|vert|py|sh|mk|cmake|cfg)$|CMakeLists\.txt$|(^|/)Makefile$' "$LIST" | grep -v '^third_party/' | grep -v '^recomp-common/lzma/' | tr '\n' '\0' | xargs -0 grep -LiE 'SPDX-License-Identifier:|^// license:' 2>/dev/null || true)"
 check "third_party/ holds only what the notices list" "$(grep '^third_party/' "$LIST" | while read -r f; do grep -qF "\`$f\`" THIRD_PARTY_NOTICES.md || echo "$f"; done)"
 check "the README and the notices are there" "$(for f in README.md LICENSE THIRD_PARTY_NOTICES.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md CHANGELOG.md VERSION; do [ -f "$f" ] || echo "missing: $f"; done)"
 [ "$fail" = 0 ] || { echo "audit failed"; exit 1; }

@@ -71,6 +71,14 @@ follow it. recomp-common's own `THIRD_PARTY_NOTICES.md` has the table, file by f
 The 5x7 dot-matrix font of the menu (`recomp-common/text.h`) is the generic character set of LCD
 and LED displays, typed in for recomp-common.
 
+### LZMA SDK (public domain)
+
+The ROM sets' `.7z` archives are read (`recomp-common/archive.cpp`) with the 7z decoder of Igor Pavlov's
+[LZMA SDK](https://www.7-zip.org/sdk.html) 26.06, kept unchanged in `recomp-common/lzma/` (the files of its `C/` folder
+the decoder needs: LZMA, LZMA2, PPMd, the BCJ, BCJ2 and Delta filters, the 7z container) and compiled into every game's
+program and the launcher. The LZMA SDK is in the public domain: its files carry no licence line, which is why the audit
+(`tools/audit.sh`) leaves that folder out of the checks that look for one.
+
 ### Sound file decoders (public domain, or MIT / MIT-0)
 
 The custom soundtrack (`port/soundtrack.cpp`) reads the player's music files with four single-file decoders,

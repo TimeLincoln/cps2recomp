@@ -71,7 +71,7 @@ namespace {
 bool LoadGuest(const GuestGame &game, const std::string &path, std::string &error) {
     One &one = Named(game.id);
     const RomList list = ParseRomList(game.program, game.graphics, game.soundProgram, game.samples, game.key, game.set, game.set);
-    if (!LoadRomSet(path, list, one.roms, error) && !LoadRomSet(path + ".zip", list, one.roms, error)) {
+    if (!LoadRomSet(path, list, one.roms, error) && !LoadFromArchive(path, list, one.roms, error)) {
         return false;
     }
     one.hooked.assign(one.roms.program.size() / 2 + 1, 0);

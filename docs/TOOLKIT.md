@@ -279,7 +279,8 @@ YM2151 and OKI state is saved for rollback; state version 10 follows version 9's
 The board-selection/default-DIP regression also runs without game files (from the repository root):
 
 ```sh
-c++ -std=c++20 -I. -Irecomp-common tools/check_board_defaults.cpp machine/romset.cpp machine/cps2crypt.cpp machine/kabuki.cpp -lz -o work/check-board-defaults
+mkdir -p work && cc -c -O1 -DZ7_PPMD_SUPPORT -DZ7_EXTRACT_ONLY recomp-common/lzma/*.c && mv *.o work/
+c++ -std=c++20 -iquote . -Irecomp-common tools/check_board_defaults.cpp machine/romset.cpp machine/cps2crypt.cpp machine/kabuki.cpp recomp-common/archive.cpp work/*.o -lz -o work/check-board-defaults
 ./work/check-board-defaults
 ```
 

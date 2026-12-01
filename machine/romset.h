@@ -144,5 +144,8 @@ RomList ParseRomList(const char *program, const char *graphics, const char *soun
 // program is not there, each of its others' is tried (RomSet::set says which was read).
 // False with a message if a file is missing or is not the one expected.
 bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::string &error);
+// The same for a set named without its ending ("sfa2u" beside the game: sfa2u.zip, else sfa2u.7z). `error` is the
+// first one's when none could be read.
+bool LoadFromArchive(const std::string &name, const RomList &list, RomSet &set, std::string &error);
 
 } // namespace cps2recomp

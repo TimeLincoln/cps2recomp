@@ -65,7 +65,8 @@ target_compile_definitions(launcher PRIVATE
     LAUNCHER_DISPLAY_SWITCHES="${DISPLAY_SWITCHES}" LAUNCHER_PLAYERS="${PLAYERS}" LAUNCHER_BUTTONS="${BUTTONS}"
     LAUNCHER_BOARD="${BOARD}" LAUNCHER_CPS_B="${CPS_B}" LAUNCHER_OTHER_SET="${OTHER_SET}" LAUNCHER_EXTRA_SET="${EXTRA_SET}")
 find_package(ZLIB REQUIRED)
-target_link_libraries(launcher PRIVATE ZLIB::ZLIB)
+include(../recomp-common/archive.cmake)
+target_link_libraries(launcher PRIVATE ZLIB::ZLIB recomp_archive)
 # (Windows: what the program is, whose and which version, and its manifest: ../port/windows/)
 if(WIN32)
     include(${CMAKE_CURRENT_SOURCE_DIR}/../port/windows/resources.cmake)
