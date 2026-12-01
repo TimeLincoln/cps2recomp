@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Training: Health refills on by default.** A training session's health comes back after a moment without a hit
+  (the Enhanced preset, a new install's), unless you turn it off: Training → Health refills. A setting already chosen is kept.
 - **Early frame: less input lag than the board's next frame.** Game → Early frame (off by default): a press or a
   release starts the game's next frame at once, instead of waiting for the board's next one. The frames after it keep
   the board's pace, so the game's speed is the same. Measured in a window at 120 Hz with VSync off: 17 ms from a press
