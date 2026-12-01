@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Input lag search: one wrong try no longer wins.** The game's input lag (the readout's GAME, and the most Auto
+  run-ahead runs) is the least that two tries agree on, not the least of three: a press that does something at once (a
+  dizzy mashed out of) could make it 1 frame, and run-ahead then ran none. Each try is also split over two frames.
 - **Training: Health refills on by default.** A training session's health comes back after a moment without a hit
   (the Enhanced preset, a new install's), unless you turn it off: Training → Health refills. A setting already chosen is kept.
 - **Early frame: less input lag than the board's next frame.** Game → Early frame (off by default): a press or a
