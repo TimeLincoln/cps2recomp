@@ -67,7 +67,7 @@ TRACKED := games/$(GAME)/entries.txt
 # (this tree's lists into the repository's)
 KEEP_ENTRIES = $(CR)/tools/merge_entries.sh $(TRACKED) $(ENTRIES) && $(CR)/tools/merge_entries.sh $(TRACKED).z80 $(ENTRIES).z80
 
-.PHONY: all configure port gen run record explore check check-blocks check-sound check-rewrites check-rollback check-rewind check-online check-common launcher app clean
+.PHONY: all configure port gen run record explore check check-blocks check-sound check-rewrites check-rollback check-rewind check-run-ahead check-online check-common launcher app clean
 # (on macOS the app bundle too, which is what the player opens: a bundle left from an older build hides what
 # changed since)
 ifeq ($(shell uname -s)$(NO_APP),Darwin)
@@ -165,6 +165,10 @@ check-rollback: port
 # Rewind and the practice point leave the game as it would be without them (tools/check_rewind.sh)
 check-rewind: port
 	@$(CR)/tools/check_rewind.sh $(FRAMES)
+
+# Run-ahead, Auto included, leaves the game as it would be without it: every frame's state the same (tools/check_run_ahead.sh)
+check-run-ahead: port
+	@$(CR)/tools/check_run_ahead.sh $(FRAMES)
 
 # Online play between copies of the game on this machine (two; FOUR=1 or MACHINES=3 or 4 for a match of four), over a
 # bad connection made up (tools/check_online.sh)
