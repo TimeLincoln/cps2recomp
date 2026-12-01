@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Mods folded into their game's Library tile.** Hyper Fighting's tile now holds its CSL and CSL-R editions: choose one in
+  its Version list, and Play plays it. Filter & Sort has Has mods, and Versions as tiles for a tile each as before.
 - **Training: Health refills on by default.** A training session's health comes back after a moment without a hit
   (the Enhanced preset, a new install's), unless you turn it off: Training → Health refills. A setting already chosen is kept.
 - **Early frame: less input lag than the board's next frame.** Game → Early frame (off by default): a press or a
