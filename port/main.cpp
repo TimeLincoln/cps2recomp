@@ -991,7 +991,7 @@ bool Port::Init(std::string &error) {
             path = folder + "/" + GAME_EXTRA_SET;
         }
         std::string extraError;
-        if (!LoadRomSet(path, extra, extraRoms, extraError) && !LoadRomSet(path + ".zip", extra, extraRoms, extraError)) {
+        if (!LoadRomSet(path, extra, extraRoms, extraError) && !LoadFromArchive(path, extra, extraRoms, extraError)) {
             error = std::string("the ROM set ") + GAME_EXTRA_SET + " is needed too: " + extraError;
             return false;
         }
@@ -5097,8 +5097,8 @@ namespace {
 void Usage() {
     fprintf(stderr,
             "%s\n"
-            "  --rom PATH             the ROM set (%s): a folder with its files, or its zip\n"
-            "  --rom2 PATH            (a game that reads another set too) that set: a folder or zip (else\n"
+            "  --rom PATH             the ROM set (%s): a folder with its files, or its zip or 7z\n"
+            "  --rom2 PATH            (a game that reads another set too) that set: a folder, zip or 7z (else\n"
             "                         beside --rom, by the set's name)\n"
             "  --guest ID=PATH        (a game that runs other games' boards beside it) the set of game ID: the same\n"
             "  --eeprom FILE          where the board's settings memory is kept\n"

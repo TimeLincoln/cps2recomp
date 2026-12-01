@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **ROM sets kept as .7z** work as well as .zip (solid or not): the launcher's folder check, Add ROM sets…, the games,
+  and a set and its parent in either form beside each other.
+
 ## 2.1.0
 
 **An FPS counter, training recordings that start when you are ready, and a shorter online waiting room.** Display

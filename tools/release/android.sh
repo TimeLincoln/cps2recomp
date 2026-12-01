@@ -11,7 +11,7 @@
 # SDL 3 is built from source (its Java half is compiled into the app).
 #
 #   ROM_SETS=<folder> tools/release/android.sh
-#       a development build with your own ROM sets packed in (the folder's zips), to try on your own phone: the
+#       a development build with your own ROM sets packed in (the folder's zips and 7zs), to try on your own phone: the
 #       app copies them into its folder the first time it opens, set up for every game. Never share that APK.
 #
 # Signing: with KEYSTORE, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD the APK is signed with that key. They are
@@ -86,7 +86,7 @@ APK="$ARCHIVE-android.apk"
 if [ -n "${ROM_SETS:-}" ]; then
     # (LauncherActivity.java unpacks assets/roms/ and sets up the games roms/games.txt names)
     mkdir -p "$STAGED/assets/roms"
-    cp "$ROM_SETS"/*.zip "$STAGED/assets/roms/"
+    cp "$ROM_SETS"/*.zip "$ROM_SETS"/*.7z "$STAGED/assets/roms/" 2>/dev/null || true
     printf '%s\n' $GAMES > "$STAGED/assets/roms/games.txt"
     APK="$ARCHIVE-android-with-roms-DO-NOT-SHARE.apk"
     echo "packing the ROM sets in $ROM_SETS: a development build, not to be shared"

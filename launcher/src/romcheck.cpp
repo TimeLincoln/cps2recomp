@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tommy McLeroy. Part of cps2recomp.
 //
-// The check of the `roms` folder, as tools/validate_cps2_roms.py does it: every zip is read the way the games read
+// The check of the `roms` folder, as tools/validate_cps2_roms.py does it: every zip or 7z is read the way the games read
 // a set (machine/romset.cpp), its files looked up by CRC32 in the zip chosen and then in the zips of the set, its
 // parent and its other regions beside it; the region read is the one the zip is named for, else the set's own,
 // else the first other region whose files are all there. Files of a zip that no region of its game uses are
 // reported as extras (the game ignores them); nothing is ever removed or rewritten. The folder is only read.
 #include "romcheck.h"
+
+#include "archive.h"
 
 #include <zlib.h>
 
@@ -20,15 +22,6 @@ namespace romcheck {
 
 namespace {
 
-uint32_t Le32(const unsigned char* p) {
-    return static_cast<uint32_t>(p[0]) | (static_cast<uint32_t>(p[1]) << 8) | (static_cast<uint32_t>(p[2]) << 16) |
-           (static_cast<uint32_t>(p[3]) << 24);
-}
-
-uint16_t Le16(const unsigned char* p) {
-    return static_cast<uint16_t>(p[0] | (p[1] << 8));
-}
-
 std::string Lower(std::string text) {
     std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return text;
@@ -40,22 +33,17 @@ std::string BaseName(const std::string& inside) {
     return slash == std::string::npos ? inside : inside.substr(slash + 1);
 }
 
-// A file's name without its folders and its last extension ("roms/msh.zip" is "msh")
+// A file's name without its folders and its .zip or .7z ("roms/msh.7z" is "msh")
 std::string Stem(const std::string& path) {
-    const std::string base = BaseName(path);
-    const size_t dot = base.find_last_of('.');
-    return dot == std::string::npos || dot == 0 ? base : base.substr(0, dot);
+    return recomp::WithoutArchiveEnding(BaseName(path));
 }
 
-struct Entry {
-    std::string name;
-    uint32_t crc = 0, size = 0, packed = 0, offset = 0;
-    uint16_t method = 0;
-};
+using Entry = recomp::Archive::Entry;
 
-// A zip file: its list of files (its central directory, read once) and, when a set needs one, the file unpacked
+// An archive (.zip or .7z): its list of files (read once) and, when a set needs one, the file unpacked
 struct Zip {
     std::string path, name;
+    recomp::Archive archive;
     std::vector<Entry> entries;
     bool ok = false;
     std::string error;
@@ -63,136 +51,41 @@ struct Zip {
     bool Open(const std::string& file) {
         path = file;
         name = BaseName(file);
-        FILE* f = std::fopen(file.c_str(), "rb");
-        if (!f) {
+        if (FILE* f = std::fopen(file.c_str(), "rb")) {
+            std::fclose(f);
+        } else {
             error = "cannot be opened";
             return false;
         }
-        std::fseek(f, 0, SEEK_END);
-        const long size = std::ftell(f);
-        if (size < 22) {
-            std::fclose(f);
-            error = "is not a zip file";
+        if (!archive.Open(file)) {
+            error = "is not a zip or 7z file, or is damaged";
             return false;
         }
-        // (the directory is at the end, after a record that says where it is)
-        const long tail_size = std::min<long>(size, 65536 + 22);
-        std::vector<unsigned char> tail(static_cast<size_t>(tail_size));
-        std::fseek(f, size - tail_size, SEEK_SET);
-        bool good = std::fread(tail.data(), 1, tail.size(), f) == tail.size();
-        long end = -1;
-        for (long at = tail_size - 22; good && at >= 0; at--) {
-            if (Le32(&tail[static_cast<size_t>(at)]) == 0x06054B50) {
-                end = at;
-                break;
+        entries = archive.entries;
+        // (a 7z may leave a file's CRC32 out: it is worked out, so that the set's files are still found by it)
+        for (Entry& entry : entries) {
+            if (!entry.hasCrc) {
+                std::vector<uint8_t> data;
+                if (archive.Read(entry, data)) {
+                    entry.crc = static_cast<uint32_t>(::crc32(0, data.data(), static_cast<uInt>(data.size())));
+                    entry.hasCrc = true;
+                }
             }
-        }
-        if (end < 0) {
-            std::fclose(f);
-            error = "is not a zip file";
-            return false;
-        }
-        const size_t at_end = static_cast<size_t>(end);
-        const uint32_t count = Le16(&tail[at_end + 10]);
-        const uint32_t dir_size = Le32(&tail[at_end + 12]);
-        const uint32_t dir_at = Le32(&tail[at_end + 16]);
-        // (a zip of more than 4 GB, or with more than 65535 files, keeps its list of files in a record the launcher
-        // does not read: its set cannot be taken from it. Nor can one whose list is not inside the file.)
-        if (count == 0xFFFF || dir_size == 0xFFFFFFFFu || dir_at == 0xFFFFFFFFu ||
-            static_cast<long long>(dir_at) + static_cast<long long>(dir_size) > static_cast<long long>(size)) {
-            std::fclose(f);
-            error = "is too large for the launcher to read (a zip64 file)";
-            return false;
-        }
-        std::vector<unsigned char> dir(dir_size);
-        std::fseek(f, dir_at, SEEK_SET);
-        good = dir.empty() || std::fread(dir.data(), 1, dir.size(), f) == dir.size();
-        std::fclose(f);
-        if (!good) {
-            error = "has no list of files the launcher can read";
-            return false;
-        }
-        size_t at = 0;
-        for (uint32_t n = 0; n < count && at + 46 <= dir.size() && Le32(&dir[at]) == 0x02014B50; n++) {
-            Entry entry;
-            entry.method = Le16(&dir[at + 10]);
-            entry.crc = Le32(&dir[at + 16]);
-            entry.packed = Le32(&dir[at + 20]);
-            entry.size = Le32(&dir[at + 24]);
-            entry.offset = Le32(&dir[at + 42]);
-            const size_t name_len = Le16(&dir[at + 28]);
-            if (at + 46 + name_len > dir.size()) {
-                break;
-            }
-            entry.name.assign(reinterpret_cast<const char*>(&dir[at + 46]), name_len);
-            if (!entry.name.empty() && entry.name.back() != '/') {  // (a folder is not a file)
-                entries.push_back(entry);
-            }
-            at += 46 + name_len + Le16(&dir[at + 30]) + Le16(&dir[at + 32]);
         }
         ok = true;
         return true;
     }
 
-    // The file unpacks, its CRC32 as the zip says ("" when it does; else why not)
+    // The file unpacks and is what the archive says ("" when it does; else why not)
     std::string Verify(const Entry& entry) const {
-        if (entry.method != 0 && entry.method != 8) {
-            return "uses zip compression method " + std::to_string(entry.method) + ", which the launcher cannot read (re-zip it with Deflate or Store)";
+        std::vector<uint8_t> data;
+        if (!archive.Read(entry, data)) {
+            return "cannot be unpacked, is corrupt, or uses a method the launcher cannot read (re-pack it as a zip or 7z with Deflate, Store or LZMA)";
         }
-        FILE* f = std::fopen(path.c_str(), "rb");
-        if (!f) {
-            return "cannot be opened";
+        if (data.size() != entry.size) {
+            return "is corrupt (its size is not the archive's)";
         }
-        unsigned char local[30];
-        std::fseek(f, static_cast<long>(entry.offset), SEEK_SET);
-        bool good = std::fread(local, 1, sizeof local, f) == sizeof local && Le32(local) == 0x04034B50;
-        std::vector<unsigned char> packed(entry.packed);
-        if (good) {
-            std::fseek(f, static_cast<long>(entry.offset + 30 + Le16(&local[26]) + Le16(&local[28])), SEEK_SET);
-            good = packed.empty() || std::fread(packed.data(), 1, packed.size(), f) == packed.size();
-        }
-        std::fclose(f);
-        if (!good) {
-            return "cannot be unpacked or is corrupt";
-        }
-        uint32_t crc = 0;
-        uint64_t total = 0;
-        if (entry.method == 0) {
-            crc = packed.empty() ? 0u : static_cast<uint32_t>(::crc32(0, packed.data(), static_cast<uInt>(packed.size())));
-            total = packed.size();
-        } else {
-            z_stream z = {};
-            if (inflateInit2(&z, -MAX_WBITS) != Z_OK) {
-                return "cannot be unpacked or is corrupt";
-            }
-            z.next_in = packed.data();
-            z.avail_in = static_cast<uInt>(packed.size());
-            unsigned char out[65536];
-            int result = Z_OK;
-            while (result != Z_STREAM_END) {
-                z.next_out = out;
-                z.avail_out = static_cast<uInt>(sizeof out);
-                result = inflate(&z, Z_NO_FLUSH);
-                if (result != Z_OK && result != Z_STREAM_END) {
-                    break;
-                }
-                const size_t got = sizeof out - z.avail_out;
-                if (got) {
-                    crc = static_cast<uint32_t>(::crc32(crc, out, static_cast<uInt>(got)));
-                    total += got;
-                }
-                if (result == Z_OK && z.avail_in == 0 && z.avail_out != 0) {
-                    break;  // (truncated: with room left in the output and nothing to read, zlib has no more to give)
-                }
-            }
-            inflateEnd(&z);
-            if (result != Z_STREAM_END) {
-                return "cannot be unpacked or is corrupt";
-            }
-        }
-        if (total != entry.size || crc != entry.crc) {
-            return "is corrupt (its CRC32 is not the zip's)";
-        }
+        archive.Forget();
         return {};
     }
 };
@@ -253,7 +146,7 @@ std::vector<std::string> CheckFiles(const Region& region, const std::vector<cons
             std::snprintf(expected, sizeof expected, "%08x", need.crc);
             if (near) {
                 std::snprintf(found, sizeof found, "%08x", near->crc);
-                problems.push_back(need.name + ": wrong CRC32 (the zip has " + found + ", " + expected + " is expected)");
+                problems.push_back(need.name + ": wrong CRC32 (the set has " + found + ", " + expected + " is expected)");
             } else {
                 problems.push_back(need.name + ": missing (CRC32 " + expected + ")");
             }
@@ -379,11 +272,15 @@ void ScanInto(Report& report, const std::filesystem::path& folder, const std::ve
         if (error || !entry.is_regular_file(error)) {
             continue;
         }
-        if (Lower(entry.path().extension().u8string()) != ".zip") {
+        if (!recomp::HasArchiveEnding(entry.path().filename().u8string())) {
             continue;
         }
-        // (a path with / for its folders on every system: it is kept as the game's file, and the games read it)
-        listing[Lower(entry.path().stem().u8string())] = entry.path().generic_u8string();
+        // (a path with / for its folders on every system: it is kept as the game's file, and the games read it;
+        // a set in both forms is read from its .zip)
+        const std::string key = Lower(Stem(entry.path().filename().u8string()));
+        if (!listing.count(key) || Lower(entry.path().extension().u8string()) == ".zip") {
+            listing[key] = entry.path().generic_u8string();
+        }
         names.push_back(entry.path().filename().u8string());
     }
     std::sort(names.begin(), names.end());
@@ -414,7 +311,7 @@ void ScanInto(Report& report, const std::filesystem::path& folder, const std::ve
             add(Stem(one));
         }
         if (tried.empty()) {
-            result.problems.push_back("no " + game.set + ".zip in this folder");
+            result.problems.push_back("no " + game.set + ".zip or .7z in this folder");
         }
         for (const std::string& key : tried) {
             Candidate candidate = CheckCandidate(listing[key], game, listing, cache);

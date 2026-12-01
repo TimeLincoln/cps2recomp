@@ -110,6 +110,8 @@ endif ()
 # Switchres (GPL-2.0-or-later, Antonio Giner and others), the modes made for an arcade monitor at the board's exact rate
 # (recomp-common/arcade_screen.h): downloaded and linked in statically on Windows by recomp-common's switchres.cmake
 include(recomp-common/switchres.cmake)
+# (the ROM sets' .zip and .7z reader, recomp-common/archive.h)
+include(recomp-common/archive.cmake)
 
 # (macOS: handing the front to the launcher, port/front_macos.mm)
 if (APPLE)
@@ -141,7 +143,7 @@ if (WIN32)
 endif ()
 foreach (target ${GAME} ${GAME}-check)
     target_include_directories(${target} PRIVATE runtime port machine fight beat model shmup "${WORK_DIR}/gen" "${GAME_DIR}" ${GAME_INCLUDES})
-    target_link_libraries(${target} PRIVATE SDL3::SDL3 ZLIB::ZLIB video_encoders)
+    target_link_libraries(${target} PRIVATE SDL3::SDL3 ZLIB::ZLIB recomp_archive video_encoders)
     if (APPLE)
         target_link_libraries(${target} PRIVATE "-framework AppKit")
     endif ()

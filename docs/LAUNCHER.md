@@ -19,7 +19,7 @@ Layout for chooses a game, and Its own layout gives that game its own), and has 
 other keyboard mappers. Everything else (training, the modes, cheats, stages, shaders, the online readouts, capture)
 is in each game's in-game menu, where it can be tried on the picture.
 
-A release that ships its sets beside the launcher — a `roms` folder of zips — has them found when it opens: each
+A release that ships its sets beside the launcher — a `roms` folder of zips or 7zs — has them found when it opens: each
 game whose set is there has it chosen for it, after the game's own check of it, and nothing is moved. A zip that is
 named for no game is found by the files in it.
 

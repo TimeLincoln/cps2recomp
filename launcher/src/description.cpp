@@ -15,6 +15,7 @@
 #include "../../recomp-common/folders.h"
 
 #include "../../machine/romset.h"
+#include "../../recomp-common/archive.h"
 #include "../../port/bindings.h"
 #include "../../port/i18n.h"
 #include "../../port/netplay.h"
@@ -135,7 +136,7 @@ std::string sets_named(const GameInfo& game) {
 }
 
 // A game that reads another set too (game.cfg's extra_set) looks for it beside its own, by the set's name: the
-// folder's <set>, then <set>.zip (port/main.cpp). Whether it is there, so that the launcher can say it before Play
+// folder's <set>, then <set>.zip or <set>.7z (port/main.cpp). Whether it is there, so that the launcher can say it before Play
 // rather than the game after it.
 bool extra_set_beside(const GameInfo& game, const std::string& path) {
     if (!game.extra_set || !*game.extra_set) {
@@ -144,7 +145,15 @@ bool extra_set_beside(const GameInfo& game, const std::string& path) {
     std::error_code error;
     const std::filesystem::path folder = std::filesystem::u8path(path).parent_path();
     const std::filesystem::path beside = folder / game.extra_set;
-    return std::filesystem::exists(beside, error) || std::filesystem::exists(std::filesystem::u8path(beside.u8string() + ".zip"), error);
+    if (std::filesystem::exists(beside, error)) {
+        return true;
+    }
+    for (const std::string& archive : recomp::ArchivePaths("", game.extra_set)) {
+        if (std::filesystem::exists(folder / std::filesystem::u8path(archive), error)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // A ROM set: the set's zip (with its parent set's zip beside it, if the collection keeps shared files
@@ -175,12 +184,12 @@ launcher::FileCheck check_rom_set(const GameInfo& game, const std::string& path)
             // (a collection's player may have chosen that set on the page of the game it is, and the launcher gives
             // it to this one then: say it, but let it run)
             check.result = launcher::FileCheck::Result::Usable;
-            check.message += "; it also needs " + extra + ".zip beside it, or chosen on its page.";
+            check.message += "; it also needs " + extra + " (.zip or .7z) beside it, or chosen on its page.";
 #else
             // (this launcher starts the game with this set alone, and the game looks for the other beside it: it
             // would stop on Play)
             check.result = launcher::FileCheck::Result::NotUsable;
-            check.message = "Not usable: it also needs " + extra + ".zip beside it.";
+            check.message = "Not usable: it also needs " + extra + " (.zip or .7z) beside it.";
 #endif
         }
     } else {
@@ -218,7 +227,9 @@ std::vector<std::filesystem::path> rom_set_candidates(const GameInfo& game, cons
     }
     for (const std::string& name : names) {
         if (!name.empty()) {
-            list.push_back(folder / (name + ".zip"));
+            for (const std::string& archive : recomp::ArchivePaths("", name)) {
+                list.push_back(folder / std::filesystem::u8path(archive));
+            }
             list.push_back(folder / name);
         }
     }
@@ -419,12 +430,12 @@ launcher::Description describe_game(const GameInfo& game) {
     }
 #endif
 #ifdef __ANDROID__
-    d.file_empty = keep("None chosen. Choose " + std::string(game.rom_set) + ".zip.");
+    d.file_empty = keep("None chosen. Choose " + std::string(game.rom_set) + ".zip or .7z.");
 #else
-    d.file_empty = keep("None chosen. Drop " + std::string(game.rom_set) + ".zip or its folder here, or choose the zip.");
+    d.file_empty = keep("None chosen. Drop " + std::string(game.rom_set) + ".zip or .7z, or its folder, here, or choose the set.");
 #endif
     d.file_not_set_up = "The game isn't set up yet. Open the launcher (without --play) once to choose your ROM set.";
-    d.file_filter = {"ROM set (zip)", "zip"};
+    d.file_filter = {"ROM set (zip or 7z)", "zip;7z"};
     d.file_key = "rom";
     d.check = [game](const std::string& path) { return check_rom_set(game, path); };
     d.find_nearby = [game](const std::filesystem::path& folder) { return rom_set_nearby(game, folder); };
@@ -576,14 +587,14 @@ const launcher::Collection& launcher::describe_collection() {
                   "While playing, Back or the screen's Menu button, or the left stick's click (or Start and Select together) on a gamepad, "
                   "opens the in-game menu.";
         c.find_title = "Add your sets";
-        c.find_detail = "Choose the ROM sets, as many as you like at once, by the set's name (sfa2u.zip, say). Each goes to its game.";
+        c.find_detail = "Choose the ROM sets, as many as you like at once, by the set's name (sfa2u.zip or sfa2u.7z, say). Each goes to its game.";
 #else
         c.intro = "Each game needs your own copy of it: its arcade ROM set (a CPS-2 game's with its key file). Show the launcher the folder you keep them in, "
                   "or drop a set (or the folder) on this window. The sets stay where they are: the launcher only reads them.\n\n"
                   "While playing, Esc or F1 on the keyboard, or the left stick's click (or Start and Select together) on a gamepad, "
                   "opens the in-game menu.";
         c.find_title = "Look in a folder";
-        c.find_detail = "Finds each game's ROM set in a folder of them, by the set's name (sfa2u.zip, say).";
+        c.find_detail = "Finds each game's ROM set in a folder of them, by the set's name (sfa2u.zip or sfa2u.7z, say).";
 #endif
         for (const GameInfo& game : kGames) {
             c.games.push_back({game.id, game.name, game.id, "", describe_game(game), *game.series ? game.series : nullptr, nullptr, nullptr,
