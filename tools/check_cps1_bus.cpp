@@ -70,10 +70,20 @@ struct Probe {
     uint16_t op;         // the instruction measured, sixteen times ((a0) is `address`, d0 0)
     uint32_t address;
     uint16_t layers;     // the CPS-A's video control (800122)
-    unsigned everyFrame; // the handler writes: 1 the palette's base, 2 the object table's
+    unsigned everyFrame; // the handler writes: 1 the palette's base, 2 the object table's, 3 the CPS-B's raster line
     double board;        // laps a frame, the board's
-    double published;    // v2.0.0's, in percent of the board's, as Coin-Op Collection measured it (NAN: not read)
+    double published;    // v2.0.0's, in percent of the board's, as Coin-Op Collection measured it
+    enum Loop { Sixteen, Sequence, Jump, Walk, Multiply, WorkRam } loop = Sixteen;
 };
+
+// The loops that are not sixteen of `op`, by the clocks and bus accesses that MAME's and jtcps1's columns give them:
+//   Sequence  8,192 nops (16 KB of program), 4.42 laps a frame
+//   Jump      20 clocks, all of them 5 fetches: a nop, addq.w #1,dn and a jmp to a long address, two places taking turns
+//   Walk      166 clocks and 39 accesses: 16 reads going up through the ROM; how theirs brings the address round is not
+//             known, only its time (24 clocks, 4 fetches: here the address set again, and two that do nothing)
+//   Multiply  174 clocks and 43 accesses: 8 times 20 clocks of nothing but accesses (jtcps1's clock more for a write says 8
+//             writes in MULT and in MULT WRITES, none in the others): `op` a write and a read, a write, a read or nops
+//   WorkRam   sixteen of `op`, run from the work RAM
 
 constexpr uint16_t kNop = 0x4E71, kReadW = 0x3010, kWriteW = 0x3080, kReadL = 0x2010, kWriteL = 0x2080;
 
@@ -102,6 +112,19 @@ const Probe kProbes[] = {
     {"NOP VC03", kNop, 0, 0x03, 0, 1858.41, 2.54},
     {"NOP VC06", kNop, 0, 0x06, 0, 1822.23, 2.80},
     {"NOP VC0A", kNop, 0, 0x0A, 0, 1859.38, 2.38},
+    {"NOP SEQ 16K", kNop, 0, 0x02, 0, 4.42, 2.79, Probe::Sequence},
+    {"JUMP MISS", kNop, 0, 0x02, 0, 7237.85, 2.86, Probe::Jump},
+    {"NOP WRAM", kNop, 0, 0x02, 0, 1866.56, 2.80, Probe::WorkRam},
+    {"ROM WALK 64K", 0x3018, 0x1000, 0x02, 0, 882.89, 2.83, Probe::Walk},
+    {"LATCH WRITE", kWriteW, 0x800180, 0x02, 0, 1023.00, 2.79},
+    {"LATCH2 WRITE", kWriteW, 0x800188, 0x02, 0, 1023.00, 2.79},
+    {"NOP VC3F", kNop, 0, 0x3F, 0, 1806.68, 2.13},
+    {"RASTER IRQ", kNop, 0, 0x02, 3, 1866.28, 2.79},
+    {"RASTER READ", kReadW, 0x800152, 0x02, 0, 1023.00, 2.79},
+    {"MULT", 1, 0x800140, 0x02, 0, 834.32, 2.80, Probe::Multiply},
+    {"MULT WRITES", 2, 0x800140, 0x02, 0, 834.31, 2.80, Probe::Multiply},
+    {"MULT READS", 3, 0x800140, 0x02, 0, 834.32, 2.80, Probe::Multiply},
+    {"MULT FETCHES", 4, 0x800140, 0x02, 0, 834.31, 2.80, Probe::Multiply},
 };
 
 double Laps(const Probe &probe, bool timing) {
@@ -124,18 +147,75 @@ double Laps(const Probe &probe, bool timing) {
     p.Long(probe.address);
     p.Word(0x46FC); // move #$2000,sr
     p.Word(0x2000);
-    const uint32_t loop = p.at;
-    for (int n = 0; n < 16; n++) {
-        p.Word(probe.op);
+    if (probe.loop == Probe::Sequence || probe.loop == Probe::Jump || probe.loop == Probe::WorkRam) {
+        if (probe.loop == Probe::WorkRam) { // (the loop, 18 words, to the work RAM)
+            p.Word(0x43F9); // lea 8000,a1
+            p.Long(0x8000);
+            p.Word(0x45F9); // lea FF8000,a2
+            p.Long(0xFF8000);
+            p.Word(0x7211); // moveq #17,d1
+            p.Word(0x34D9); // move.w (a1)+,(a2)+
+            p.Word(0x51C9); // dbf d1
+            p.Word(0xFFFC);
+        }
+        p.Word(0x4EF9); // jmp
+        p.Long(probe.loop == Probe::WorkRam ? 0xFF8000 : 0x8000);
+        p.at = 0x8000;
     }
-    p.Word(0x5247); // addq.w #1,d7
-    p.Word(static_cast<uint16_t>(0x6000 | ((loop - (p.at + 2)) & 0xFF)));
+    const uint32_t loop = p.at;
+    auto again = [&] {
+        p.Word(0x5247); // addq.w #1,d7
+        const int32_t back = static_cast<int32_t>(loop) - static_cast<int32_t>(p.at + 2);
+        p.Word(static_cast<uint16_t>(0x6000 | (back >= -128 ? back & 0xFF : 0)));
+        if (back < -128) {
+            p.Word(static_cast<uint16_t>(back));
+        }
+    };
+    if (probe.loop == Probe::Jump) {
+        for (const uint32_t to : {0xC000u, 0x8000u}) {
+            p.Word(kNop);
+            p.Word(0x5247);
+            p.Word(0x4EF9);
+            p.Long(to);
+            p.at = 0xC000;
+        }
+    } else if (probe.loop == Probe::Multiply) {
+        for (int n = 0; n < 8; n++) {
+            if (probe.op == 1) {
+                p.Word(0x3140); // move.w d0,4(a0)
+                p.Word(4);
+                p.Word(kReadW);
+            } else if (probe.op == 4) {
+                for (int nops = 0; nops < 5; nops++) {
+                    p.Word(kNop);
+                }
+            } else {
+                p.Word(probe.op == 2 ? 0x33C0 : 0x3039); // move.w d0,(address).l or the other way, and a nop
+                p.Long(probe.address);
+                p.Word(kNop);
+            }
+        }
+        again();
+    } else {
+        for (int n = 0; n < (probe.loop == Probe::Sequence ? 8192 : 16); n++) {
+            p.Word(probe.op);
+        }
+        if (probe.loop == Probe::Walk) {
+            p.Word(0x307C); // movea.w #1000,a0
+            p.Word(0x1000);
+            p.Word(kNop);
+            p.Word(0xE648); // lsr.w #3,d0
+        }
+        again();
+    }
     // The handler: 4,796 clocks and 1,174 bus accesses, the interrupt itself and rte counted
     p.at = 0x2000;
     if (probe.everyFrame == 1) {
         p.MoveWordTo(0x9100, 0x80010A);
     } else if (probe.everyFrame == 2) {
         p.MoveWordTo(0x9200, 0x800100);
+    } else if (probe.everyFrame == 3) {
+        p.MoveWordTo(0, 0x800150);
     }
     const int taken = probe.everyFrame ? 5 : 0; // (the write is five nops' time)
     p.Word(0x3C3C);                             // move.w #42,d6
@@ -189,7 +269,7 @@ int main(int argc, char **argv) {
                  : "%-14s %9s %9s %9s %9s\n",
            "probe", "board", "port", "%", "v2.0.0 %");
     for (const Probe &probe : kProbes) {
-        const double laps = Laps(probe, true);
+        const double laps = std::round(Laps(probe, true) * 100) / 100; // (as theirs are given)
         const double percent = (laps / probe.board - 1) * 100;
         printf(table ? "| %s | %.2f | %.2f | %+.2f%% | %+.2f%% |\n" : "%-14s %9.2f %9.2f %+9.3f %+9.2f\n", probe.name, probe.board, laps,
                percent, probe.published);

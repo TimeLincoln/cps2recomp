@@ -107,27 +107,27 @@ then the reference was jtcps1, a model.
 **What was done here.** Their programs weren't out yet, so `tools/check_cps1_bus.cpp` remakes the loops from the numbers: 16 of
 an instruction, a count and a branch, over and over, and how many times round in a frame, with the video chip's layers on
 and off. Before anything was changed, the remade test was run on the port's timing as it was in 2.0.0 (and 2.1.0): it gave
-the percentages published for 2.0.0 within 0.023 points on every probe. So the test is the same test, and "before" below
+the percentages published for 2.0.0 within 0.03 points on every probe (0.075 on NOP SEQ 16K, whose 4.42 times round is given to two places). So the test is the same test, and "before" below
 is both theirs and ours.
 
 ### The bus, before and after
 
-Times round the loop a frame (more: the 68000 gets more done), 24 of the 37 probes published:
+Times round the loop a frame (more: the 68000 gets more done), all 37 probes published:
 
 | Probe | Board | 2.0.0, as published | Before, measured here | After | After, against the board |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| NOP ROM | 1866.56 | +2.80% | +2.81% | 1866.56 | **-0.00%** |
-| ROM READ | 1023.00 | +2.79% | +2.80% | 1022.91 | **-0.01%** |
-| WRAM READ | 1023.00 | +2.79% | +2.80% | 1022.91 | **-0.01%** |
-| WRAM WRITE | 1023.00 | -5.73% | -5.73% | 1022.91 | **-0.01%** |
+| NOP ROM | 1866.56 | +2.80% | +2.81% | 1866.56 | **+0.00%** |
+| ROM READ | 1023.00 | +2.79% | +2.80% | 1022.92 | **-0.01%** |
+| WRAM READ | 1023.00 | +2.79% | +2.80% | 1022.92 | **-0.01%** |
+| WRAM WRITE | 1023.00 | -5.73% | -5.73% | 1022.92 | **-0.01%** |
 | WRAM READ.L | 704.81 | +2.75% | +2.76% | 704.50 | **-0.04%** |
 | WRAM WRITE.L | 704.81 | -8.63% | -8.62% | 704.50 | **-0.04%** |
-| GFX READ | 1023.00 | +2.79% | +2.80% | 1022.91 | **-0.01%** |
-| GFX WRITE | 1023.00 | -5.73% | -5.73% | 1022.91 | **-0.01%** |
-| CPSA WRITE | 1023.00 | +2.79% | +2.80% | 1022.91 | **-0.01%** |
-| CPSB READ | 1023.00 | +2.79% | +2.80% | 1022.91 | **-0.01%** |
-| CPSB WRITE | 1023.00 | +2.79% | +2.80% | 1022.91 | **-0.01%** |
-| IO READ | 1023.00 | +2.79% | +2.80% | 1022.91 | **-0.01%** |
+| GFX READ | 1023.00 | +2.79% | +2.80% | 1022.92 | **-0.01%** |
+| GFX WRITE | 1023.00 | -5.73% | -5.73% | 1022.92 | **-0.01%** |
+| CPSA WRITE | 1023.00 | +2.79% | +2.80% | 1022.92 | **-0.01%** |
+| CPSB READ | 1023.00 | +2.79% | +2.80% | 1022.92 | **-0.01%** |
+| CPSB WRITE | 1023.00 | +2.79% | +2.80% | 1022.92 | **-0.01%** |
+| IO READ | 1023.00 | +2.79% | +2.80% | 1022.92 | **-0.01%** |
 | NOP VC0E | 1814.85 | +2.39% | +2.40% | 1814.78 | **-0.00%** |
 | NOP VC0F | 1806.68 | +2.13% | +2.14% | 1807.76 | **+0.06%** |
 | PAL DMA | 1771.91 | +2.91% | +2.93% | 1772.10 | **+0.01%** |
@@ -140,13 +140,26 @@ Times round the loop a frame (more: the 68000 gets more done), 24 of the 37 prob
 | NOP VC03 | 1858.41 | +2.54% | +2.55% | 1859.54 | **+0.06%** |
 | NOP VC06 | 1822.23 | +2.80% | +2.80% | 1822.02 | **-0.01%** |
 | NOP VC0A | 1859.38 | +2.38% | +2.39% | 1859.32 | **-0.00%** |
+| NOP SEQ 16K | 4.42 | +2.79% | +2.71% | 4.42 | **+0.00%** |
+| JUMP MISS | 7237.85 | +2.86% | +2.87% | 7242.24 | **+0.06%** |
+| NOP WRAM | 1866.56 | +2.80% | +2.81% | 1866.56 | **+0.00%** |
+| ROM WALK 64K | 882.89 | +2.83% | +2.84% | 883.20 | **+0.04%** |
+| LATCH WRITE | 1023.00 | +2.79% | +2.80% | 1022.92 | **-0.01%** |
+| LATCH2 WRITE | 1023.00 | +2.79% | +2.80% | 1022.92 | **-0.01%** |
+| NOP VC3F | 1806.68 | +2.13% | +2.14% | 1807.76 | **+0.06%** |
+| RASTER IRQ | 1866.28 | +2.79% | +2.82% | 1866.56 | **+0.02%** |
+| RASTER READ | 1023.00 | +2.79% | +2.80% | 1022.92 | **-0.01%** |
+| MULT | 834.32 | +2.80% | +2.81% | 834.36 | **+0.00%** |
+| MULT WRITES | 834.31 | +2.80% | +2.81% | 834.36 | **+0.01%** |
+| MULT READS | 834.32 | +2.80% | +2.81% | 834.36 | **+0.00%** |
+| MULT FETCHES | 834.31 | +2.80% | +2.81% | 834.36 | **+0.01%** |
 
 | | Before | After |
 | --- | ---: | ---: |
-| Average distance from the board | 3.051% | **0.017%** |
+| Average distance from the board | 2.947% (2.94% as published) | **0.017%** |
 | The worst probe | 8.619% | **0.061%** |
-| Within 1% | 1 of 24 | **24 of 24** |
-| Within 0.1% | 0 of 24 | **24 of 24** |
+| Within 1% | 1 of 37 | **37 of 37** |
+| Within 0.1% | 0 of 37 | **37 of 37** |
 
 What was wrong: a clock too many on every write to work RAM and video RAM, the object fetch charged only for the 256
 lines after the game set its base (and 4 words, not 5), scroll 3 fetched twice as often as it is, and the
@@ -205,7 +218,10 @@ To repeat it: `make GAME=sf2hf NO_APP=1 port`, then `tools/reference/stage_speed
 - It is one board's numbers, from a published chart, by loops remade here: what a loop and the test's own work each frame
   cost was solved from the published results of an emulator without waits and of jtcps1, and the bus handover (6 clocks) from the board's. When the test ROMs are out, they should be run on
   the port as they are.
-- **The calibration loop** (-9.57% for 2.0.0) and 13 of the 37 probes are not remade here.
+- **The stage test's calibration** (3,450.89 times round on the board, 2.0.0 -9.57%) is not remade here. It is the test ROM's own
+  code alone, and its numbers fit more than one loop. The bus probes' numbers fit one.
+- **Some loops are the same time, not the same code.** The MULT probes and ROM WALK 64K have the clocks and accesses the published
+  numbers give, but how theirs spend them is partly a guess, and NOP SEQ 16K's 4.42 is too coarse to say more than 0.1%.
 - **A 10 MHz board** (World Warrior, Final Fight, Ghouls'n Ghosts) is not measured by anyone: the rules
   are in time and are carried over.
 - **The QSound side of a CPS-1.5** (Cadillacs, The Punisher): its shared memory is still 20 to 84% too fast for the 68000,
@@ -380,7 +396,7 @@ frame. That covers a whole credit, with no drift beyond a fixed 11-frame offset 
 for the other games, the picture, the sound, or against real hardware, and the one other game tried (Vampire
 Savior) diverges after about 2,000 frames.
 
-A CPS-1's bus timing is a real 12 MHz board's within 0.1% on 24 test loops, and Hyper Fighting's speed the board's within
+A CPS-1's bus timing is a real 12 MHz board's within 0.1% on 37 test loops, and Hyper Fighting's speed the board's within
 0.7% on every stage and about 0.1% on average, with one allowance (above, "The CPS-1 against a real board").
 
 With the rules before that, Hyper Fighting's speed in a fight was jtcps1's within 0.2%, and its game state kept step with jtcps1's, a few
