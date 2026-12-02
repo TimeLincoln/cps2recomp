@@ -522,6 +522,7 @@ int RunWindowed(Port &port) {
     recomp::sdl::MenuChord menuChord; // a gamepad's Start and Select (Back) together: the menu
     // (where the menu's picture was last shown, in the window's pixels, for the mouse: recomp-common/menu_sdl.h)
     recomp::sdl::MenuPlace menuPlace;
+    recomp::sdl::MenuPlace gamePlace; // (and the game's picture, for a match replay's bar)
     // (with a zoom to work, the left stick's click opens the menu when it is let go, unless a shoulder was pressed
     // while it was held: then it was the zoom's)
     bool stickWaiting = false;
@@ -755,6 +756,38 @@ int RunWindowed(Port &port) {
                 menuDirty = true;
                 if (!port.menu.IsOpen()) {
                     heldAtClose = previousPad;
+                }
+                continue;
+            }
+            // A match replay's bar (Port::MatchMouse), while one plays: its buttons, the timeline, the picture to stop and play
+            if (port.matches.playing && (ev.type == SDL_EVENT_MOUSE_MOTION || ev.type == SDL_EVENT_MOUSE_WHEEL ||
+                                         ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN || ev.type == SDL_EVENT_MOUSE_BUTTON_UP)) {
+                using Mouse = MatchReplay::Mouse;
+                Mouse what = Mouse::Move;
+                SDL_MouseID mouse = ev.motion.which;
+                float px = ev.motion.x, py = ev.motion.y;
+                int wheel = 0;
+                bool ours = true;
+                if (ev.type == SDL_EVENT_MOUSE_WHEEL) {
+                    what = Mouse::Wheel;
+                    mouse = ev.wheel.which;
+                    px = ev.wheel.mouse_x, py = ev.wheel.mouse_y;
+                    wheel = ev.wheel.integer_y * (ev.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1 : 1);
+                    ours = wheel != 0;
+                } else if (ev.type != SDL_EVENT_MOUSE_MOTION) {
+                    what = ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN ? Mouse::Down : Mouse::Up;
+                    mouse = ev.button.which;
+                    px = ev.button.x, py = ev.button.y;
+                    ours = ev.button.button == SDL_BUTTON_LEFT;
+                }
+                // (a button let go is heard with the menu open too, or it would stay held)
+                if (ours && mouse != SDL_TOUCH_MOUSEID && gamePlace.w > 0 && gamePlace.h > 0 && (what == Mouse::Up || !port.menu.IsOpen())) {
+                    const float density = SDL_GetWindowPixelDensity(window);
+                    float x = 0, y = 0;
+                    gamePlace.ToMenu(px * (density > 0 ? density : 1.0f), py * (density > 0 ? density : 1.0f), x, y);
+                    if (port.MatchMouse(what, x, y, wheel)) {
+                        toggleMenu();
+                    }
                 }
                 continue;
             }
@@ -1270,6 +1303,8 @@ int RunWindowed(Port &port) {
                              turned ? port.ShownWidth() : +Video::kHeight};
             }
         }
+        gamePlace = {where.x, where.y, where.w, where.h, turned ? +Video::kHeight : port.ShownWidth(),
+                     turned ? port.ShownWidth() : +Video::kHeight};
         // The CRT picture asked for in the menu: the menu closed, the grid in place of the game (which doesn't run)
         if (port.crtPictureAsked) {
             port.crtPictureAsked = false;

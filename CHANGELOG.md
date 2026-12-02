@@ -19,7 +19,10 @@
   the round's start and the next round, HP a loop between two marks, the kicks the hit boxes, the input display and
   frame data. Start takes over player 1 from that frame and Coin player 2, against what the other side did, and
   pressed again goes back to watching; Backspace (L1) resets to where you took over. A side the computer played
-  is yours too. `--match-replay FILE` plays one (tests).
+  is yours too. The mouse works the bar as well: its buttons, the timeline clicked or dragged, the picture to stop and
+  play, the wheel a frame back and on. On a CRT the bar has larger letters and keeps out of the picture's edges. An
+  online session's matches are each kept by themselves, the time a player's menu stopped the game left out.
+  `--match-replay FILE` plays one (tests).
 - **Other games' stages from split ROM sets.** A game whose set is a clone (Alpha 2's sfa2u, Alpha 3's sfa3u, Super
   Turbo's ssf2xjr1, Vampire Savior's vsavj) now shows its stages in the other games when its set is split, its shared
   files in the parent's zip beside it (sfa3u.zip with sfa3.zip), as the game itself already played.

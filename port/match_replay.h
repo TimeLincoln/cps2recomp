@@ -12,7 +12,8 @@
 // and a frame back, rewind and fast forward while held, slow motion, the round before and after, a loop between two
 // marks, the readouts switched on and off, and taking over a side: player 1 with Start, player 2 with Coin (or the
 // second player's own Start), against what the other side did in the match. The restart key then goes back to the
-// moment the side was taken, to try again.
+// moment the side was taken, to try again. The mouse works the bar too: its buttons, the timeline clicked or dragged,
+// the picture to stop and play, the wheel a frame back and on.
 //
 // A match (Game::fighting says when a round is fought) begins with its first round and ends a while after its last;
 // offline, the frames are the port's own (Port::RunFrame), online the frames both sides have the real controls for
@@ -121,6 +122,21 @@ struct MatchReplay {
     std::string note;       // a word about the last thing done ("HIT BOXES ON"), until noteUntil
     uint64_t noteUntil = 0;
     uint16_t lastPads[2] = {0xFFFF, 0xFFFF}; // (the controls' edges)
+    // The mouse (Port::MatchMouse): what the bar's places do when clicked, where MatchBar last drew them, in the
+    // picture's pixels
+    enum class Mouse { Move, Down, Up, Wheel };
+    enum class Click { None, Timeline, RoundStart, Back, Play, On, NextRound, Slow, Loop, Boxes, Inputs, Data, TakeP1, TakeP2, StopPlaying, Reset, Menu };
+    struct Zone {
+        float x, y, w, h;
+        Click click;
+    };
+    mutable std::vector<Zone> zones;
+    mutable float timelineLeft = 0, timelineAcross = 0;
+    float mouseX = -1, mouseY = -1;
+    uint64_t mouseUntil = 0;                  // (the tick what is under it is lit until: moved lately)
+    uint16_t mouseHeld = 0, mousePressed = 0; // (the bar's button held with it, as its control; those pressed since the last tick)
+    bool dragging = false, dragPaused = false; // (the timeline held; whether the replay was stopped before)
+    int64_t dragTo = -1, dragAt = -1;          // (the frame to go to, at the next tick, and the last one asked for)
     uint64_t playTicks = 0;
     bool fightingNow = false; // (Game::fighting as the last frame left it: rounds found as they play)
     // (the game and the features as they were before it, for when it is stopped)

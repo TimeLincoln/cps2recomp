@@ -382,6 +382,10 @@ struct Port {
     void MatchControls();
     int MatchTick();
     void MatchBar(uint32_t *px, int W, int H) const;
+    void MatchZone(uint32_t *px, int W, int H, float x, float y, float w, float h, MatchReplay::Click click) const;
+    MatchReplay::Click MatchUnder(float x, float y) const; // (what a click there does)
+    int64_t MatchTimeAt(float x) const;                    // (the frame at that place on the timeline)
+    bool MatchMouse(MatchReplay::Mouse what, float x, float y, int wheel = 0); // (true: the in-game menu asked for)
     void MatchMenuRows(); // (before the menu opens: its Replays tab's rows)
     int MatchMenuAct(int code, std::string &error); // (one of them chosen: 1 the menu is to close, 2 back a page)
     std::string PlayerFolder() const; // (the one settings.ini and the saves are in, with a slash; "" if none)

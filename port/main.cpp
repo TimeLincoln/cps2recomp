@@ -1754,6 +1754,17 @@ bool Port::Tick() {
                 caption = opt.keys.substr(colon + 2, end - colon - 2);
             } else if (key == 'j' || key == 'J') { // (j and a hex word: player 1's controls held from now; J player 2's)
                 pad[key == 'j' ? 0 : 1] = static_cast<uint16_t>(strtoul(opt.keys.c_str() + colon + 2, nullptr, 16));
+            } else if (key == 'P') { // (the mouse on a replay's picture: Pm, Pd or Pu and X/Y: moved, pressed, let go; PwN: the wheel)
+                float x = matches.mouseX, y = matches.mouseY;
+                const char *rest = opt.keys.c_str() + std::min(colon + 3, opt.keys.size());
+                const char way = colon + 2 < opt.keys.size() ? opt.keys[colon + 2] : 0;
+                if (way == 'c') { // (Pc: the bar as on a CRT)
+                    menu.SetCompact(true);
+                } else if (way != 'w') {
+                    sscanf(rest, "%f/%f", &x, &y);
+                }
+                using Mouse = MatchReplay::Mouse;
+                MatchMouse(way == 'd' ? Mouse::Down : way == 'u' ? Mouse::Up : way == 'w' ? Mouse::Wheel : Mouse::Move, x, y, way == 'w' ? atoi(rest) : 0);
             } else if (key == 'f') { // (f and NAME=N: a feature set)
                 const std::string what = opt.keys.substr(colon + 2, end - colon - 2);
                 const size_t eq = what.find('=');
@@ -5487,7 +5498,8 @@ void Usage() {
                         "  --cpu-speed N          the 68000 N times as fast as the board's: the game is never short of time\n"
             "  --movie FILE           replay an input movie\n"
             "  --match-replay FILE    play a match replay (the Replays tab's files, .c2r) from the first frame; --keys\n"
-            "                         j/J HEX then hold player 1's / 2's controls to work its viewer\n"
+            "                         j/J HEX then hold player 1's / 2's controls to work its viewer; PmX/Y,\n"
+            "                         PdX/Y, PuX/Y and PwN the mouse: moved, pressed, let go, the wheel\n"
             "  --record FILE          record an input movie\n"
             "  --auto SEED[:FROM[:N]] made-up input (from frame FROM; for N players, 2 unless said)\n"
             "  --rollback-test SEED   each frame run as online play's rollback would: the other players' controls late\n"
