@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Side art** (groundwork, Street Fighter Alpha 3 the first game): the game's own pictures (its title, cards of its
+  opening, the portraits of the versus screen) beside a 4:3 picture in a wide window, off unless chosen (Display >
+  Side art, with Split, Fit or Fill). Made from your ROM set by the launcher's new Tools > Make side art (every game's
+  at once), never while a game plays. Games without pictures are as before. How to add it to a game: docs/SIDE_ART.md;
+  `--art-scan` finds candidate illustrations in a run.
 - **Match replays, with a viewer for studying them.** Every fighting game keeps each match you play, offline or online
   (the latest 60, a small file each), and the in-game menu's new **Replays** tab lists them (each with its own page:
   Play, Restart, Back), with Keep my matches and

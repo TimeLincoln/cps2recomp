@@ -74,6 +74,19 @@ unchanged, only the frame a press lands in comes sooner. The picture before it i
 - With VSync on it does nothing (the frame would still wait for the screen's refresh), nor in a movie, the auto play or
   watching a match. The log says how many frames started early when the game ends.
 
+## Side art
+
+The Display page's **Side art** (a page of its own under Display) fills the room a 4:3 picture leaves in a wide window
+with the game's own illustrations, made from the player's ROM set by the launcher's Tools > Make side art, never while a
+game plays: `port/side_art.h`, `docs/SIDE_ART.md` (how a game gets some: `side_art_N` lines in its `game.cfg`). A game
+with none has no such page and is as it was.
+
+| Feature | Choices |
+| --- | --- |
+| Side art | Off, On (one picture each side), Split (one picture's left half on the left, its right half on the right) |
+| Side art size | Fit (whole, over a blurred, darkened copy that fills the side), Fill (as large as fills the side) |
+| Side art picture | Title and opening, Follow the fighters (a game that says its fighters), or one picture for both sides |
+
 ## Players and buttons
 
 A game says in its `game.cfg` how many play at once (`players = 3`; two unless it says, four at most) and, if it is not
