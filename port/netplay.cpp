@@ -179,7 +179,8 @@ namespace {
         if (category == "Cheats") {
             return Share::Off; // (a fair match: no damage for the host's player, say, is not)
         }
-        if (category == "Display" || category == "Arcade monitor" || category == "Sound" || category == "Online") {
+        if (category == "Display" || category == "Arcade monitor" || category == "Sound" || category == "Online" || category == "Replays" ||
+            category == "Replay viewer") {
             return Share::Own; // (how each player sees and hears it, and what their screen says of the match)
         }
         if (feature.flags & kFeatureOwn) {
@@ -2644,6 +2645,16 @@ void Netplay::Frame(Port &port, const uint16_t *controls) {
             }
             port.recMovie.RecordConfirmed(at, pads);
         }
+        {
+            // (match replays: what every player held, for the frames that have the real ones; match_replay.h)
+            uint16_t pads[Machine::kMaxPlayers] = {};
+            for (int machine = 0; machine < machines; machine++) {
+                for (int person = 0; person < roster[machine].people; person++) {
+                    pads[seats[machine][person]] = inputs[machine][at % kInputs][person];
+                }
+            }
+            port.MatchConfirmed(at, pads, k.hash);
+        }
         if (port.hashFile) {
             fprintf(port.hashFile, "%llu %08x\n", static_cast<unsigned long long>(at + 1), k.hash);
         }
@@ -3071,4 +3082,11 @@ void Netplay::Report(bool last) {
     reportedRollbacks = rollbacks;
 }
 
+} // namespace port
+
+namespace port {
+// (the version, for the files that keep it: match replays, match_replay.h; only this file is given it, CMakeLists.txt)
+std::string BuildVersion() {
+    return RECOMP_VERSION;
+}
 } // namespace port

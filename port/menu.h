@@ -18,12 +18,13 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <vector>
 
 namespace port {
 
 class Menu {
 public:
-    enum class Action { None, Save, Load, Coin, Start2, Test, Reset, ResetOptions, Command, Quit, OnlineCommand, Leave };
+    enum class Action { None, Save, Load, Coin, Start2, Test, Reset, ResetOptions, Command, Quit, OnlineCommand, Leave, Replay };
 
     Menu();
     // withStates: show the save state rows
@@ -83,6 +84,19 @@ public:
     bool hosting = false; // (a match hosted from the Online page, waited for: its row is Stop hosting)
     bool recordingVideo = false; // (a video being recorded: the Video page's Record video row is Stop recording)
     bool recordingClip = false; // (a scene clip being recorded: the Scene export page's Record clip row is Stop recording)
+    // The Replays tab (the port's match replays, match_replay.h), for a game that keeps them: its rows after the game's
+    // commands, a title and what each says, set before the menu is opened (onOpen); Action::Replay with Replay(): which
+    struct ReplayRow {
+        std::string title, detail;
+        bool saved = true; // (a kept match, under Saved matches; else a command about the one playing, at the top)
+        int code = 0;      // (the port's: which match, or what to do)
+    };
+    std::vector<ReplayRow> replays;
+    bool replaysTab = false;
+    std::function<void()> onOpen;
+    size_t Replay() const {
+        return m_replay;
+    }
     // During an online match: whether the match decides this feature (TheGame().features' place) for both players. The
     // menu then shows it as the match has it and doesn't change it (a change on one side alone would leave the games apart).
     std::function<bool(size_t feature)> matchDecides;
@@ -141,7 +155,7 @@ private:
     recomp::Menu m_menu;
     recomp::Menu m_onlineMenu; // (made afresh at each OpenOnline: on its page, its first row)
     bool m_online = false;
-    size_t m_command = 0;
+    size_t m_command = 0, m_replay = 0;
     recomp::Hotkeys m_hotkeys;
     std::vector<std::string> m_ids; // (each menu feature's id, for the hotkeys)
     bool m_configured = false;      // (Configure has given m_menu the game's features)

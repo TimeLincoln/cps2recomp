@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Match replays, with a viewer for studying them.** Every fighting game keeps each match you play, offline or online
+  (the latest 60, a small file each), and the in-game menu's new **Replays** tab lists them, with Keep my matches and
+  the Replay viewer page (hit boxes, input display, frame data, the frame meter and the readouts while one plays, each
+  by itself). As one plays, a bar at the bottom says where it is (the rounds marked) and how its controls work: Down
+  stops and plays, Left and Right held rewind and fast forward (stopped: a frame back and on), Up slow motion, LP and MP
+  the round's start and the next round, HP a loop between two marks, the kicks the hit boxes, the input display and
+  frame data. Start takes over player 1 from that frame and Coin player 2, against what the other side did; Backspace
+  tries that moment again and Backslash goes back to watching. `--match-replay FILE` plays one (tests).
 - **Other games' stages from split ROM sets.** A game whose set is a clone (Alpha 2's sfa2u, Alpha 3's sfa3u, Super
   Turbo's ssf2xjr1, Vampire Savior's vsavj) now shows its stages in the other games when its set is split, its shared
   files in the parent's zip beside it (sfa3u.zip with sfa3.zip), as the game itself already played.

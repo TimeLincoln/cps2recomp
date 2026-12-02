@@ -105,7 +105,14 @@ void Menu::OpenOnline(Online online) {
     m_online = true;
 }
 
+namespace {
+    constexpr const char *kSavedMatches = "Saved matches";
+} // namespace
+
 void Menu::Open(bool withStates) {
+    if (onOpen) {
+        onOpen();
+    }
     m_online = false;
     m_onlineMenu.Close();
     Configure(withStates);
@@ -167,6 +174,28 @@ void Menu::Configure(bool withStates) {
     rows.resetDescription = "Starts the board again, as if switched off and on.";
     // (as tabs: layout::Tabbed, which lays out the pages as Standard does as well; issue: the tabbed menu)
     recomp::layout::Tabbed(config, rows);
+    // (the match replays, a tab of their own after Training: Keep my matches, the Replay viewer page, the replays; Tabbed
+    // put the page as a row of the Game tab, as a page no tab has)
+    if (replaysTab) {
+        for (recomp::MenuPage &page : config.pages) {
+            if (page.name == "Replays") {
+                page.description = "Your matches, kept as you play them, to watch again, study and play on from.";
+                page.counts = false;
+            }
+        }
+        if (std::none_of(config.pages.begin(), config.pages.end(), [](const recomp::MenuPage &page) { return page.name == "Replays"; })) {
+            config.pages.push_back({"Replays", "", "Your matches, kept as you play them, to watch again, study and play on from.", false});
+        }
+        for (recomp::MenuTab &tab : config.tabs) {
+            tab.rows.erase(std::remove_if(tab.rows.begin(), tab.rows.end(),
+                                          [](const recomp::MenuRow &row) { return row.kind == recomp::MenuRow::Page && row.title == "Replays"; }),
+                           tab.rows.end());
+        }
+        auto training = std::find_if(config.tabs.begin(), config.tabs.end(),
+                                     [](const recomp::MenuTab &tab) { return tab.name == recomp::layout::kTabTraining; });
+        config.pages.push_back({kSavedMatches, "Replays", "", false});
+        config.tabs.insert(training == config.tabs.end() ? config.tabs.end() : training + 1, recomp::MenuTab{"Replays", {"Replays", kSavedMatches}});
+    }
     // (during an online match, the features the match decides for both players are left as it has them: a change on
     // one side alone would leave the two games apart; the host sets them before hosting)
     const std::function<bool(size_t)> decided = matchDecides;
@@ -249,6 +278,10 @@ void Menu::Configure(bool withStates) {
             continue;
         }
         config.commands.push_back({command.category, command.title, command.description});
+    }
+    // (the replays' rows: commands after the game's, Act tells them by their place)
+    for (const ReplayRow &row : replays) {
+        config.commands.push_back({row.saved ? kSavedMatches : "Replays", row.title, row.detail});
     }
     // (a row's feature, by its place in the game's: SIZE_MAX for a row that is none)
     const auto featureOf = [of, base](size_t row) { return row >= base && row - base < of->size() ? (*of)[row - base] : SIZE_MAX; };
@@ -432,6 +465,10 @@ Menu::Action Menu::Act(const recomp::Menu::Chosen &chosen) {
     case recomp::Menu::Chosen::ResetOptions: return Action::ResetOptions;
     case recomp::Menu::Chosen::Command:
         m_command = static_cast<size_t>(chosen.id);
+        if (!m_online && m_command >= cps2recomp::TheGame().commands.size()) {
+            m_replay = m_command - cps2recomp::TheGame().commands.size();
+            return Action::Replay;
+        }
         return m_online ? Action::OnlineCommand : Action::Command;
     case recomp::Menu::Chosen::Action:
         return chosen.id == kLeave    ? Action::Leave

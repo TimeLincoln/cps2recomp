@@ -210,6 +210,10 @@ void ResetFeatures();
 // What the player has chosen for a feature, whether it works now or not (the menu shows this; FeatureValue gives
 // 0 for a training aid outside a training session)
 int FeatureSetting(const char *name);
+// A match replay is being watched (port/match_replay.h): the training aids that only show things (the readouts, the
+// input display, frame data and its meter, hit boxes) work then too, as the Replay viewer page's switches say
+void SetWatching(bool on);
+bool Watching();
 // The game's sources mark features of theirs as training aids (kFeatureTraining), by name
 void TrainingAids(std::initializer_list<const char *> names);
 // ... and as their own (kFeatureOwn), by name

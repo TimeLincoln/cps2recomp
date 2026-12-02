@@ -6,6 +6,7 @@
 
 #include "../machine/machine.h"
 #include "auto_ahead.h"
+#include "match_replay.h"
 #include "menu.h"
 #include "movie.h"
 #include "netplay.h"
@@ -22,6 +23,7 @@
 #include <cstdio>
 #include <deque>
 #include <filesystem>
+#include <initializer_list>
 #include <iterator>
 #include <map>
 #include <memory>
@@ -53,6 +55,7 @@ struct Options {
     std::string eepromPath;    // the board's settings memory (created when missing)
     std::string moviePlay;     // input movie to replay
     std::string movieRecord;   // input movie to write
+    std::string matchPlay;     // --match-replay FILE: a match replay (match_replay.h) played from the first frame
     std::string shotPrefix;    // PNG prefix for --shot-every
     std::string hashLog;       // per-frame state hash log
     std::string recordEntries; // entries file to add to (tools/recomp.py reads it)
@@ -323,6 +326,35 @@ struct Port {
         return machine->PictureWidth();
     }
     std::string StatePath(int slot) const;
+    static uint32_t StateVersion(); // (a state's, as this build writes it)
+    uint32_t GameHash();            // (StateHash of the game alone: not the picture, nor the sound side)
+    // Match replays (match_replay.h): a match kept as it is played (MatchBefore and MatchAfter around each of the port's
+    // own frames; online, MatchBegin as the match starts and MatchConfirmed for each frame that has both sides' real
+    // controls), ended and written (MatchEnd); one played back (MatchPlay; MatchBefore then gives the frame its
+    // controls), gone about in (MatchTick each tick, with MatchControls: the player's presses; MatchSeek, MatchBack),
+    // a side taken over (MatchTake; MatchRetry for the restart key, MatchWatch back to watching) and stopped
+    // (MatchStop: the player's own game back as it was, or not). MatchBar draws the bar at the bottom.
+    MatchReplay matches;
+    std::string caption; // (tests: --keys T, a line at the top of the picture for videos of features)
+    std::vector<MatchReplay::Entry> matchList; // (as the menu last listed them)
+    void MatchBegin(bool online);
+    void MatchEnd(bool keep = true);
+    void MatchConfirmed(uint64_t at, const uint16_t *pads, uint32_t hash);
+    void MatchBefore(uint16_t *pressed);
+    void MatchAfter();
+    bool MatchPlay(const std::string &path, std::string &error);
+    void MatchStop(bool putBack);
+    void MatchSeek(int64_t to, bool afresh = false); // (afresh: from a kept state, even going on)
+    bool MatchBack(int frames);
+    bool MatchRetry();
+    bool MatchWatch();
+    void MatchTake(int side, int by, uint16_t button);
+    void MatchSwitch(std::initializer_list<const char *> shown, const char *what);
+    void MatchControls();
+    int MatchTick();
+    void MatchBar(uint32_t *px, int W, int H) const;
+    void MatchMenuRows(); // (before the menu opens: its Replays tab's rows)
+    bool MatchMenuAct(int code, std::string &error); // (one of them chosen: true if the menu is to close)
     std::string PlayerFolder() const; // (the one settings.ini and the saves are in, with a slash; "" if none)
 
     bool Init(std::string &error);
