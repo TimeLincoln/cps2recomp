@@ -61,6 +61,14 @@ namespace {
 
 void RegisterStages() {
     Game &game = TheGame();
+    // (Side art's Follow the fighters: the match's two, by the names its portraits have in game.cfg)
+    game.fighterName = [](int player) -> const char * {
+        if (!RoundShown()) {
+            return nullptr;
+        }
+        const uint8_t who = Ram8(Player(player) + kCharacter);
+        return who == kAkuma ? "Akuma" : who < kCharacters ? kCharacterNames[who] : nullptr;
+    };
     // (Display: it changes nothing of the game's play; online, each player sees the stage of their own choice)
     game.features.push_back({"other_stages", "Display", "Other games' stages",
                              "An arcade match is fought on a stage of another game's, as that game shows it, its music too: "

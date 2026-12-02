@@ -199,7 +199,7 @@ void Port::SideArtFrame() {
         right = two ? two : "";
     } else if (const int named = choice - (follows ? 2 : 1); choice > 0 && named >= 0 && named < static_cast<int>(names.size())) {
         for (size_t i = 0; i < plan.moments.size(); i++) {
-            if (plan.moments[i].name == names[named]) {
+            if (SideArtLabel(plan.moments[i]) == names[named]) {
                 pick = static_cast<int>(i);
             }
         }

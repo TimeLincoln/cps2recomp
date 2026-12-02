@@ -71,10 +71,13 @@ tracing every bus access of the FPGA core and every block of CPS-2 Recomp over t
 - the video chip's DMA taking the bus for the palette, the tile rows, the row scroll and, on the CPS-1, the objects;
 - the 68000's cycle counts where they're easy to get wrong: long ADD, SUB, AND, OR, ADDA and SUBA from a register
   or an immediate (8, not 6), EOR into a register (4, not 8), MOVE to `-(An)` (as `(An)`);
-- a CPS-1's video RAM and work RAM writes taking a clock more (as jtcps1 has them);
 - a `dbra` loop's last pass reading a word more, waited for like any other;
-- on the CPS-1, whose 68000 and video DMA run on different clocks, a clock to hand the bus over and back each time
-  the DMA takes it.
+- on the CPS-1, the time to hand the bus over and back each time the DMA takes it.
+
+The CPS-1 has since been measured against **a real board** (2026-12-02, Coin-Op Collection's published numbers): 37 test
+loops within 0.1% of the board's, 0.017% on average, where it was 2.95% before. Where jtcps1 differs from the board the port now follows the
+board, so the CPS-1 comparisons with jtcps1 above, made before, no longer hold to the frame. The numbers, before and
+after, and what they don't show: [ARCADE_ACCURACY.md](ARCADE_ACCURACY.md), "The CPS-1 against a real board".
 
 All of it is on by default (**Game → Slowdown → Arcade perfect**). **None** gives the processor every clock instead,
 for anyone who wants a game without its slowdown.
@@ -88,7 +91,6 @@ state.
 
 ## What it doesn't cover
 
-The reference is a model of the boards, the most exact one there is, but not a board itself. CPS-1 video RAM's
-extra clock is jtcps1's, and whether a board has it isn't settled by the model. The port's own additions (training
+The CPS-2's reference is a model of the board, not a board itself. The port's own additions (training
 mode, widescreen, the cheats) run some of their code outside the board's timing, close but not exact. The other games
 in the collection follow the same rules and haven't each been measured yet.

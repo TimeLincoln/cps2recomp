@@ -5,10 +5,21 @@
 - **The launcher's tiles can show the games' title screens**: Filter & Sort > Pictures > **Title screen** puts each game's
   title (made with its side art) on its tile in place of its last screen; a game whose title has not been made keeps the
   picture it had. Last screen is as before.
+- **The CPS-1 games' timing, matched to a real board.** Coin-Op Collection published what a real 12 MHz CPS-1 board's
+  processor gets done in a frame, and the port is now held to it: all 37 of their test loops are within 0.1% of the board's (0.017%
+  on average; 2.95% before, 8.6% at worst). Hyper Fighting's speed on its twelve stages is the board's within about 0.1% on average, by their stage test
+  played on the game (0.47% slow before). In all the CPS-1 games: the Street Fighter II ones, Final Fight, Ghouls'n Ghosts,
+  Cadillacs and Dinosaurs and The Punisher (the last two's QSound memory is still too fast). CPS-2 games are
+  unchanged. The numbers, before and after, and how to repeat them: docs/ARCADE_ACCURACY.md. Matches kept in
+  Replays before this can't be played any more, and both players online need this version.
 - **Side art: Blurred game, in every game.** Display > Side art > Blurred game fills the room beside the picture in a wide
   window with the game's own picture as it plays, enlarged, blurred and dimmed, with no pictures to make. Drawn by the
   graphics card, under a shader too, with nothing read back. **Side art blur** sets how blurred: Medium, Light or Heavy.
   Off unless chosen. Side art also stays on in an online match.
+- **Side art: every fighter's portrait in the eight Street Fighter II games**, each in its game's own colours (Hyper SF2's
+  Akuma has none).
+  Display > Side art > Side art picture > **Follow the fighters** shows each player's fighter on their side during a match;
+  each fighter is in the same list by name too.
 - **Side art, in every game**: the game's own pictures (its title, cards of its
   opening, the portraits of its select or versus screen) beside a 4:3 picture in a wide window, off unless chosen (Display >
   Side art, with Split, Fit or Fill). Made from your ROM set by the launcher's new Tools > Make side art (every game's

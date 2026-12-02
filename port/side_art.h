@@ -168,12 +168,19 @@ inline SideArtPlan ReadSideArtPlan(const char *lines) {
     return plan;
 }
 
-// The plan's names for the Side art picture row: the moments' that are not a fighter's portrait
+// A picture's name on the Side art picture row (a fighter's portrait: the fighter's, "Ryu")
+inline std::string SideArtLabel(const SideArtMoment &m) {
+    const std::string name = m.Fighter() ? m.name.substr(std::string(kSideArtFighter).size()) : m.name;
+    return name.substr(std::min(name.size(), name.find_first_not_of(' ')));
+}
+// The plan's names for the Side art picture row: the pictures', then the fighters' portraits'
 inline std::vector<std::string> SideArtNames(const SideArtPlan &plan) {
     std::vector<std::string> names;
-    for (const SideArtMoment &m : plan.moments) {
-        if (!m.Fighter()) {
-            names.push_back(m.name);
+    for (const bool fighter : {false, true}) {
+        for (const SideArtMoment &m : plan.moments) {
+            if (m.Fighter() == fighter) {
+                names.push_back(SideArtLabel(m));
+            }
         }
     }
     return names;
