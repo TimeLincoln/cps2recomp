@@ -6,7 +6,8 @@
   window with the game's own picture as it plays, enlarged, blurred and dimmed, with no pictures to make. Drawn by the
   graphics card, under a shader too, with nothing read back. **Side art blur** sets how blurred: Medium, Light or Heavy.
   Off unless chosen. Side art also stays on in an online match.
-- **Side art: every fighter's portrait in Hyper Fighting and its two CSL editions**, each in its edition's own colours.
+- **Side art: every fighter's portrait in the eight Street Fighter II games**, each in its game's own colours (Hyper SF2's
+  Akuma has none).
   Display > Side art > Side art picture > **Follow the fighters** shows each player's fighter on their side during a match;
   each fighter is in the same list by name too.
 - **Side art, in every game**: the game's own pictures (its title, cards of its
