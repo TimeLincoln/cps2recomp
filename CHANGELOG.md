@@ -6,10 +6,10 @@
   window with the game's own picture as it plays, enlarged, blurred and dimmed, with no pictures to make. Drawn by the
   graphics card, under a shader too, with nothing read back. **Side art blur** sets how blurred: Medium, Light or Heavy.
   Off unless chosen. Side art also stays on in an online match.
-- **Side art** (groundwork, Street Fighter Alpha 3 the first game): the game's own pictures (its title, cards of its
-  opening, the portraits of the versus screen) beside a 4:3 picture in a wide window, off unless chosen (Display >
+- **Side art, in every game**: the game's own pictures (its title, cards of its
+  opening, the portraits of its select or versus screen) beside a 4:3 picture in a wide window, off unless chosen (Display >
   Side art, with Split, Fit or Fill). Made from your ROM set by the launcher's new Tools > Make side art (every game's
-  at once), never while a game plays. Games without pictures are as before. How to add it to a game: docs/SIDE_ART.md;
+  at once), never while a game plays. How to add it to a game: docs/SIDE_ART.md;
   `--art-scan` finds candidate illustrations in a run.
 - **Training: No stun in the Street Fighter II games.** Training mode → No stun: neither player is ever stunned, so a
   long combo or a string of them goes on without a dizzy. In World Warrior, Champion Edition, Hyper Fighting (and its CSL
