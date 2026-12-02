@@ -58,10 +58,13 @@
 # and a fighter the panel's test takes for the panel is missing from it (the Street Fighter II games' fighters, whose colour
 # sets vary): the court's log then says how many pixels that picture has different from the game's, and a fighter is
 # thousands, so BALL fails over 400. WIDE_SET=FRAME:0|1 has the host change Widescreen from its Ball battle page at FRAME
-# (--net-command set=widescreen:V): every machine must take it on the same frame, nobody's court restarting. PICK_FIRST=1
+# (--net-command set=court_wide:V): every machine must take it on the same frame, nobody's court restarting. PICK_FIRST=1
 # has the joining side choose its fighter in its menu before the host starts the Ball battle (it has the page then too):
 # the pick must be had by every machine before the mode starts, and nothing starts again. HOST_FEATURES and JOIN_FEATURES
 # add features to the host's and the joining side's own (court_camera=1: the court's camera that follows the play).
+# Its packets are later than the others' (90 ms, give or take 30), so that the mode's first frames are run again: FRAME in a
+# fight (3000: Alpha 3's) with the match's Widescreen not the Ball battle's own (as here) is where settings the mode
+# changes, kept outside the save state, bring the two games apart.
 # SEATS=FRAME:LAYOUT (a match of four, or of two): the host changes the seats at FRAME (issue #448: --net-command
 # FRAME:seats=LAYOUT, e.g. 1200:1.0.3.2 swaps the sides at four machines, 1200:1.0 at two); every machine must make it, the same frame, and the logs and the
 # replay of the host's record still be the same.
@@ -208,7 +211,7 @@ if [ -n "$ball" ]; then
     if [ -n "${WIDE_SET:-}" ]; then
         wide_at=${WIDE_SET%%:*}; wide_to=${WIDE_SET#*:}
         case "$wide_to" in 0|1) ;; *) echo "WIDE_SET: FRAME:0 or FRAME:1"; exit 1 ;; esac
-        host_ball+=(--net-command "$wide_at:set=widescreen:$wide_to")
+        host_ball+=(--net-command "$wide_at:set=court_wide:$wide_to")
     fi
 fi
 # (the people at each machine, and the made-up play's players)
@@ -250,7 +253,9 @@ side() { # host | join..., then the program's arguments
     name=$1; shift
     rom=$ROM; [ "$name" != host ] && rom=$JOIN_ROM
     case "$name" in host) index=0 ;; join) index=1 ;; join*) index=${name#join} ;; watch) index=$machines ;; esac
-    profile=${profiles[$index]:-50:25:5}
+    # (the Ball battle's start is to be among the frames run again: packets later than the few frames that takes)
+    profile=${profiles[$index]:-${ball:+90:30:5}}
+    profile=${profile:-50:25:5}
     echo "$name sending with $profile ms:jitter:loss" >&2
     exec "build/$GAME/$GAME" --rom "$rom" --headless --frames "$frames" --settings "$work/online-$name.ini" \
         --eeprom "$work/online-$name.eeprom" --hash-log "$work/online-$name.txt" --net-service off \
@@ -546,7 +551,7 @@ if [ -n "$ball" ]; then
         # (the host's Widescreen from its page: the same frame on every machine, and the court not started again by it)
         wide_frames=""
         for name in host $joiners; do
-            wide_frames="$wide_frames $(sed -n "s/^online: the host set widescreen=$wide_to at frame \([0-9]*\)\$/\1/p" "$work/online-$name.err" | head -1)"
+            wide_frames="$wide_frames $(sed -n "s/^online: the host set court_wide=$wide_to at frame \([0-9]*\)\$/\1/p" "$work/online-$name.err" | head -1)"
         done
         if [ "$(printf '%s\n' $wide_frames | sort -u | wc -l | tr -d ' ')" != 1 ] || [ -z "$(printf '%s' $wide_frames)" ]; then
             echo "FAILED: Widescreen set by the host was not taken on the same frame on every machine (frames:$wide_frames)"; status=1
