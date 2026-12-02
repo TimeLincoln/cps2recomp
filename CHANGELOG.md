@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The launcher's tiles can show the games' title screens**: Filter & Sort > Pictures > **Title screen** puts each game's
+  title (made with its side art) on its tile in place of its last screen; a game whose title has not been made keeps the
+  picture it had. Last screen is as before.
 - **Side art: Blurred game, in every game.** Display > Side art > Blurred game fills the room beside the picture in a wide
   window with the game's own picture as it plays, enlarged, blurred and dimmed, with no pictures to make. Drawn by the
   graphics card, under a shader too, with nothing read back. **Side art blur** sets how blurred: Medium, Light or Heavy.
