@@ -1788,6 +1788,17 @@ bool Port::Tick() {
                 caption = opt.keys.substr(colon + 2, end - colon - 2);
             } else if (key == 'j' || key == 'J') { // (j and a hex word: player 1's controls held from now; J player 2's)
                 pad[key == 'j' ? 0 : 1] = static_cast<uint16_t>(strtoul(opt.keys.c_str() + colon + 2, nullptr, 16));
+            } else if (key == 'P') { // (the mouse on a replay's picture: Pm, Pd or Pu and X/Y: moved, pressed, let go; PwN: the wheel)
+                float x = matches.mouseX, y = matches.mouseY;
+                const char *rest = opt.keys.c_str() + std::min(colon + 3, opt.keys.size());
+                const char way = colon + 2 < opt.keys.size() ? opt.keys[colon + 2] : 0;
+                if (way == 'c') { // (Pc: the bar as on a CRT)
+                    menu.SetCompact(true);
+                } else if (way != 'w') {
+                    sscanf(rest, "%f/%f", &x, &y);
+                }
+                using Mouse = MatchReplay::Mouse;
+                MatchMouse(way == 'd' ? Mouse::Down : way == 'u' ? Mouse::Up : way == 'w' ? Mouse::Wheel : Mouse::Move, x, y, way == 'w' ? atoi(rest) : 0);
             } else if (key == 'f') { // (f and NAME=N: a feature set)
                 const std::string what = opt.keys.substr(colon + 2, end - colon - 2);
                 const size_t eq = what.find('=');
@@ -4330,6 +4341,7 @@ void Port::OnlineEvent(int player, int side, const std::string &text, uint64_t e
             if (onlineReselect.asked[0] && onlineReselect.asked[1] && modes::Described().playersIn) {
                 fprintf(stderr, "online: both asked to pick characters again: the board starts again at frame %llu\n",
                         static_cast<unsigned long long>(at));
+                onlineGameChanged = true;
                 battle::StartOnline(*machine, 0, 1); // (the mode ended, the board reset: Back to Versus)
                 onlineReselect = {};
                 onlineReselect.boot = 0;
@@ -4337,6 +4349,7 @@ void Port::OnlineEvent(int player, int side, const std::string &text, uint64_t e
         } else if (name == "restart") {
             // (either player's Start over in a training session: both machines at the place its sender chose)
             const int place = atoi(item.c_str() + eq + 1);
+            onlineGameChanged = true;
             if (session::StartOverAt(*machine, place)) {
                 fprintf(stderr, "online: training started over at frame %llu (place %d)\n", static_cast<unsigned long long>(at), place);
             }
@@ -4357,6 +4370,7 @@ void Port::OnlineEvent(int player, int side, const std::string &text, uint64_t e
             if (OnlineHostRow(feature) && value >= 0 && value < static_cast<int>(std::max<size_t>(feature->choices.size(), 2))) {
                 onlineOptionLog.try_emplace(row, FeatureSetting(feature->name)).first->second.Record(position, value);
                 SetFeatureForNow(feature->name, value);
+                onlineGameChanged = true;
                 fprintf(stderr, "online: the host set %s=%d at frame %llu\n", row.c_str(), value, static_cast<unsigned long long>(at));
             }
         } else if (name == "again" && (player == 0 || player == 1)) {
@@ -4368,12 +4382,14 @@ void Port::OnlineEvent(int player, int side, const std::string &text, uint64_t e
             for (const auto &[row, log] : onlinePickLog) {
                 SetFeatureForNow(row.c_str(), log.Before(position));
             }
+            onlineGameChanged = true;
             fprintf(stderr, "online: mode %d started again at frame %llu\n", mode, static_cast<unsigned long long>(at));
             battle::StartOnline(*machine, mode, seed);
         } else if (name == "mode" && player == 0) {
             const int mode = atoi(item.c_str() + eq + 1);
             if (!OnlineModeHere(mode)) continue;
             onlineModeLog[at] = mode;
+            onlineGameChanged = true;
             if (mode == kOnlineTraining) {
                 // (nothing to pick first: each player chooses their character in the game's own choice)
                 fprintf(stderr, "online: training session started at frame %llu\n", static_cast<unsigned long long>(at));
@@ -4859,17 +4875,7 @@ void Port::Matched() {
     }
     machine->SetBoardTiming(BoardTimingWanted());
     SoundtrackFollow();
-    // (the match kept as a replay, from the state both sides start with: match_replay.h)
-    if (FeatureOn("match_replays") && TheGame().fighting && !net->Watching()) {
-        MatchBegin(true);
-        std::string other;
-        for (int player = 0; player < Machine::kMaxPlayers && other.empty(); player++) {
-            if (net->MachineOf(player) >= 0 && net->MachineOf(player) != net->Local()) {
-                other = net->Name(player);
-            }
-        }
-        matches.made.label = other.empty() ? "Online" : "Online vs " + other;
-    }
+    matches.wasFighting = true; // (a fight of the host's own, played while it waited, is not the match's: match_replay.h)
 }
 
 // The port's rapid fire: a button the player holds is the game's pressed for two frames and let go for two, from
@@ -5526,7 +5532,8 @@ void Usage() {
                         "  --cpu-speed N          the 68000 N times as fast as the board's: the game is never short of time\n"
             "  --movie FILE           replay an input movie\n"
             "  --match-replay FILE    play a match replay (the Replays tab's files, .c2r) from the first frame; --keys\n"
-            "                         j/J HEX then hold player 1's / 2's controls to work its viewer\n"
+            "                         j/J HEX then hold player 1's / 2's controls to work its viewer; PmX/Y,\n"
+            "                         PdX/Y, PuX/Y and PwN the mouse: moved, pressed, let go, the wheel\n"
             "  --record FILE          record an input movie\n"
             "  --auto SEED[:FROM[:N]] made-up input (from frame FROM; for N players, 2 unless said)\n"
             "  --rollback-test SEED   each frame run as online play's rollback would: the other players' controls late\n"

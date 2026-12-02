@@ -345,8 +345,9 @@ uint32_t Port::GameHash() {
     return hash;
 }
 
-void Port::MatchBegin(bool online) {
+void Port::MatchBegin(const std::vector<uint8_t> *from) {
     MatchReplay &r = matches;
+    const bool online = from != nullptr;
     if (getenv("CPS2RECOMP_REPLAY_DEBUG")) {
         fprintf(stderr, "replay: a match begins (%s)\n", online ? "online" : "offline");
     }
@@ -356,12 +357,24 @@ void Port::MatchBegin(bool online) {
     r.made.stateVersion = StateVersion();
     r.made.when = static_cast<int64_t>(std::time(nullptr));
     r.made.online = online;
-    r.made.label = online ? "Online" : "";
+    if (online) {
+        r.made.label = "Online";
+        for (int player = 0; player < Machine::kMaxPlayers; player++) {
+            if (net->MachineOf(player) >= 0 && net->MachineOf(player) != net->Local() && !net->Name(player).empty()) {
+                r.made.label = "Online vs " + net->Name(player);
+                break;
+            }
+        }
+    }
     for (const Feature &feature : TheGame().features) {
         r.made.features.push_back({feature.name, FeatureSetting(feature.name)});
     }
-    KeepState(r.made.state);
-    if (getenv("CPS2RECOMP_REPLAY_DEBUG")) {
+    if (from) {
+        r.made.state = *from;
+    } else {
+        KeepState(r.made.state);
+    }
+    if (!from && getenv("CPS2RECOMP_REPLAY_DEBUG")) {
         fprintf(stderr, "replay: begins at hash %08x\n", GameHash());
     }
     r.lastFought = 0;
@@ -377,13 +390,11 @@ void Port::MatchEnd(bool keep) {
     }
     r.recording = false;
     MatchReplay::Data &made = r.made;
-    if (!made.online) {
-        // (the match, and a moment after its last round)
-        const uint32_t frames = std::min(made.frames, r.lastFought + MatchReplay::kTail);
-        made.frames = frames;
-        made.changes.erase(made.changes.lower_bound(frames), made.changes.end());
-        made.hashes.erase(made.hashes.upper_bound(frames), made.hashes.end());
-    }
+    // (the match, and a moment after its last round)
+    const uint32_t frames = std::min(made.frames, r.lastFought + MatchReplay::kTail);
+    made.frames = frames;
+    made.changes.erase(made.changes.lower_bound(frames), made.changes.end());
+    made.hashes.erase(made.hashes.upper_bound(frames), made.hashes.end());
     const std::string folder = matches.folder;
     // (a match somebody played: the attract mode's fights have next to no input)
     if (!keep || folder.empty() || made.fought < MatchReplay::kLeast || made.changes.size() < 20) {
@@ -423,22 +434,63 @@ void Port::MatchEnd(bool keep) {
     }
 }
 
-void Port::MatchConfirmed(uint64_t at, const uint16_t *pads, uint32_t hash) {
+void Port::MatchFrame(const uint16_t *pressed, bool fighting) {
     MatchReplay &r = matches;
-    if (!r.recording || !r.made.online) {
-        return;
+    if (fighting && !r.madeFighting) {
+        r.made.rounds.insert(r.made.frames);
     }
+    r.madeFighting = fighting;
     MatchReplay::Pads held{};
-    std::copy(pads, pads + held.size(), held.begin());
-    if (at == 0 || held != r.lastHeld) {
-        r.made.changes[static_cast<uint32_t>(at)] = held;
+    std::copy(pressed, pressed + held.size(), held.begin());
+    if (r.made.frames == 0 || held != r.lastHeld) {
+        r.made.changes[r.made.frames] = held;
         r.lastHeld = held;
     }
-    r.made.frames = r.made.fought = static_cast<uint32_t>(at + 1);
-    if (r.made.frames % MatchReplay::kHashEvery == 0) {
-        r.made.hashes[r.made.frames] = hash; // (the match's own: the game without its picture or sound, as GameHash)
+    if (fighting) {
+        r.lastFought = r.made.frames;
+        r.made.fought++;
     }
-    if (r.made.frames >= MatchReplay::kLongest) {
+}
+
+bool Port::MatchRanOut() const {
+    const MatchReplay &r = matches;
+    return r.made.frames - r.lastFought > MatchReplay::kQuiet || r.made.frames >= MatchReplay::kLongest;
+}
+
+// Online, the same for each frame that has every player's real controls. The game as a frame had it is the state kept
+// before it; what is not in the controls is left out (a player's menu stopping the game for both) or ends the replay
+// (an event that changed the game itself: a mode started, an option changed), the next beginning after it.
+void Port::MatchConfirmed(const ConfirmedFrame &f) {
+    MatchReplay &r = matches;
+    const Game &game = TheGame();
+    if (f.changed) {
+        MatchEnd();
+        r.wasFighting = false; // (a round still fought: kept from here on)
+    }
+    if (!f.ran || f.changed) {
+        return;
+    }
+    const bool on = FeatureOn("match_replays") && game.fighting && !(game.inTraining && game.inTraining());
+    if (!on) {
+        MatchEnd();
+        return;
+    }
+    if (!r.recording && f.fighting && !r.wasFighting) {
+        if (f.eventsAhead) {
+            return;
+        }
+        MatchBegin(&f.before);
+    }
+    r.wasFighting = f.fighting;
+    if (!r.recording) {
+        return;
+    }
+    MatchFrame(f.pads, f.fighting);
+    r.made.frames++;
+    if (f.hashed) {
+        r.made.hashes[r.made.frames] = f.hash; // (the match's own: the game without its picture or sound, as GameHash)
+    }
+    if (MatchRanOut()) {
         MatchEnd();
     }
 }
@@ -509,25 +561,11 @@ void Port::MatchBefore(uint16_t *pressed) {
     const bool on = FeatureOn("match_replays") && game.fighting && !(game.inTraining && game.inTraining()) && !FastForward();
     const bool fighting = on && game.fighting();
     if (!r.recording && fighting && !r.wasFighting) {
-        MatchBegin(false);
+        MatchBegin();
     }
     r.wasFighting = fighting;
-    if (!r.recording || r.made.online) {
-        return;
-    }
-    if (fighting && !r.madeFighting) {
-        r.made.rounds.insert(r.made.frames);
-    }
-    r.madeFighting = fighting;
-    MatchReplay::Pads held{};
-    std::copy(pressed, pressed + held.size(), held.begin());
-    if (r.made.frames == 0 || held != r.lastHeld) {
-        r.made.changes[r.made.frames] = held;
-        r.lastHeld = held;
-    }
-    if (fighting) {
-        r.lastFought = r.made.frames;
-        r.made.fought++;
+    if (r.recording) {
+        MatchFrame(pressed, fighting);
     }
 }
 
@@ -568,7 +606,7 @@ void Port::MatchAfter() {
         r.fightingNow = fighting;
         return;
     }
-    if (!r.recording || r.made.online) {
+    if (!r.recording) {
         return;
     }
     r.made.frames++;
@@ -576,7 +614,7 @@ void Port::MatchAfter() {
         r.made.hashes[r.made.frames] = GameHash();
     }
     const bool on = FeatureOn("match_replays") && !(game.inTraining && game.inTraining());
-    if (!on || r.made.frames - r.lastFought > MatchReplay::kQuiet || r.made.frames >= MatchReplay::kLongest) {
+    if (!on || MatchRanOut()) {
         MatchEnd();
     }
 }
@@ -630,7 +668,10 @@ bool Port::MatchPlay(const std::string &path, std::string &error) {
     r.slow = 1;
     r.loopFrom = r.loopTo = -1;
     r.fastHeld = r.rewindHeld = false;
-    r.pendingSeek = -1;
+    r.pendingSeek = r.dragTo = -1;
+    r.dragging = false;
+    r.mouseHeld = r.mousePressed = 0;
+    r.mouseUntil = 0;
     SetWatching(true);
     rewind.ring.Clear();
     practice = {};
@@ -867,7 +908,10 @@ void Port::MatchControls() {
     const uint16_t pressed[2] = {static_cast<uint16_t>(held[0] & ~r.lastPads[0]), static_cast<uint16_t>(held[1] & ~r.lastPads[1])};
     r.lastPads[0] = held[0];
     r.lastPads[1] = held[1];
+    const uint16_t clicked = r.mousePressed, mouse = r.mouseHeld | r.mousePressed;
+    r.mousePressed = 0;
     if (!r.playing || menu.IsOpen()) {
+        r.mouseHeld = 0;
         return;
     }
     // Taking a side over: Start for that pad's own side, Coin for the other; either again, from the pad playing,
@@ -890,7 +934,7 @@ void Port::MatchControls() {
         r.fastHeld = r.rewindHeld = false;
         return; // (the controls are the game's now)
     }
-    const uint16_t any = pressed[0] | pressed[1], all = held[0] | held[1];
+    const uint16_t any = pressed[0] | pressed[1] | clicked, all = held[0] | held[1] | mouse;
     if (any || (all & (kLeft | kRight))) {
         r.barUntil = tick + MatchReplay::kBarTicks;
     }
@@ -990,18 +1034,40 @@ int Port::MatchTick() {
     if (!r.playing || r.anyTaken()) {
         return -1;
     }
+    if (r.dragTo >= 0 && (r.dragTo >= r.at || r.skip <= 0 || r.skip > static_cast<int64_t>(MatchReplay::kKeepEvery))) {
+        // (the timeline clicked or dragged: not while it is still on its way back to the last place asked for, or a drag
+        // would never show one)
+        const int64_t to = r.dragTo;
+        r.dragTo = -1;
+        if (r.loopTo >= 0 && (to < r.loopFrom || to >= r.loopTo)) {
+            r.loopFrom = r.loopTo = -1; // (out of the loop: it is over)
+            r.note = "LOOP OFF";
+            r.noteUntil = tick + 90;
+        }
+        if (to != r.at) {
+            MatchSeek(to);
+            if (r.skip == 0) {
+                r.pendingRun = 1; // (a kept state put back has no picture until a frame runs)
+            }
+        }
+    }
     if (r.pendingSeek >= 0) {
         const int64_t to = r.pendingSeek;
         MatchSeek(to);
     }
     if (r.skip > 0) {
         // (on the way to a place: unheard, as many frames as a tick has time for)
+        // (drawn: a tick's first, to see it go by, and the last few, as hit boxes are drawn a frame after they are found)
         const auto began = std::chrono::steady_clock::now();
+        bool first = true;
         while (r.skip > 0 && r.playing && !r.anyTaken() && (MsSince(began) < MatchReplay::kSeekMs || r.skip == 1)) {
             r.skip--;
+            machine->drawing = first || r.skip < 3 || r.toRound;
+            first = false;
             RunFrame();
             machine->audio.clear();
         }
+        machine->drawing = true;
         if (r.skip == 0) {
             r.toRound = false;
         }
@@ -1047,94 +1113,113 @@ int Port::MatchTick() {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// The bar at the bottom: where it is in the match, and the controls
+// The bar at the bottom: where it is in the match, and the controls; and the mouse on it
 
 namespace {
     using recomp::text::Canvas;
     using recomp::text::Color;
 
-    // The transport's little pictures, 7 dots tall, `w` wide, drawn from (x, y)
-    enum class Icon { Start, Back, Rewind, Play, Pause, Forward, Step, Next, Slow, Loop, Take };
-    float DrawIcon(const Canvas &c, float x, float y, Icon icon, Color ink) {
-        auto tri = [&](float x0, bool right, int h) { // (a triangle h dots tall, pointing right or left)
-            for (int row = 0; row < h; row++) {
-                const int half = h / 2, from = row <= half ? row : h - 1 - row;
-                const float len = static_cast<float>(from + 1);
-                c.Fill(right ? x0 : x0 + (half + 1) - len, y + row, len, 1, ink);
+    // The transport's little pictures, 7 dots tall, drawn from (x, y), a dot `s` pixels
+    enum class Icon { Start, Back, Rewind, Play, Pause, Forward, Step, Next };
+    void DrawIcon(const Canvas &c, float x, float y, float s, Icon icon, Color ink) {
+        const auto fill = [&](float dx, float dy, float w, float h) { c.Fill(x + dx * s, y + dy * s, w * s, h * s, ink); };
+        const auto tri = [&](float dx, bool right) { // (pointing right or left)
+            for (int row = 0; row < 7; row++) {
+                const float len = static_cast<float>((row <= 3 ? row : 6 - row) + 1);
+                fill(right ? dx : dx + 4 - len, static_cast<float>(row), len, 1);
             }
-            return static_cast<float>(h / 2 + 1);
         };
         switch (icon) {
-        case Icon::Start: c.Fill(x, y, 1, 7, ink); tri(x + 1, false, 7); tri(x + 4, false, 7); return 9;
-        case Icon::Back: c.Fill(x + 5, y, 1, 7, ink); tri(x, false, 7); return 6;
-        case Icon::Rewind: tri(x, false, 7); tri(x + 4, false, 7); return 8;
-        case Icon::Play: tri(x, true, 7); return 4;
-        case Icon::Pause: c.Fill(x, y, 2, 7, ink); c.Fill(x + 3, y, 2, 7, ink); return 5;
-        case Icon::Forward: tri(x, true, 7); tri(x + 4, true, 7); return 8;
-        case Icon::Step: tri(x, true, 7); c.Fill(x + 4, y, 1, 7, ink); return 5;
-        case Icon::Next: tri(x, true, 7); tri(x + 4, true, 7); c.Fill(x + 8, y, 1, 7, ink); return 9;
-        case Icon::Slow: // (a snail's pace: a play triangle, then a half)
-            tri(x, true, 7);
-            c.Fill(x + 6, y + 1, 1, 2, ink); c.Fill(x + 7, y + 3, 1, 1, ink); c.Fill(x + 8, y + 4, 1, 2, ink);
-            c.Fill(x + 6, y + 6, 3, 1, ink);
-            return 9;
-        case Icon::Loop:
-            c.Fill(x, y + 1, 7, 1, ink); c.Fill(x, y + 5, 7, 1, ink); c.Fill(x, y + 1, 1, 5, ink); c.Fill(x + 6, y + 1, 1, 5, ink);
-            c.Fill(x + 4, y, 1, 3, ink);
-            return 7;
-        case Icon::Take: // (a little player: head and body)
-            c.Fill(x + 2, y, 3, 3, ink); c.Fill(x + 1, y + 4, 5, 3, ink);
-            return 7;
-        }
-        return 0;
-    }
-    // "KEY: what it does" in the small letters, the key in a colour of its own; returns its width (draw false: only that)
-    float KeyHint(const Canvas &c, float x, float y, const std::string &key, const std::string &what, Color keyInk, Color ink, bool draw = true) {
-        const std::string rest = ": " + what;
-        const float kw = recomp::text::SmallTextWidth(key.c_str(), 1);
-        if (draw) {
-            c.SmallText(x, y, 1, keyInk, key.c_str());
-            c.SmallText(x + kw, y, 1, ink, rest.c_str());
-        }
-        return kw + recomp::text::SmallTextWidth(rest.c_str(), 1);
-    }
-    // A row of them, centred on the width W, `gap` apart
-    void KeyHints(const Canvas &c, float W, float y, const std::vector<std::array<std::string, 2>> &hints, const std::vector<bool> &lit,
-                  Color keyInk, Color ink, Color litInk, float gap = 14) {
-        float total = 0;
-        for (const auto &h : hints) {
-            total += KeyHint(c, 0, 0, h[0], h[1], keyInk, ink, false) + gap;
-        }
-        float x = std::max(2.0f, (W - total + gap) / 2);
-        for (size_t i = 0; i < hints.size(); i++) {
-            const bool on = i < lit.size() && lit[i];
-            x += KeyHint(c, x, y, hints[i][0], hints[i][1], keyInk, on ? litInk : ink) + gap;
+        case Icon::Start: fill(0, 0, 1, 7); tri(1, false); tri(4, false); break;
+        case Icon::Back: fill(5, 0, 1, 7); tri(0, false); break;
+        case Icon::Rewind: tri(0, false); tri(4, false); break;
+        case Icon::Play: tri(0, true); break;
+        case Icon::Pause: fill(0, 0, 2, 7); fill(3, 0, 2, 7); break;
+        case Icon::Forward: tri(0, true); tri(4, true); break;
+        case Icon::Step: tri(0, true); fill(4, 0, 1, 7); break;
+        case Icon::Next: tri(0, true); tri(4, true); fill(8, 0, 1, 7); break;
         }
     }
     float IconWidth(Icon icon) {
         switch (icon) {
-        case Icon::Start: case Icon::Next: case Icon::Slow: return 9;
+        case Icon::Start: case Icon::Next: return 9;
         case Icon::Rewind: case Icon::Forward: return 8;
-        case Icon::Loop: case Icon::Take: return 7;
         case Icon::Back: return 6;
         default: return 5;
         }
     }
+    // The bar's letters: small, or the larger ones (a CRT's)
+    struct Letters {
+        const Canvas &c;
+        bool big;
+        float Width(const std::string &s) const {
+            return big ? recomp::text::TextWidth(s.c_str(), 1) : recomp::text::SmallTextWidth(s.c_str(), 1);
+        }
+        void Draw(float x, float y, Color ink, const std::string &s) const {
+            if (big) {
+                c.Text(x, y, 1, 0, ink, s.c_str());
+            } else {
+                c.SmallText(x, y, 1, ink, s.c_str());
+            }
+        }
+    };
+    // "KEY: what it does", the key in a colour of its own
+    struct Hint {
+        std::string key, what;
+        MatchReplay::Click click;
+        bool lit = false;
+    };
+    constexpr Color kWhite{255, 255, 255, 255}, kDim{150, 156, 170, 255}, kLit{255, 214, 64, 255}, kRed{235, 64, 64, 255},
+        kPanel{12, 14, 22, 200}, kKeyInk{110, 200, 255, 255}, kUnder{110, 200, 255, 70};
 } // namespace
 
-void Port::MatchBar(uint32_t *px, int W, int H) const {
+// A place on the picture a click does something at, lit up while the mouse is over it
+void Port::MatchZone(uint32_t *px, int W, int H, float x, float y, float w, float h, MatchReplay::Click click) const {
     const MatchReplay &r = matches;
+    r.zones.push_back({x, y, w, h, click});
+    if (tick < r.mouseUntil && click != MatchReplay::Click::Timeline && r.mouseX >= x && r.mouseX < x + w && r.mouseY >= y && r.mouseY < y + h) {
+        Canvas{px, W, H}.Fill(x, y, w, h, kUnder);
+    }
+}
+
+void Port::MatchBar(uint32_t *px, int W, int H) const {
+    using Click = MatchReplay::Click;
+    const MatchReplay &r = matches;
+    r.zones.clear();
     if (!r.playing) {
         return;
     }
     const Canvas c{px, W, H};
-    const Color white{255, 255, 255, 255}, dim{150, 156, 170, 255}, lit{255, 214, 64, 255}, red{235, 64, 64, 255}, panel{12, 14, 22, 200};
+    // On a CRT the menu's compact look, and here: the larger letters, fewer words, and nothing in the picture's edges,
+    // which a television hides
+    const bool big = menu.Compact() || CompactMenuChosen();
+    const Letters letters{c, big};
+    const float width = static_cast<float>(W), sideEdge = big ? std::round(width * 0.05f) : 8, lowEdge = big ? 12.0f : 0.0f;
     const int barChoice = FeatureValue("replay_bar"); // (0 shows itself as it is used, 1 always, 2 never)
-    const bool noted = tick < r.noteUntil && !r.note.empty();
     // (the frame data and its meter are along the bottom: the bar then goes up, under the life bars, out of their way)
     const bool high = FeatureValue("frame_meter") || FeatureValue("frame_data");
-    const float noteY = high ? 86 : 28;
-    const Color keyInk{110, 200, 255, 255}; // (the buttons' names, apart from what they do)
+    const float noteY = high ? (big ? 96.0f : 86.0f) : 28;
+    if (tick < r.noteUntil && !r.note.empty()) {
+        const float wn = recomp::text::TextWidth(r.note.c_str(), 1);
+        c.Fill((width - wn) / 2 - 3, noteY, wn + 6, 12, kPanel);
+        c.Text((width - wn) / 2, noteY + 2, 1, 0, kLit, r.note.c_str());
+    }
+    // (a row of them, centred, each to click)
+    const auto hints = [&](float y, const std::vector<Hint> &row, float gap) {
+        const auto widthOf = [&](const Hint &hint) { return letters.Width(hint.key + ": " + hint.what); };
+        float total = -gap;
+        for (const Hint &hint : row) {
+            total += widthOf(hint) + gap;
+        }
+        float x = std::max(2.0f, std::round((width - total) / 2));
+        for (const Hint &hint : row) {
+            const float w = widthOf(hint);
+            MatchZone(px, W, H, x - gap / 2 + 1, y - 2, w + gap - 2, big ? 12.0f : 9.0f, hint.click);
+            letters.Draw(x, y, kKeyInk, hint.key);
+            letters.Draw(x + letters.Width(hint.key), y, hint.lit ? kLit : big ? kWhite : kDim, ": " + hint.what);
+            x += w + gap;
+        }
+    };
     if (r.anyTaken()) {
         // Playing on from the replay: who, and how to stop
         std::string line = r.Taken(0) && r.Taken(1) ? "PLAYING BOTH SIDES" : r.Taken(0) ? "PLAYING AS P1" : "PLAYING AS P2";
@@ -1144,122 +1229,218 @@ void Port::MatchBar(uint32_t *px, int W, int H) const {
         }
         // (the button that stops it: Start for the pad's own side, Coin for the other)
         const int side = r.Taken(0) ? 0 : 1;
-        const std::string stop = r.takenBy[side] == side ? "START" : "COIN";
-        const std::vector<std::array<std::string, 2>> keys = {{stop, "STOP PLAYING"}, {"BACKSPACE / L1", "RESET"}, {"ESC", "MENU"}};
         const float w1 = recomp::text::TextWidth(line.c_str(), 1);
-        const float y = high ? 45.0f : static_cast<float>(H - 24);
-        c.Fill(0, y - 3, static_cast<float>(W), 24, panel);
-        c.Fill((W - w1) / 2 - 10, y, 7, 7, red);
-        c.Text((W - w1) / 2, y, 1, 0, white, line.c_str());
-        KeyHints(c, static_cast<float>(W), y + 12, keys, {}, keyInk, dim, lit, 18);
-        if (noted) {
-            const float wn = recomp::text::TextWidth(r.note.c_str(), 1);
-            c.Fill((W - wn) / 2 - 3, noteY, wn + 6, 12, panel);
-            c.Text((W - wn) / 2, noteY + 2, 1, 0, lit, r.note.c_str());
-        }
+        const float y = high ? 45.0f : static_cast<float>(H) - 24 - lowEdge;
+        c.Fill(0, y - 3, width, big ? 27.0f : 24.0f, kPanel);
+        c.Fill((width - w1) / 2 - 10, y, 7, 7, kRed);
+        c.Text((width - w1) / 2, y, 1, 0, kWhite, line.c_str());
+        hints(y + 12, {{r.takenBy[side] == side ? "START" : "COIN", big ? "STOP" : "STOP PLAYING", Click::StopPlaying},
+                       {"BACKSPACE / L1", "RESET", Click::Reset}, {"ESC", "MENU", Click::Menu}}, big ? 12.0f : 18.0f);
         return;
     }
-    const bool shown = barChoice == 1 || (barChoice == 0 && (paused || tick < r.barUntil || r.skip > 0 || r.over));
-    if (noted) {
-        const float wn = recomp::text::TextWidth(r.note.c_str(), 1);
-        c.Fill((W - wn) / 2 - 3, noteY, wn + 6, 12, panel);
-        c.Text((W - wn) / 2, noteY + 2, 1, 0, lit, r.note.c_str());
-    }
-    if (!shown) {
+    const auto xIn = [&r](float left, float across, int64_t at) {
+        return left + across * (r.play.frames ? static_cast<float>(std::min<int64_t>(at, r.play.frames)) / static_cast<float>(r.play.frames) : 0);
+    };
+    if (barChoice == 2 || !(barChoice == 1 || paused || tick < r.barUntil || r.skip > 0 || r.over)) {
         // (out of the way: a thin line of where it is, at the very bottom)
         if (barChoice != 2 && r.play.frames) {
-            const float y = high ? 40.0f : static_cast<float>(H - 2);
-            c.Fill(0, y, static_cast<float>(W), 2, Color{0, 0, 0, 120});
-            c.Fill(0, y, static_cast<float>(W) * r.at / r.play.frames, 2, Color{235, 64, 64, 200});
+            const float left = big ? sideEdge : 0, across = width - 2 * left, y = high ? 40.0f : static_cast<float>(H) - 2 - lowEdge;
+            c.Fill(left, y, across, 2, Color{0, 0, 0, 120});
+            c.Fill(left, y, xIn(left, across, r.at) - left, 2, Color{235, 64, 64, 200});
         }
         return;
     }
-    const float top = high ? 42.0f : static_cast<float>(H - 38);
-    c.Fill(0, top, static_cast<float>(W), 38, panel);
-    // The timeline: the rounds' beginnings marked, the loop shaded, where it is now
-    const float left = 8, width = static_cast<float>(W) - 16, lineY = top + 5;
-    const auto xOf = [&](uint32_t at) { return left + width * (r.play.frames ? static_cast<float>(at) / r.play.frames : 0); };
-    c.Fill(left, lineY, width, 3, Color{70, 74, 88, 255});
-    if (r.loopFrom >= 0) {
-        const float from = xOf(static_cast<uint32_t>(r.loopFrom));
-        const float to = r.loopTo >= 0 ? xOf(static_cast<uint32_t>(r.loopTo)) : xOf(r.at);
-        c.Fill(from, lineY - 2, std::max(1.0f, to - from), 7, Color{80, 150, 255, 140});
-    }
-    c.Fill(left, lineY, xOf(r.at) - left, 3, red);
-    int number = 0;
-    for (const uint32_t round : r.play.rounds) {
-        const float x = xOf(round);
-        c.Fill(x, lineY - 2, 1, 7, white);
-        const std::string label = "R" + std::to_string(++number);
-        c.SmallText(x + 2, lineY - 7, 1, dim, label.c_str());
-    }
-    c.Fill(xOf(r.at) - 1, lineY - 3, 3, 9, white);
-    // The line under it: where it is, how it plays, the transport's pictures (lit: what is going on)
-    const float rowY = top + 12;
-    std::string where = MatchReplay::Length(r.at) + " / " + MatchReplay::Length(r.play.frames);
-    c.Text(left, rowY, 1, 0, white, where.c_str());
-    char frameText[32];
-    snprintf(frameText, sizeof(frameText), "FRAME %u", r.at);
-    c.SmallText(left, rowY + 10, 1, dim, frameText);
+    const float tall = big ? 48.0f : 38.0f, top = high ? 42.0f : static_cast<float>(H) - tall - lowEdge;
+    c.Fill(0, top, width, tall, kPanel);
+    const bool stopped = paused || r.over;
     std::string state = r.skip > 0 ? "SEEKING" : r.over ? "END" : paused ? "STOPPED" : r.rewindHeld ? "REWIND" : r.fastHeld ? "FAST x4" : "PLAYING";
-    if (r.slow > 1 && !paused && !r.over) {
+    if (r.slow > 1 && !stopped) {
         state += r.slow == 2 ? " 1/2" : " 1/4";
     }
     if (r.outOfStep) {
-        state += "  OUT OF STEP";
+        state = big ? "OUT OF STEP" : state + "  OUT OF STEP";
     }
-    const float stateW = recomp::text::TextWidth(state.c_str(), 1);
-    c.Text(static_cast<float>(W) - left - stateW, rowY, 1, 0, r.over ? lit : white, state.c_str());
-    if (!r.play.label.empty()) {
+    const std::string where = MatchReplay::Length(r.at) + (big ? "/" : " / ") + MatchReplay::Length(r.play.frames);
+    const float stateW = recomp::text::TextWidth(state.c_str(), 1), whereW = recomp::text::TextWidth(where.c_str(), 1);
+    // The timeline: the rounds' beginnings marked, the loop shaded, where it is now (dragged: where it is taken to)
+    const float rowY = top + (big ? 22.0f : 12.0f);
+    const float left = big ? sideEdge + whereW + 8 : sideEdge;
+    const float right = big ? width - sideEdge - 11 * static_cast<float>(recomp::text::kCharWidth) - 8 : width - sideEdge;
+    const float across = right - left, lineY = top + (big ? 9.0f : 5.0f), thick = big ? 4.0f : 3.0f;
+    const int64_t now = r.dragging && r.dragAt >= 0 ? r.dragAt : r.at;
+    c.Fill(left, lineY, across, thick, Color{70, 74, 88, 255});
+    if (r.loopFrom >= 0) {
+        const float from = xIn(left, across, r.loopFrom), to = xIn(left, across, r.loopTo >= 0 ? r.loopTo : r.at);
+        c.Fill(from, lineY - 2, std::max(1.0f, to - from), thick + 4, Color{80, 150, 255, 140});
+    }
+    c.Fill(left, lineY, xIn(left, across, now) - left, thick, kRed);
+    int number = 0;
+    for (const uint32_t round : r.play.rounds) {
+        const float x = xIn(left, across, round);
+        c.Fill(x, lineY - 2, 1, thick + 4, kWhite);
+        number++;
+        if (!big) {
+            c.SmallText(x + 2, lineY - 7, 1, kDim, ("R" + std::to_string(number)).c_str());
+        }
+    }
+    c.Fill(xIn(left, across, now) - 1, lineY - 3, 3, thick + 6, kWhite);
+    r.timelineLeft = left;
+    r.timelineAcross = across;
+    MatchZone(px, W, H, left - 4, top - 3, across + 8, big ? 21.0f : 14.0f, Click::Timeline);
+    if (tick < r.mouseUntil && (r.dragging || MatchUnder(r.mouseX, r.mouseY) == Click::Timeline)) {
+        // (the time the mouse is at, over it)
+        const std::string at = MatchReplay::Length(static_cast<uint32_t>(MatchTimeAt(r.mouseX)));
+        const float w = recomp::text::TextWidth(at.c_str(), 1);
+        const float x = std::clamp(r.mouseX - w / 2, left, std::max(left, right - w));
+        c.Fill(x - 2, top - 12, w + 3, 11, kPanel);
+        c.Text(x, top - 10, 1, 0, kWhite, at.c_str());
+    }
+    // Where it is, and how it plays: beside the timeline, or under it at the ends
+    const float wordsY = big ? top + 7 : rowY;
+    c.Text(sideEdge, wordsY, 1, 0, kWhite, where.c_str());
+    c.Text(width - sideEdge - stateW, wordsY, 1, 0, r.over || r.outOfStep ? kLit : kWhite, state.c_str());
+    if (!big) {
+        c.SmallText(sideEdge, rowY + 10, 1, kDim, ("FRAME " + std::to_string(r.at)).c_str());
         const std::string label = Upper(r.play.label);
-        const float w = recomp::text::SmallTextWidth(label.c_str(), 1);
-        c.SmallText(static_cast<float>(W) - left - w, rowY + 10, 1, dim, label.c_str());
+        c.SmallText(width - sideEdge - recomp::text::SmallTextWidth(label.c_str(), 1), rowY + 10, 1, kDim, label.c_str());
     }
-    // (the transport, in the middle: each picture, or a word where no picture says it, and the control under it; lit,
-    // what is going on)
+    // The transport, in the middle: each picture, or a word where no picture says it, and its control under it (large:
+    // beside it); lit, what is going on
     struct Button {
         Icon icon;
         const char *word; // (nullptr: the picture)
         std::string key;
         bool lit;
+        Click click;
     };
-    const bool stopped = paused || r.over;
     const Button buttons[] = {
-        {Icon::Start, nullptr, fight::ButtonName(0), false},
-        {stopped ? Icon::Back : Icon::Rewind, nullptr, "<", r.rewindHeld},
-        {stopped ? Icon::Play : Icon::Pause, nullptr, "v", stopped},
-        {stopped ? Icon::Step : Icon::Forward, nullptr, ">", r.fastHeld},
-        {Icon::Next, nullptr, fight::ButtonName(1), r.toRound},
-        {Icon::Slow, r.slow == 2 ? "1/2" : r.slow == 4 ? "1/4" : "SLOW", "^", r.slow > 1},
-        {Icon::Loop, "LOOP", fight::ButtonName(2), r.loopFrom >= 0},
+        {Icon::Start, nullptr, fight::ButtonName(0), false, Click::RoundStart},
+        {stopped ? Icon::Back : Icon::Rewind, nullptr, "<", r.rewindHeld, Click::Back},
+        {stopped ? Icon::Play : Icon::Pause, nullptr, "v", stopped, Click::Play},
+        {stopped ? Icon::Step : Icon::Forward, nullptr, ">", r.fastHeld, Click::On},
+        {Icon::Next, nullptr, fight::ButtonName(1), r.toRound, Click::NextRound},
+        {Icon::Play, r.slow == 2 ? "1/2" : r.slow == 4 ? "1/4" : "SLOW", "^", r.slow > 1, Click::Slow},
+        {Icon::Play, "LOOP", fight::ButtonName(2), r.loopFrom >= 0, Click::Loop},
     };
-    const auto cellOf = [](const Button &b) {
-        return b.word ? std::max(24.0f, recomp::text::SmallTextWidth(b.word, 1) + 10) : 24.0f;
+    const float scale = big ? 2.0f : 1.0f;
+    const auto faceOf = [&](const Button &b) { return b.word ? letters.Width(b.word) : IconWidth(b.icon) * scale; };
+    const auto cellOf = [&](const Button &b) {
+        return big ? std::max(40.0f, letters.Width(b.key) + 4 + faceOf(b) + 8) : b.word ? std::max(24.0f, faceOf(b) + 10) : 24.0f;
     };
     float cells = 0;
     for (const Button &b : buttons) {
         cells += cellOf(b);
     }
-    float x = (W - cells) / 2;
+    float x = std::round((width - cells) / 2);
     for (const Button &b : buttons) {
-        const float cell = cellOf(b);
-        const Color ink = b.lit ? lit : white;
+        const float cell = cellOf(b), face = faceOf(b), key = letters.Width(b.key);
+        MatchZone(px, W, H, x, rowY - 2, cell, 18, b.click);
+        const Color ink = b.lit ? kLit : kWhite, keyInk = b.lit ? kLit : kKeyInk;
+        const float faceX = std::round(big ? x + (cell - key - 4 - face) / 2 + key + 4 : x + (cell - face) / 2);
         if (b.word) {
-            const float ww = recomp::text::SmallTextWidth(b.word, 1);
-            c.SmallText(x + (cell - ww) / 2, rowY + 1, 1, ink, b.word);
+            letters.Draw(faceX, rowY + (big ? 3.0f : 1.0f), ink, b.word);
         } else {
-            DrawIcon(c, x + (cell - IconWidth(b.icon)) / 2, rowY, b.icon, ink);
+            DrawIcon(c, faceX, rowY, scale, b.icon, ink);
         }
-        const float kw = recomp::text::SmallTextWidth(b.key.c_str(), 1);
-        c.SmallText(x + (cell - kw) / 2, rowY + 10, 1, b.lit ? lit : keyInk, b.key.c_str());
+        letters.Draw(big ? faceX - key - 4 : std::round(x + (cell - key) / 2), rowY + (big ? 3.0f : 10.0f), keyInk, b.key);
         x += cell;
     }
-    // The readouts' switches and taking over, small, along the bottom
+    // The readouts' switches and taking over, along the bottom
     const auto on = [](const char *name) { return FeatureSetting((std::string("replay_") + name).c_str()) != 0; };
-    KeyHints(c, static_cast<float>(W), top + 31,
-             {{fight::ButtonName(3), "HIT BOXES"}, {fight::ButtonName(4), "INPUTS"}, {fight::ButtonName(5), "FRAME DATA"},
-              {"START", "PLAY AS P1"}, {"COIN", "PLAY AS P2"}},
-             {on("hit_boxes"), on("input_display"), on("frame_meter") || on("frame_data")}, keyInk, dim, lit, 12);
+    hints(top + (big ? 39.0f : 31.0f),
+          {{fight::ButtonName(3), big ? "BOXES" : "HIT BOXES", Click::Boxes, on("hit_boxes")},
+           {fight::ButtonName(4), "INPUTS", Click::Inputs, on("input_display")},
+           {fight::ButtonName(5), big ? "DATA" : "FRAME DATA", Click::Data, on("frame_meter") || on("frame_data")},
+           {"START", big ? "PLAY P1" : "PLAY AS P1", Click::TakeP1},
+           {"COIN", big ? "PLAY P2" : "PLAY AS P2", Click::TakeP2}}, big ? 6.0f : 12.0f);
+}
+
+MatchReplay::Click Port::MatchUnder(float x, float y) const {
+    for (const MatchReplay::Zone &zone : matches.zones) {
+        if (x >= zone.x && x < zone.x + zone.w && y >= zone.y && y < zone.y + zone.h) {
+            return zone.click;
+        }
+    }
+    return MatchReplay::Click::None;
+}
+
+int64_t Port::MatchTimeAt(float x) const {
+    const MatchReplay &r = matches;
+    if (r.timelineAcross <= 0) {
+        return 0;
+    }
+    const float part = std::clamp((x - r.timelineLeft) / r.timelineAcross, 0.0f, 1.0f);
+    return std::lround(part * static_cast<float>(r.play.frames));
+}
+
+// The mouse, at a place on the picture as MatchBar was given it. A button of the bar does what its control does (held
+// for rewind and fast forward); the timeline goes where it is clicked, and follows a drag; the picture itself stops and
+// plays; the wheel steps a frame. True when the in-game menu is asked for.
+bool Port::MatchMouse(MatchReplay::Mouse what, float x, float y, int wheel) {
+    using Click = MatchReplay::Click;
+    MatchReplay &r = matches;
+    if (!r.playing) {
+        return false;
+    }
+    if (what != MatchReplay::Mouse::Up) {
+        r.barUntil = r.mouseUntil = tick + MatchReplay::kBarTicks;
+    }
+    r.mouseX = x;
+    r.mouseY = y;
+    switch (what) {
+    case MatchReplay::Mouse::Move:
+        if (r.dragging) {
+            r.dragTo = r.dragAt = MatchTimeAt(x);
+        }
+        return false;
+    case MatchReplay::Mouse::Up:
+        r.mouseHeld = 0;
+        if (r.dragging) {
+            r.dragging = false;
+            paused = r.dragPaused;
+        }
+        return false;
+    case MatchReplay::Mouse::Wheel:
+        if (!r.anyTaken()) {
+            paused = true;
+            (wheel < 0 ? r.pendingRun : r.pendingBack) = std::min((wheel < 0 ? r.pendingRun : r.pendingBack) + std::abs(wheel), 10);
+        }
+        return false;
+    case MatchReplay::Mouse::Down: break;
+    }
+    Click click = MatchUnder(x, y);
+    if (click == Click::None && !r.anyTaken()) {
+        click = Click::Play; // (the picture)
+    }
+    uint16_t button = 0;
+    switch (click) {
+    case Click::None: break;
+    case Click::Timeline:
+        r.dragging = true;
+        r.dragPaused = paused;
+        r.dragTo = r.dragAt = MatchTimeAt(x);
+        paused = true;
+        break;
+    case Click::RoundStart: button = kPunch1; break;
+    case Click::Back: button = kLeft; break;
+    case Click::Play: button = kDown; break;
+    case Click::On: button = kRight; break;
+    case Click::NextRound: button = kPunch2; break;
+    case Click::Slow: button = kUp; break;
+    case Click::Loop: button = kPunch3; break;
+    case Click::Boxes: button = kKick1; break;
+    case Click::Inputs: button = kKick2; break;
+    case Click::Data: button = kKick3; break;
+    // (a side taken with the mouse is played with the first player's controls)
+    case Click::TakeP1: MatchTake(0, 0, 0); break;
+    case Click::TakeP2: MatchTake(1, 0, 0); break;
+    case Click::StopPlaying: MatchWatch(); break;
+    case Click::Reset: MatchRetry(); break;
+    case Click::Menu: return true;
+    }
+    r.mousePressed |= button; // (pressed and let go between two ticks, it is still a press)
+    r.mouseHeld = button;
+    return false;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
