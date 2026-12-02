@@ -78,12 +78,15 @@ unchanged, only the frame a press lands in comes sooner. The picture before it i
 
 The Display page's **Side art** (a page of its own under Display) fills the room a 4:3 picture leaves in a wide window
 with the game's own illustrations, made from the player's ROM set by the launcher's Tools > Make side art, never while a
-game plays: `port/side_art.h`, `docs/SIDE_ART.md` (how a game gets some: `side_art_N` lines in its `game.cfg`). A game
-with none has no such page and is as it was.
+game plays: `port/side_art.h`, `docs/SIDE_ART.md` (how a game gets some: `side_art_N` lines in its `game.cfg`). Its
+**Blurred game** needs no pictures and is in every game: the game's own picture as it plays, enlarged, blurred and
+dimmed on each side, drawn by the graphics card with nothing read back (`port/backdrop.h`, the same blur as Spelunkomp's
+and SF3comp's). A game with no pictures has Off and Blurred game alone. Not on Android.
 
 | Feature | Choices |
 | --- | --- |
-| Side art | Off, On (one picture each side), Split (one picture's left half on the left, its right half on the right) |
+| Side art | Off, On (one picture each side), Split (one picture's left half on the left, its right half on the right), Blurred game |
+| Side art blur | Medium, Light (half as blurred), Heavy (twice): for Blurred game |
 | Side art size | Fit (whole, over a blurred, darkened copy that fills the side), Fill (as large as fills the side) |
 | Side art picture | Title and opening, Follow the fighters (a game that says its fighters), or one picture for both sides |
 

@@ -558,6 +558,17 @@ bool BoardTimingWanted() {
     return TheGame().boardTiming ? TheGame().boardTiming() : FeatureValue("slowdown") == 0;
 }
 
+#ifndef __ANDROID__
+// (side_art_blur: how wide Blurred game's blur is, backdrop.h's BackdropDivisor; changed live, as Side art is)
+static void SideArtBlurFeature() {
+    TheGame().features.push_back({"side_art_blur", "Side art", "Side art blur",
+                                  "With Side art on Blurred game: how blurred the sides are. Medium: the game still made "
+                                  "out behind the blur. Light: half as blurred, the game plainer. Heavy: twice as "
+                                  "blurred, its shapes soft.",
+                                  0, {"Medium", "Light", "Heavy"}});
+}
+#endif
+
 void RegisterPortFeatures() {
     // Match replays (match_replay.h), for a game that says when a round is fought: the Replays tab's switch, and the
     // Replay viewer page's switches for the training readouts while one is watched (each the readout's own choices)
@@ -694,8 +705,11 @@ void RegisterPortFeatures() {
                                       0, {"Upright", "On its side"}});
     }
     // (side_art*: side_art.h, the game's own pictures beside the picture, made from the player's ROM set by this program
-    // run again, by the launcher; not on Android, where it cannot be)
-#if defined(GAME_SIDE_ART_LINES) && !defined(__ANDROID__)
+    // run again, by the launcher; not on Android, where it cannot be. Blurred game, backdrop.h, needs no pictures and is in
+    // every game: one with none has only that. Kept by name (Feature::ids), so that a game's choice stays what it was when
+    // pictures are added to it; SideArtNow reads it)
+#ifndef __ANDROID__
+#ifdef GAME_SIDE_ART_LINES
     {
         static const std::vector<std::string> names = SideArtNames(ReadSideArtPlan(GAME_SIDE_ART_LINES));
         // (the first: the first two pictures game.cfg makes that are not a fighter's portrait, in every game its title
@@ -710,15 +724,18 @@ void RegisterPortFeatures() {
                 pictures.push_back(name.c_str());
             }
         }
-        TheGame().pages.push_back({"Side art", "Display", "The game's own pictures in the room beside the picture in a wide window."});
+        TheGame().pages.push_back({"Side art", "Display", "What fills the room beside the picture in a wide window: the game's own pictures, or a blur of the game."});
         TheGame().features.push_back({"side_art", "Side art", "Side art",
                                       "What fills the room a 4:3 picture leaves in a wide window (with widescreen on, only what is "
                                       "left beside its wider picture): the game's own pictures (its title, the art of its opening and "
-                                      "its fighters' portraits). On: one each side. Split: one picture across both sides, its "
+                                      "its fighters' portraits), or a blur of the game itself. On: one each side. Split: one picture across both sides, its "
                                       "left half on the left and its right half on the right. Made from your ROM set on the launcher "
                                       "(Tools > Make side art), never while a game plays, and kept in the game's saves folder (side-art/); "
-                                      "your own left.png, right.png or split.png there is shown instead. With it on the window opens 16:9.",
-                                      0, {"Off", "On", "Split"}});
+                                      "your own left.png, right.png or split.png there is shown instead. Blurred game: no pictures "
+                                      "needed: each side shows the game's own picture as it plays, enlarged to cover the side, blurred "
+                                      "and dimmed. With it on the window opens 16:9.",
+                                      0, {"Off", "On", "Split", "Blurred game"}, {"off", "on", "split", "blur"}, {"off", "on", "split"}});
+        SideArtBlurFeature();
         TheGame().features.push_back({"side_art_size", "Side art", "Side art size",
                                       "Fit: each picture whole, as large as fits, over a blurred copy of itself. Fill: made as large as "
                                       "fills the side, cut where it is larger.",
@@ -734,6 +751,15 @@ void RegisterPortFeatures() {
                                           0, pictures});
         }
     }
+#else
+    TheGame().pages.push_back({"Side art", "Display", "What fills the room beside the picture in a wide window: a blur of the game."});
+    TheGame().features.push_back({"side_art", "Side art", "Side art",
+                                  "What fills the room a 4:3 picture leaves in a wide window (with widescreen on, only what is left "
+                                  "beside its wider picture). Blurred game: each side shows the game's own picture as it plays, "
+                                  "enlarged to cover the side, blurred and dimmed. With it on the window opens 16:9.",
+                                  0, {"Off", "Blurred game"}, {"off", "blur"}});
+    SideArtBlurFeature();
+#endif
 #endif
     // (display_shader: Port::ShaderPreset, shading.h; the presets are in shaders/ beside the program, kShaderPresets.
     // librashader is in each release, tools/librashader.sh; on Android the presets are unpacked by GameActivity.java)
@@ -946,6 +972,14 @@ void RegisterPortFeatures() {
 
 Scaling DisplayScaling() {
     return static_cast<Scaling>(std::clamp(FeatureValue("display_scaling"), 0, 2));
+}
+SideArtMode SideArtNow() {
+    const int choice = FeatureValue("side_art");
+#ifdef GAME_SIDE_ART_LINES
+    return static_cast<SideArtMode>(std::clamp(choice, 0, 3));
+#else
+    return choice ? SideArtMode::Blurred : SideArtMode::Off; // (a game with no pictures: Off and Blurred game alone)
+#endif
 }
 Shape DisplayShape() {
     return static_cast<Shape>(std::clamp(FeatureValue("display_shape"), 0, 2));
@@ -6215,7 +6249,8 @@ int main(int argc, char **argv) {
                                                         : static_cast<int>(std::lround(outHeight * port::PictureShape(shapeColumns, shapeLines, port::DisplayShape(), 4.0f / 3.0f)));
             const SDL_FRect where = port::FitPicture(outWidth, outHeight, shapeColumns, shapeLines, port::DisplayShape(), port::DisplayScaling());
             if (SDL_Init(SDL_INIT_VIDEO) &&
-                port::Presenter::Render(shown.data(), across, lines, outWidth, outHeight, where, port::DisplayScaling(), drawn, error, zoomed)) {
+                port::Presenter::Render(shown.data(), across, lines, outWidth, outHeight, where, port::DisplayScaling(), drawn, error, zoomed,
+                                        port::SideArtNow() == port::SideArtMode::Blurred ? FeatureValue("side_art_blur") : -1)) {
                 WritePng(path.c_str(), drawn.data(), outWidth, outHeight);
                 return true;
             }

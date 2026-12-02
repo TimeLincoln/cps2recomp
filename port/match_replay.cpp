@@ -131,8 +131,8 @@ namespace {
         if (feature.flags & (kFeatureTraining | kFeatureSession)) {
             return false;
         }
-        if (category == "Online" || category == "Replays" || category == kReplayViewer || category == "Sound" || category == "Arcade monitor" ||
-            (category == "Display" && name.rfind("widescreen", 0) != 0)) {
+        if (category == "Online" || category == "Replays" || category == kReplayViewer || category == "Sound" ||
+            category == "Arcade monitor" || category == "Side art" || (category == "Display" && name.rfind("widescreen", 0) != 0)) {
             return false;
         }
         static const char *const kOwn[] = {"run_ahead", "early_frame", "rewind", "practice_point", "rapid_fire", "socd", "keyboard_only",

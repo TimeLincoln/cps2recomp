@@ -204,7 +204,7 @@ void Port::SideArtFrame() {
             }
         }
     }
-    sideArt.Choose(FeatureValue("side_art") == 2, FeatureValue("side_art_size") == 1, pick, left, right);
+    sideArt.Choose(SideArtNow() == SideArtMode::Split, FeatureValue("side_art_size") == 1, pick, left, right);
 #endif
 }
 
@@ -288,7 +288,7 @@ int RunWindowed(Port &port) {
         const float picture = Turned() ? PictureShape(Video::kHeight, across, DisplayShape(), 3.0f / 4.0f * Video::kWidth / across)
                                        : PictureShape(across, Video::kHeight, DisplayShape(), 4.0f / 3.0f * across / Video::kWidth);
         // (with Side art on, 16:9 at least: the picture in the middle and its pictures beside it)
-        const bool beside = FeatureValue("side_art") != 0;
+        const bool beside = SideArtNow() != SideArtMode::Off;
         return beside && DisplayShape() != Shape::Fill ? std::max(picture, 16.0f / 9.0f) : picture;
     };
     // (the window's height for so many times the board's lines: a third more for a picture stood upright, its rows the
@@ -1162,11 +1162,10 @@ int RunWindowed(Port &port) {
             static int madeWidth = 0, madeHeight = 0;
             static SDL_FRect madeWhere = {};
             static bool madeArt = false;
-#if defined(GAME_SIDE_ART_LINES) && !defined(__ANDROID__)
-            const bool art = !arcadeScreen && (FeatureValue("side_art") == 1 || FeatureValue("side_art") == 2);
-#else
-            const bool art = false;
-#endif
+            const SideArtMode mode = arcadeScreen ? SideArtMode::Off : SideArtNow();
+            const bool art = mode == SideArtMode::On || mode == SideArtMode::Split;
+            // (Blurred game: the game's own picture, blurred, in place of the pictures: backdrop.h; how much: Side art blur)
+            presenter.SetBlurredBackdrop(mode == SideArtMode::Blurred, FeatureValue("side_art_blur"));
             if (art) {
                 port.SideArtFrame();
             } else if (madeArt || port.sideArtTried) {
