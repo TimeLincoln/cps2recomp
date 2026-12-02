@@ -60,6 +60,14 @@ namespace {
 } // namespace
 
 void RegisterStages() {
+    // (Side art's Follow the fighters: the match's two, by the names its portraits have in game.cfg)
+    TheGame().fighterName = [](int player) -> const char * {
+        if (!InMatch()) {
+            return nullptr;
+        }
+        const uint8_t who = Ram8(Player(player) + kCharacter);
+        return IsAkuma(Player(player)) ? "Akuma" : who < kCharacters ? kCharacterNames[who] : nullptr;
+    };
     Game &game = TheGame();
     // (Display: it changes nothing of the game's play; online, each player sees the stage of their own choice)
     game.features.push_back({"other_stages", "Display", "Other games' stages",
