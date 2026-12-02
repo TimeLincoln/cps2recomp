@@ -200,6 +200,7 @@ inline constexpr recomp::i18n::Entry kPortuguese[] = {
     {"No damage", "Sem dano"},
     {"No damage, player 2", "Sem dano, jogador 2"},
     {"No player's health goes down.", "A vida de nenhum jogador diminui."},
+    {"Neither player is ever stunned (no stun builds up).", "Nenhum jogador fica atordoado (o atordoamento não acumula)."},
     {"No random part in a hit's damage (the average in its place), so a combo always does the same.", "Sem parte aleatória no dano de um golpe (a média no lugar), então um combo sempre causa o mesmo."},
     {"No stun", "Sem atordoamento"},
     {"No stun, player 2", "Sem atordoamento, jogador 2"},

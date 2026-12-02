@@ -218,6 +218,11 @@ constexpr uint32_t kThrowableHalfWidth = 0x6C, kThrowableY = 0x6E, kThrowableMov
 // A person shortens it (07A80E): each step the stick goes from the middle to a side adds 2 to the byte +125 and a button
 // newly pressed 1 (2 in Hyper Fighting), and at 3 or more the step's time comes off +60 at once. The same in every game.
 constexpr uint32_t kStunned = 0x124;
+// The stun built up (+5E) and the frames until it goes away (+5C). A hit's (A6 the one hit: 07F074) and a throw's (A3 the
+// one thrown: 004F1C) are added after their random part has been drawn, at these places; each routine then compares the
+// sum with what stuns the player, marks the stun (+123) if it is reached, and ends (rts, with nothing on the stack).
+constexpr uint32_t kStunTime = 0x5C, kStun = 0x5E;
+constexpr uint32_t kHitStun = At(0x07F1EA), kThrowStun = At(0x004F36);
 // Softening a throw (Super Turbo's: 0047D4, each step of being thrown): a person holding the stick to either side and
 // pressing a medium or heavy button new (0x660 of the controls' word) within 0x0E steps of the throw's start (+2BC
 // counts them) sets +2BD, and the throw does half its damage (004C88). Not in the other games of the family.

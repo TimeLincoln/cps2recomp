@@ -31,6 +31,7 @@ inline constexpr Place kPlaceList[] = {
     {0x004A58, 0x0030E4}, // Champion Edition's 0035AC, placed by portmap (an instruction) by hand
     {0x004BDA, 0x000000}, // none: a classic throw's damage has no random part by hand
     {0x004BDC, 0x000000}, // none: a classic throw's damage has no random part by hand
+    {0x004F36, 0x003332}, // a throw's stun about to be added, its random part drawn by hand
     {0x00502A, 0x003412}, // Champion Edition's 00394C, placed by portmap (named so) by hand
     {0x008FFC, 0x000000}, // none: the Board page is the DIP switches (game.cfg) by hand
     {0x00D69C, 0x007E60}, // addq.w #2,0x0(a5): a game begins (--watch FF8000 with Start pressed) by hand
@@ -59,6 +60,7 @@ inline constexpr Place kPlaceList[] = {
     {0x07E36A, 0x000000}, // none: as above (the court) by hand
     {0x07E36E, 0x02936C}, // the computer's plan (bsr 2936C in its set-up, 0287DA) by hand
     {0x07F1C6, 0x003342}, // the stun's most: the word of cmpi.w #$1E,0x5E(a3) at 003340 (a fixed 1E) by hand
+    {0x07F1EA, 0x02CC72}, // a hit's stun about to be added, its random part drawn by hand
     {0x090F6A, 0x000000}, // none: Vega is not played (the computer's boss), no jump to the wall by hand
     {0x0A3472, 0x000000}, // none: Vega is not played (the computer's boss), no jump to the wall by hand
     {0x0B3156, 0x000000}, // none: Vega is not played (the computer's boss), no jump to the wall by hand
