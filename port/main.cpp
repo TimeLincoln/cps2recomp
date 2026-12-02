@@ -48,6 +48,7 @@
 #include <deque>
 #include <filesystem>
 #include <set>
+#include <sstream>
 #include <thread>
 #ifdef _WIN32
 #include <windows.h>
@@ -692,6 +693,48 @@ void RegisterPortFeatures() {
                                       "the cabinet showed it. On its side: as the board draws it, for a screen turned on its side.",
                                       0, {"Upright", "On its side"}});
     }
+    // (side_art*: side_art.h, the game's own pictures beside the picture, made from the player's ROM set by this program
+    // run again, by the launcher; not on Android, where it cannot be)
+#if defined(GAME_SIDE_ART_LINES) && !defined(__ANDROID__)
+    {
+        static const std::vector<std::string> names = SideArtNames(ReadSideArtPlan(GAME_SIDE_ART_LINES));
+        // (the first: the first two pictures game.cfg makes that are not a fighter's portrait, in every game its title
+        // and a picture of its opening or attract mode)
+        static std::vector<const char *> pictures = {"Title and opening"};
+        static const bool fighters = TheGame().fighterName && std::string(GAME_SIDE_ART_LINES).find(kSideArtFighter) != std::string::npos;
+        if (pictures.size() == 1) {
+            if (fighters) {
+                pictures.push_back("Follow the fighters");
+            }
+            for (const std::string &name : names) {
+                pictures.push_back(name.c_str());
+            }
+        }
+        TheGame().pages.push_back({"Side art", "Display", "The game's own pictures in the room beside the picture in a wide window."});
+        TheGame().features.push_back({"side_art", "Side art", "Side art",
+                                      "What fills the room a 4:3 picture leaves in a wide window (with widescreen on, only what is "
+                                      "left beside its wider picture): the game's own pictures (its title, the art of its opening and "
+                                      "its fighters' portraits). On: one each side. Split: one picture across both sides, its "
+                                      "left half on the left and its right half on the right. Made from your ROM set on the launcher "
+                                      "(Tools > Make side art), never while a game plays, and kept in the game's saves folder (side-art/); "
+                                      "your own left.png, right.png or split.png there is shown instead. With it on the window opens 16:9.",
+                                      0, {"Off", "On", "Split"}});
+        TheGame().features.push_back({"side_art_size", "Side art", "Side art size",
+                                      "Fit: each picture whole, as large as fits, over a blurred copy of itself. Fill: made as large as "
+                                      "fills the side, cut where it is larger.",
+                                      0, {"Fit", "Fill"}});
+        if (pictures.size() > 2) {
+            TheGame().features.push_back({"side_art_picture", "Side art", "Side art picture",
+                                          fighters ? "Which pictures: Title and opening (the game's title on the left and a picture from "
+                                                     "its opening on the right; Split: the title); Follow the fighters: in a match, each player's fighter's portrait "
+                                                     "on their side (from character select), the game's own between matches; or one of them "
+                                                     "for both sides."
+                                                   : "Which pictures: Title and opening (the game's title on the left and a picture from "
+                                                     "its opening on the right; Split: the title), or one of them for both sides.",
+                                          0, pictures});
+        }
+    }
+#endif
     // (display_shader: Port::ShaderPreset, shading.h; the presets are in shaders/ beside the program, kShaderPresets.
     // librashader is in each release, tools/librashader.sh; on Android the presets are unpacked by GameActivity.java)
     TheGame().features.push_back({"display_shader", "Display", "Shader",
@@ -2671,6 +2714,12 @@ void Port::MenuPicture(std::vector<uint32_t> &pixels, uint32_t &width, uint32_t 
 std::string Port::PlayerFolder() const {
     const size_t slash = opt.eepromPath.find_last_of('/');
     return slash == std::string::npos ? "" : opt.eepromPath.substr(0, slash + 1);
+}
+
+// Side art's pictures (side_art.h): side-art/ in the folder the saves are in (beside the program's own folder when
+// there is none: a run of the program by itself)
+std::string Port::SideArtFolder() const {
+    return PlayerFolder() + "side-art";
 }
 
 std::string Port::StatePath(int slot) const {
@@ -5133,6 +5182,80 @@ void Port::RunFrame() {
     }
     StageSweepFrame();
     guest_stages::LookFrame(*machine);
+    // (--make-side-art: each of this run's moments at its frame, the picture cut to its part: side_art.h)
+    if (const auto [first, last] = sideArtAt.equal_range(frame); first != last) {
+        const int across = ShownWidth();
+        // (the board's picture as the machine drew it, with nothing of the port's over it; a turned game's stood upright, as the
+        // window shows it: its moments' places are in that picture)
+        const bool upright = TheGame().vertical;
+        auto stand = [&](const std::vector<uint32_t> &board, std::vector<uint32_t> &out) {
+            if (upright) {
+                TurnPicture(board.data(), across, out);
+            } else {
+                out = board;
+            }
+        };
+        const int w = upright ? +Video::kHeight : across, h = upright ? across : +Video::kHeight;
+        std::vector<uint32_t> shown;
+        stand(std::vector<uint32_t>(machine->Picture(), machine->Picture() + static_cast<size_t>(across) * Video::kHeight), shown);
+        // (a moment's "layers": the scene export's layers it names laid over the backdrop, nothing else: side_art.h)
+        SceneExport::Scene layered;
+        const bool tookLayers = SceneExport::Take(*machine, layered);
+        if (tookLayers && std::getenv("SIDE_ART_LAYERS")) { // (a dev aid: the layers each moment's frame has, for writing "layers")
+            std::string names;
+            for (const SceneExport::Layer &layer : layered.layers) {
+                size_t drawn = 0;
+                for (const uint32_t pixel : layer.pixels) {
+                    drawn += pixel >> 24 ? 1 : 0;
+                }
+                names += " " + layer.name + "=" + std::to_string(drawn);
+            }
+            fprintf(stderr, "side art layers: frame %llu:%s\n", static_cast<unsigned long long>(frame), names.c_str());
+        }
+        for (auto it = first; it != last; ++it) {
+            const SideArtMoment &m = sideArtPlan.moments[it->second];
+            std::vector<uint32_t> own;
+            if (m.Layered()) {
+                bool any = false;
+                std::vector<uint32_t> board;
+                if (tookLayers && layered.width == across && layered.height == Video::kHeight) {
+                    board.assign(static_cast<size_t>(layered.width) * layered.height, layered.backdrop | 0xFF000000u);
+                    for (const SceneExport::Layer &layer : layered.layers) {
+                        if (layer.empty || !SideArtLayerWanted(m.layers, layer.name)) {
+                            continue;
+                        }
+                        any = true;
+                        for (size_t i = 0; i < board.size(); i++) {
+                            if (layer.pixels[i] >> 24) {
+                                board[i] = layer.pixels[i];
+                            }
+                        }
+                    }
+                }
+                if (!any) {
+                    fprintf(stderr, "side art: %s: no layer of \"%s\" in the picture (frame %llu)\n", m.file.c_str(), m.layers.c_str(),
+                            static_cast<unsigned long long>(frame));
+                    continue;
+                }
+                stand(board, own);
+            }
+            if (SaveSideArt(opt.sideArtOut, m, m.Layered() ? own : shown, w, h)) {
+                sideArtSaved++;
+            } else {
+                fprintf(stderr, "side art: %s not written\n", m.file.c_str());
+            }
+        }
+    }
+    if (artScan && frame % 4 == 0) { // (--art-scan: art_scan.h gets the scene's layers back to front)
+        SceneExport::Scene scene;
+        if (SceneExport::Take(*machine, scene)) {
+            std::vector<ArtScan::Layer> layers;
+            for (const SceneExport::Layer &layer : scene.layers) {
+                layers.push_back({layer.name, layer.pixels.data()});
+            }
+            artScan->Frame(frame, scene.width, scene.height, scene.backdrop, layers);
+        }
+    }
     if (opt.shotEvery && frame % opt.shotEvery == 0) {
         char shot[512];
         snprintf(shot, sizeof(shot), "%s%06llu.png", opt.shotPrefix.c_str(), static_cast<unsigned long long>(frame));
@@ -5432,7 +5555,13 @@ void Usage() {
             "  --audio-dump FILE      write the sound to a WAV file\n"
             "  --record-video F.mp4   record the whole run as a video (the Video page's size), headless or not; with\n"
             "                         --movie, a movie's play as a video\n"
-            "  --dump-program FILE    write the deciphered 68000 program and stop\n",
+            "  --dump-program FILE    write the deciphered 68000 program and stop\n"
+            "  --make-side-art DIR    (Side art) the run through game.cfg's side art moments, headless: their pictures\n"
+            "                         written to DIR, and side-art.txt; --side-art-run N: only that run's (side_art.h)\n"
+            "  --art-scan DIR         (developer) the run unseen from the power on (--frames N, 4000 by default; the attract show,\n"
+            "                         free play off, unless --features says): candidate illustrations picked by art_scan.h,\n"
+            "                         written to DIR as PNGs with index.txt\n"
+            "  --make-side-art-here   the same into side-art/ beside the saves, unless made already (the launcher's)\n",
             GAME_NAME, GAME_ROM_SET);
 }
 
@@ -5440,8 +5569,19 @@ bool ParseArgs(int argc, char **argv, port::Options &o) {
     for (int i = 1; i < argc; i++) {
         const std::string a = argv[i];
         auto next = [&]() -> const char * { return i + 1 < argc ? argv[++i] : ""; };
+        if (a == "--rom" || a == "--rom2" || a == "--guest") {
+            o.romArgs.insert(o.romArgs.end(), {a, i + 1 < argc ? argv[i + 1] : ""}); // (for Side art's run: side_art.h)
+        }
         if (a == "--rom") {
             o.romPath = next();
+        } else if (a == "--make-side-art") {
+            o.sideArtOut = next();
+        } else if (a == "--art-scan") {
+            o.artScanOut = next();
+        } else if (a == "--make-side-art-here") {
+            o.sideArtHere = true; // (the launcher's Make side art: into side-art/ beside the saves, unless made already)
+        } else if (a == "--side-art-run") {
+            o.sideArtRun = atoi(next());
         } else if (a == "--rom2") {
             o.extraRomPath = next();
         } else if (a == "--guest") {
@@ -5739,6 +5879,146 @@ bool StartLauncher() {
 }
 #endif
 
+// --make-side-art FOLDER (side_art.h): the run is the moments': headless and silent, from the power on with the board
+// as a new one has it and no settings of the player's, widescreen off, the moments' features and controls (a movie
+// of them, written to the folder), up to the last moment's frame. Moments that need runs of their own: this program
+// run again for each (--side-art-run N), one after another, and side-art.txt written when they all have. Returns
+// the exit code where that is all (-1: the run goes on, as the options now say)
+int StartSideArt(port::Port &p) {
+    using namespace port;
+    p.opt.sideArtRun = std::max(p.opt.sideArtRun, -1);
+#ifdef GAME_SIDE_ART_LINES
+    p.sideArtPlan = ReadSideArtPlan(GAME_SIDE_ART_LINES);
+#endif
+    const SideArtPlan &plan = p.sideArtPlan;
+    if (plan.moments.empty()) {
+        fprintf(stderr, "side art: none for this game (game.cfg has no side_art_1)\n");
+        return 2;
+    }
+    if (p.opt.sideArtHere && SideArtMade(p.opt.sideArtOut, plan)) {
+        printf("side art: made already in %s\n", p.opt.sideArtOut.c_str());
+        return 0;
+    }
+    // (a pixel's shape: the board's 384 x 224 shown 4:3, a turned game's stood upright 3:4)
+    const double pixelAspect = TheGame().vertical ? 3.0 / 4.0 * Video::kWidth / Video::kHeight : 4.0 / 3.0 * Video::kHeight / Video::kWidth;
+    const std::vector<std::string> runs = plan.Runs();
+    std::error_code e;
+    std::filesystem::create_directories(TextPath(p.opt.sideArtOut), e);
+    if (runs.size() > 1 && p.opt.sideArtRun < 0) {
+        for (size_t r = 0; r < runs.size(); r++) {
+            std::vector<std::string> args = {p.opt.self, "--make-side-art", p.opt.sideArtOut, "--side-art-run", std::to_string(r)};
+            args.insert(args.end(), p.opt.romArgs.begin(), p.opt.romArgs.end());
+            std::vector<const char *> list;
+            for (const std::string &arg : args) {
+                list.push_back(arg.c_str());
+            }
+            list.push_back(nullptr);
+            SDL_Process *run = SDL_CreateProcess(list.data(), false);
+            int code = 1;
+            if (!run || !SDL_WaitProcess(run, true, &code) || code != 0) {
+                fprintf(stderr, "side art: run %zu of %zu failed\n", r + 1, runs.size());
+                if (run) {
+                    SDL_DestroyProcess(run);
+                }
+                return 1;
+            }
+            SDL_DestroyProcess(run);
+        }
+        FinishSideArt(p.opt.sideArtOut, plan, pixelAspect);
+        printf("side art: %zu pictures in %zu runs in %s\n", plan.moments.size(), runs.size(), p.opt.sideArtOut.c_str());
+        return 0;
+    }
+    const size_t run = p.opt.sideArtRun < 0 ? 0 : static_cast<size_t>(p.opt.sideArtRun);
+    if (run >= runs.size()) {
+        fprintf(stderr, "side art: there is no run %zu\n", run);
+        return 2;
+    }
+    const SideArtMoment *first = nullptr;
+    for (size_t i = 0; i < plan.moments.size(); i++) {
+        if (plan.moments[i].Run() == runs[run]) {
+            first = first ? first : &plan.moments[i];
+            p.sideArtAt.emplace(plan.moments[i].frame, i);
+            p.opt.frames = std::max(p.opt.frames, plan.moments[i].frame + 1);
+        }
+    }
+    // (no window and no sound; the player's settings, the board's memory and what is kept beside them left out: a new
+    // board, with free play so that a coin is not waited for, and the picture the board's own: no widescreen)
+    p.opt.headless = p.opt.mute = p.opt.unthrottled = true;
+    p.opt.settingsPath.clear();
+    p.opt.eepromPath.clear();
+    p.opt.features = "-widescreen,free_play" + (plan.features.empty() ? std::string() : "," + plan.features) +
+                     (first->features.empty() ? std::string() : "," + first->features);
+    // (the controls: FRAME:COUNT:BITS[:PLAYER], each held from FRAME for COUNT frames, as a movie's changes)
+    struct Hold {
+        uint64_t from, count;
+        unsigned bits;
+        int player;
+    };
+    std::vector<Hold> holds;
+    std::set<uint64_t> edges = {0};
+    std::stringstream presses(first->press);
+    for (std::string press; presses >> press;) {
+        unsigned long long from = 0, count = 1;
+        unsigned bits = 0;
+        int player = 1;
+        if (sscanf(press.c_str(), "%llu:%llu:%i:%d", &from, &count, &bits, &player) >= 3) {
+            holds.push_back({from, count, bits, std::clamp(player, 1, +cps2recomp::Machine::kMaxPlayers) - 1});
+            edges.insert({from, from + count});
+        }
+    }
+    const std::string movie = PathText(TextPath(p.opt.sideArtOut) / ("press-" + std::to_string(run) + ".txt"));
+    if (FILE *f = fopen(movie.c_str(), "w")) {
+        for (const uint64_t at : edges) {
+            unsigned pads[cps2recomp::Machine::kMaxPlayers] = {};
+            for (const Hold &h : holds) {
+                if (at >= h.from && at < h.from + h.count) {
+                    pads[h.player] |= h.bits;
+                }
+            }
+            fprintf(f, "%llu %x %x %x %x\n", static_cast<unsigned long long>(at), pads[0], pads[1], pads[2], pads[3]);
+        }
+        fclose(f);
+        p.opt.moviePlay = movie;
+    }
+    return -1;
+}
+
+// ... and its end: every picture of the run's written, or it failed (side-art.txt only for a whole set, so that the
+// game tries again); a run of several only its pictures, the first run's caller writing side-art.txt
+int EndSideArt(const port::Port &p) {
+    using namespace port;
+    std::error_code e;
+    std::filesystem::remove(TextPath(p.opt.moviePlay), e);
+    if (p.sideArtSaved != p.sideArtAt.size()) {
+        fprintf(stderr, "side art: %zu of %zu pictures made\n", p.sideArtSaved, p.sideArtAt.size());
+        return 1;
+    }
+    if (p.opt.sideArtRun >= 0) {
+        printf("side art: run %d, %zu pictures\n", p.opt.sideArtRun, p.sideArtSaved);
+        return 0;
+    }
+    FinishSideArt(p.opt.sideArtOut, p.sideArtPlan, TheGame().vertical ? 3.0 / 4.0 * Video::kWidth / Video::kHeight : 4.0 / 3.0 * Video::kHeight / Video::kWidth);
+    printf("side art: %zu pictures in %s\n", p.sideArtSaved, p.opt.sideArtOut.c_str());
+    return 0;
+}
+
+// --art-scan FOLDER (art_scan.h): a run unseen like Side art's, whatever it shows picked by the scanner
+void StartArtScan(port::Port &p) {
+    p.opt.headless = p.opt.mute = p.opt.unthrottled = true;
+    p.opt.settingsPath.clear(); // (the board's settings memory stays what --eeprom says: pass your own)
+    if (p.opt.features.empty()) {
+        p.opt.features = "-widescreen,-free_play";
+    }
+    if (p.opt.frames == 0) {
+        p.opt.frames = 4000;
+    }
+    port::ArtScan::Options scan;
+    if (const char *hold = std::getenv("ART_SCAN_HOLD")) { // (frames a picture holds to be kept: 30 by default)
+        scan.hold = std::max(2, atoi(hold));
+    }
+    p.artScan = std::make_unique<port::ArtScan>(p.opt.artScanOut, scan);
+}
+
 // A start that went wrong: said on the standard error, and, with a window wanted, in a message box too (a
 // windowed program started by a double click has nowhere else to say it)
 void SayFailed(const port::Options &opt, const std::string &error) {
@@ -5833,6 +6113,18 @@ int main(int argc, char **argv) {
     port::Port p;
     if (!ParseArgs(argc, argv, p.opt)) {
         return 2;
+    }
+    p.opt.self = argv[0];
+    if (p.opt.sideArtHere) {
+        p.opt.sideArtOut = p.SideArtFolder(); // (the folder the game takes them from: Port::SideArtFolder)
+    }
+    if (!p.opt.artScanOut.empty()) {
+        StartArtScan(p);
+    }
+    if (!p.opt.sideArtOut.empty()) {
+        if (const int code = StartSideArt(p); code >= 0) {
+            return code;
+        }
     }
     std::string error;
     if (!p.Init(error)) {
@@ -6030,6 +6322,13 @@ int main(int argc, char **argv) {
         p.ReplayMake();
     }
     p.StopVideo();
+    if (p.artScan) {
+        p.artScan->Finish();
+        printf("art scan: %zu candidates in %s\n", p.artScan->Count(), p.opt.artScanOut.c_str());
+    }
+    if (!p.opt.sideArtOut.empty()) {
+        return EndSideArt(p); // (nothing of the player's kept: no Finish)
+    }
     if (p.opt.stats) {
         const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
         fprintf(stderr, "%llu frames in %.2f s: %.0f a second (cpu: %s)\n", static_cast<unsigned long long>(p.frame), seconds,

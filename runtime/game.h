@@ -156,6 +156,9 @@ struct Game {
     // The game's sources decide the board's timing (machine.h, SetBoardTiming) in place of the port's slowdown
     // feature, which is then left out: a shooting game's own Slowdown row (shmup/shmup.h). Not given: the port's.
     bool (*boardTiming)() = nullptr;
+    // The fighter player `player` (0: player 1) is in the match now, by the name the side art's portraits have
+    // (port/side_art.h: "Fighter: Ryu"); nullptr: none (no match on). Not given: Side art never follows the fighters.
+    const char *(*fighterName)(int player) = nullptr;
     // How many players an online match is for, as the host's features have it now (fight/tag.h sets it to three or four
     // for split-team versus). Not given: two.
     int (*matchPlayers)() = nullptr;

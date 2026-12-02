@@ -171,6 +171,43 @@ namespace {
 
 } // namespace
 
+// The Display page's Side art, a picture's time while it is on (side_art.h): its pictures loaded (never made here: only
+// the launcher's Tools > Make side art makes them, so a game never makes art as it plays; a notice says so while they are
+// not made), and chosen as the page says (Follow the fighters: each player's fighter's portrait while they fight)
+void Port::SideArtFrame() {
+#if defined(GAME_SIDE_ART_LINES) && !defined(__ANDROID__)
+    static const SideArtPlan plan = ReadSideArtPlan(GAME_SIDE_ART_LINES);
+    if (!sideArt.Any() && !sideArtTried) {
+        sideArtTried = true;
+        // (pictures made before, for an older list, are shown until the launcher makes them again)
+        if (!SideArtMade(SideArtFolder(), plan)) {
+            shotSaid = "SIDE ART: MAKE IT ON THE LAUNCHER, TOOLS > MAKE SIDE ART";
+            shotTicks = kSpeedTicks;
+        }
+        sideArt.Load(SideArtFolder());
+    }
+    // (the Side art picture row's choices, runtime/game.h's features: 0 the game's order, then Follow the fighters
+    // where the game has it, then the pictures by name)
+    static const std::vector<std::string> names = SideArtNames(plan);
+    static const bool follows = TheGame().fighterName && std::any_of(plan.moments.begin(), plan.moments.end(), [](const SideArtMoment &m) { return m.Fighter(); });
+    const int choice = FeatureValue("side_art_picture");
+    int pick = -1;
+    std::string left, right;
+    if (follows && choice == 1) {
+        const char *one = TheGame().fighterName(0), *two = TheGame().fighterName(1);
+        left = one ? one : "";
+        right = two ? two : "";
+    } else if (const int named = choice - (follows ? 2 : 1); choice > 0 && named >= 0 && named < static_cast<int>(names.size())) {
+        for (size_t i = 0; i < plan.moments.size(); i++) {
+            if (plan.moments[i].name == names[named]) {
+                pick = static_cast<int>(i);
+            }
+        }
+    }
+    sideArt.Choose(FeatureValue("side_art") == 2, FeatureValue("side_art_size") == 1, pick, left, right);
+#endif
+}
+
 // The sound device's buffer, frames: small, so that little waits there. On Android it is a whole number of
 // the device's own blocks (GameActivity.java's RECOMP_AUDIO_BURST, often 192 or 240), at least 10 ms of them:
 // 256, the size elsewhere, is no multiple of those, and AAudio given it (with room for only two) ran short
@@ -248,8 +285,11 @@ int RunWindowed(Port &port) {
     const int columns = TheGame().widestPicture ? std::clamp(TheGame().widestPicture(), +Video::kWidth, +Video::kMaxWidth) : Video::kWidth;
     auto windowShape = [](int across) {
         // (a vertical game's picture turned upright: Turned)
-        return Turned() ? PictureShape(Video::kHeight, across, DisplayShape(), 3.0f / 4.0f * Video::kWidth / across)
-                        : PictureShape(across, Video::kHeight, DisplayShape(), 4.0f / 3.0f * across / Video::kWidth);
+        const float picture = Turned() ? PictureShape(Video::kHeight, across, DisplayShape(), 3.0f / 4.0f * Video::kWidth / across)
+                                       : PictureShape(across, Video::kHeight, DisplayShape(), 4.0f / 3.0f * across / Video::kWidth);
+        // (with Side art on, 16:9 at least: the picture in the middle and its pictures beside it)
+        const bool beside = FeatureValue("side_art") != 0;
+        return beside && DisplayShape() != Shape::Fill ? std::max(picture, 16.0f / 9.0f) : picture;
     };
     // (the window's height for so many times the board's lines: a third more for a picture stood upright, its rows the
     // board's columns)
@@ -1115,6 +1155,49 @@ int RunWindowed(Port &port) {
         if (arcadeScreen && !turned && height > Video::kHeight && height < 2 * Video::kHeight) {
             where.h = static_cast<float>(Video::kHeight);
             where.y = std::floor((height - Video::kHeight) / 2.0f);
+        }
+        // (Side art's pictures under the picture, beside it: side_art.h; chosen and loaded here, made again when they, the
+        // window's size or the picture's place change; none on the arcade monitor, which the picture fills)
+        {
+            static int madeWidth = 0, madeHeight = 0;
+            static SDL_FRect madeWhere = {};
+            static bool madeArt = false;
+#if defined(GAME_SIDE_ART_LINES) && !defined(__ANDROID__)
+            const bool art = !arcadeScreen && (FeatureValue("side_art") == 1 || FeatureValue("side_art") == 2);
+#else
+            const bool art = false;
+#endif
+            if (art) {
+                port.SideArtFrame();
+            } else if (madeArt || port.sideArtTried) {
+                port.sideArt.Clear();
+                port.sideArtTried = false; // (on again later: looked for again, the player's own pictures too)
+            }
+            if (width != madeWidth || height != madeHeight || where.x != madeWhere.x || where.y != madeWhere.y || where.w != madeWhere.w ||
+                where.h != madeWhere.h || art != madeArt || (art && port.sideArt.Changed())) {
+                bool made = false;
+                std::vector<uint32_t> backdrop;
+                int backdropWidth = 0, backdropHeight = 0;
+                if (art && port.sideArt.Any() && width > 0 && height > 0) {
+                    // (black under it, at a size no larger than a 1080-line screen's)
+                    const float by = std::min({1.0f, 1080.0f / height, 4096.0f / width});
+                    backdropWidth = std::max(1, static_cast<int>(std::lround(width * by)));
+                    backdropHeight = std::max(1, static_cast<int>(std::lround(height * by)));
+                    backdrop.assign(static_cast<size_t>(backdropWidth) * backdropHeight, 0xFF000000u);
+                    const float scaled = static_cast<float>(backdropWidth) / width;
+                    const int left = static_cast<int>(std::floor(where.x * scaled)), right = static_cast<int>(std::ceil((where.x + where.w) * scaled));
+                    made = port.sideArt.Paint(backdrop, backdropWidth, backdropHeight, left, right);
+                }
+                if (made) {
+                    presenter.SetBackdrop(backdrop.data(), backdropWidth, backdropHeight);
+                } else {
+                    presenter.SetBackdrop(nullptr, 0, 0);
+                }
+                madeArt = art;
+                madeWidth = width;
+                madeHeight = height;
+                madeWhere = where;
+            }
         }
         const SDL_FRect menuWhere = turned ? FitPicture(width, height, port.ShownWidth(), Video::kHeight, shape, DisplayScaling()) : where;
         // (the menu compact where the Arcade monitor page asks for it, or on the arcade monitor itself; drawn again when

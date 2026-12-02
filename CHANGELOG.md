@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Side art** (groundwork, Street Fighter Alpha 3 the first game): the game's own pictures (its title, cards of its
+  opening, the portraits of the versus screen) beside a 4:3 picture in a wide window, off unless chosen (Display >
+  Side art, with Split, Fit or Fill). Made from your ROM set by the launcher's new Tools > Make side art (every game's
+  at once), never while a game plays. Games without pictures are as before. How to add it to a game: docs/SIDE_ART.md;
+  `--art-scan` finds candidate illustrations in a run.
 - **Training: No stun in the Street Fighter II games.** Training mode → No stun: neither player is ever stunned, so a
   long combo or a string of them goes on without a dizzy. In World Warrior, Champion Edition, Hyper Fighting (and its CSL
   editions), Super Street Fighter II and Super Turbo. Off unless chosen.
