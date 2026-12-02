@@ -558,6 +558,41 @@ bool BoardTimingWanted() {
 }
 
 void RegisterPortFeatures() {
+    // Match replays (match_replay.h), for a game that says when a round is fought: the Replays tab's switch, and the
+    // Replay viewer page's switches for the training readouts while one is watched (each the readout's own choices)
+    if (TheGame().fighting) {
+        Game &game = TheGame();
+        game.features.push_back({"match_replays", kReplays, "Keep my matches",
+                                 "Every match you play, offline or online, is kept as a small file (the latest 60), and listed "
+                                 "below to watch again: stopped, a frame at a time, rewound, slowed, with the hit boxes and "
+                                 "readouts if you like, and to take over either side from any moment. Not in training.",
+                                 kFeatureEnhanced});
+        game.pages.push_back({kReplayViewer, kReplays,
+                              "What is drawn over a replay as it plays, and its controls bar: each training readout by itself, "
+                              "whether or not it is on in training."});
+        game.features.push_back({"replay_bar", kReplayViewer, "Controls bar",
+                                 "The bar at the bottom while a replay plays: where it is, the rounds, and the controls. Shown "
+                                 "while you use it (and while stopped) and out of the way after a few seconds, always, or never.",
+                                 0, {"Shown while used", "Always", "Hidden"}});
+        static std::deque<std::string> names;
+        const size_t count = game.features.size();
+        for (const char *shown : kReplayShown) {
+            for (size_t i = 0; i < count; i++) {
+                const Feature feature = game.features[i];
+                if (strcmp(feature.name, shown) != 0) {
+                    continue;
+                }
+                names.push_back(std::string("replay_") + shown);
+                Feature viewer = feature;
+                viewer.name = names.back().c_str();
+                viewer.category = kReplayViewer;
+                viewer.flags = (feature.flags & ~(kFeatureTraining | kFeatureSession | kFeatureOwn | kFeatureExclusive)) |
+                               (!strcmp(shown, "hit_boxes") || !strcmp(shown, "input_display") ? +kFeatureEnhanced : 0u);
+                game.features.push_back(viewer);
+                break;
+            }
+        }
+    }
     // (the board's settings from game.cfg: ReadBoardOptions)
     if (!g_boardOptions.empty()) {
         if (std::none_of(TheGame().pages.begin(), TheGame().pages.end(), [](const Page &page) { return !strcmp(page.name, "Board"); })) {
@@ -1084,6 +1119,12 @@ bool Port::Init(std::string &error) {
     }
     RegisterPortFeatures();
     LoadFeatures(opt.settingsPath, opt.features);
+    // (match replays, for a game that keeps them: match_replay.h; the menu's Replays tab listed afresh as it opens)
+    if (TheGame().fighting) {
+        menu.replaysTab = true;
+        matches.folder = PlayerFolder().empty() ? "" : PlayerFolder() + "replays/";
+        menu.onOpen = [this] { MatchMenuRows(); };
+    }
     // (during an online match, the menu leaves alone what the match decides for both players: Netplay::MatchDecides)
     OnlinePlayFrom([this] { return net != nullptr; });
     menu.matchDecides = [this](size_t feature) {
@@ -1366,6 +1407,10 @@ void Port::SoundtrackFollow() {
 
 // What the game's state comes to, for comparing runs: the CPU, its memory, the video and object memory, the
 // registers and the picture
+uint32_t Port::StateVersion() {
+    return kStateVersion;
+}
+
 uint32_t Port::StateHash() const {
     const Machine &m = *machine;
     uLong h = crc32(0, nullptr, 0);
@@ -1434,7 +1479,17 @@ void Port::MenuAct(Menu::Action action) {
         menu.SetFullSpeed();
         menu.Note("Every option is back as it first was.");
         return;
+    case Menu::Action::Replay: {
+        const size_t which = menu.Replay();
+        if (which < menu.replays.size() && MatchMenuAct(menu.replays[which].code, error)) {
+            menu.Close();
+            return;
+        }
+        break;
+    }
     case Menu::Action::Reset:
+        MatchEnd();
+        MatchStop(false);
         EndSessionFeatures();
         machine->Reset();
         menu.Close();
@@ -1462,6 +1517,8 @@ void Port::MenuAct(Menu::Action action) {
         }
         break;
     case Menu::Action::Load:
+        MatchEnd(); // (a match being kept ends here: the game goes another way)
+        MatchStop(false);
         if (LoadState(path, error)) {
             menu.Close();
             return;
@@ -1579,6 +1636,13 @@ void Port::Key(char key, unsigned n) {
     case ']': PracticeSet(); break;
     case 'w': rewindHeld = !rewindHeld; break; // (tests: the frontend sets it while R or the left trigger is held)
     case 'k':
+        // (a replay played on from: Backspace the moment it was taken over at again, Backslash back to watching)
+        if (matches.playing && ((n == kKeyRestart && MatchRetry()) || (n == kKeyExtra && MatchWatch()))) {
+            break;
+        }
+        if (matches.playing && !matches.anyTaken() && (n == kKeyRestart || n == kKeyExtra)) {
+            break; // (watching: the controls are the viewer's)
+        }
         // (with a practice point set, Backspace and Backslash are its: port.h, Practice)
         if ((n == kKeyRestart && PracticeBack()) || (n == kKeyExtra && PracticeReplay())) {
             break;
@@ -1638,6 +1702,10 @@ bool Port::Tick() {
                         RunCommand(i);
                     }
                 }
+            } else if (key == 'T') { // (T and a line: a caption at the top of the picture, for videos of features; T alone: none)
+                caption = opt.keys.substr(colon + 2, end - colon - 2);
+            } else if (key == 'j' || key == 'J') { // (j and a hex word: player 1's controls held from now; J player 2's)
+                pad[key == 'j' ? 0 : 1] = static_cast<uint16_t>(strtoul(opt.keys.c_str() + colon + 2, nullptr, 16));
             } else if (key == 'f') { // (f and NAME=N: a feature set)
                 const std::string what = opt.keys.substr(colon + 2, end - colon - 2);
                 const size_t eq = what.find('=');
@@ -1785,6 +1853,13 @@ bool Port::Tick() {
     if (NextGameAsked() >= 0 && tick >= static_cast<uint64_t>(NextGameAsked()) + kNextGameWait) {
         EndProgram(kNextGame);
     }
+    // A match replay being watched (match_replay.h): its own stopping, stepping, rewind, fast forward and slow motion
+    if (matches.playing) {
+        const int ran = MatchTick();
+        if (ran >= 0) {
+            return ran > 0;
+        }
+    }
     // Rewind held (port.h, Rewind): a kept state back each tick, whatever the speed; not while the game's sources take
     // it somewhere, nor stopped (there the left trigger steps on)
     const bool rewinding = rewindHeld && RewindOn() && !paused && !FastForward() && !menu.IsOpen();
@@ -1874,6 +1949,16 @@ void Port::Overlays(uint32_t *px, int W, int H, std::vector<SDL_Rect> *panels, b
     const bool liveOnline = net && !connecting;
     const HudOpacity &onlineOpacity = OverlayOpacity(); // (the name is from when it was online's alone)
     DrawHud(px, W, H, panels, hudParts, &onlineOpacity);
+    if (hudParts & port::kHudText) {
+        MatchBar(px, W, H); // (a match replay being watched: where it is, and its controls)
+        if (!caption.empty()) {
+            // (--keys T: a caption, for videos of features)
+            const recomp::text::Canvas canvas{px, W, H};
+            const float width = recomp::text::TextWidth(caption.c_str(), 1);
+            canvas.Fill((W - width) / 2 - 6, 4, width + 12, 15, {200, 30, 40, 230});
+            canvas.Text((W - width) / 2, 8, 1, 0, {255, 255, 255, 255}, caption.c_str());
+        }
+    }
     const int bottomInset = liveOnline ? TheGame().onlineBottomInset : 0;
     // A line above the native gauges, in the middle (up pixels higher).
     // (small: the smaller font, kSmallFont, in a lower box at the bottom of the line's place)
@@ -1901,7 +1986,8 @@ void Port::Overlays(uint32_t *px, int W, int H, std::vector<SDL_Rect> *panels, b
     // Stopped or fast-forwarded: said at the bottom all the while (stopped, with the frame's number, for counting
     // frames by stepping); slowed or sped up, for a few seconds after the speed changes (speedTicks)
     const bool hurried = hurry && !paused && !MultiGame().empty();
-    const bool told = paused || hurried || (!menu.FullSpeed() && speedTicks > 0);
+    const bool watching = matches.playing && !matches.anyTaken(); // (the replay's bar says it)
+    const bool told = !watching && (paused || hurried || (!menu.FullSpeed() && speedTicks > 0));
     if (told) {
         char text[64];
         if (paused) {
@@ -2813,10 +2899,10 @@ void Port::ReplayKeep(const uint16_t *pressed) {
 
 // Rewind and the practice point (port.h, docs/PRACTICE.md): never online, nor for a spectator
 bool Port::RewindOn() const {
-    return FeatureOn("rewind") && !net && !opt.rollbackTest;
+    return FeatureOn("rewind") && !net && !opt.rollbackTest && !matches.playing; // (a replay has its own: MatchTick)
 }
 bool Port::PracticeOn() const {
-    return FeatureOn("practice_point") && !net && !opt.rollbackTest;
+    return FeatureOn("practice_point") && !net && !opt.rollbackTest && !matches.playing;
 }
 
 void Port::Said(const char *what) {
@@ -3532,7 +3618,7 @@ int Port::Hideable() const {
 // (not while stopped, stepped a frame at a time or slowed: there the frame shown is the frame; online, nor for a
 // spectator, whose frames are all the players' real ones, or while the host's pause holds the game)
 bool Port::RunsAheadMay() const {
-    return !(FastForward() || hurry || SpareRan() || paused || !menu.FullSpeed() || rewind.was ||
+    return !(FastForward() || hurry || SpareRan() || paused || !menu.FullSpeed() || rewind.was || (matches.playing && !matches.anyTaken()) ||
              (TheGame().noRunAhead && TheGame().noRunAhead()) || (net && (connecting || net->Watching())));
 }
 
@@ -4009,6 +4095,7 @@ void Port::StopHosting() {
 }
 
 void Port::BackToSolo(bool stillHosting) {
+    MatchEnd();
     Netplay::Settings settings = opt.net;
     if (net) {
         if (!net->code.empty()) {
@@ -4603,6 +4690,7 @@ bool Port::StartOnline(std::string &error) {
 }
 
 void Port::Again(const std::string &why) {
+    MatchEnd();
     Netplay::Settings settings = opt.net;
     if (net && net->Hosting()) {
         // (the same code for them to come back with; and the game from the board's reset, which the other side is sent)
@@ -4643,6 +4731,8 @@ void Port::ArcadeFrame() {
 }
 
 void Port::Matched() {
+    MatchStop(false);
+    MatchEnd();
     if (!opt.movieRecord.empty()) recMovie.BeginRecording();
     connecting = false;
     onlinePickLog.clear();
@@ -4681,6 +4771,17 @@ void Port::Matched() {
     }
     machine->SetBoardTiming(BoardTimingWanted());
     SoundtrackFollow();
+    // (the match kept as a replay, from the state both sides start with: match_replay.h)
+    if (FeatureOn("match_replays") && TheGame().fighting && !net->Watching()) {
+        MatchBegin(true);
+        std::string other;
+        for (int player = 0; player < Machine::kMaxPlayers && other.empty(); player++) {
+            if (net->MachineOf(player) >= 0 && net->MachineOf(player) != net->Local()) {
+                other = net->Name(player);
+            }
+        }
+        matches.made.label = other.empty() ? "Online" : "Online vs " + other;
+    }
 }
 
 // The port's rapid fire: a button the player holds is the game's pressed for two frames and let go for two, from
@@ -4749,6 +4850,14 @@ namespace {
 }
 
 void Port::RunFrame() {
+    if (!opt.matchPlay.empty() && !matches.playing) {
+        // (--match-replay FILE: played from the first frame)
+        std::string why;
+        if (!MatchPlay(opt.matchPlay, why)) {
+            fprintf(stderr, "replay: %s\n", why.c_str());
+        }
+        opt.matchPlay.clear();
+    }
     if (static const char *log = getenv("CPS2RECOMP_CALL_LOG"); log && g_callFile.empty()) {
         unsigned long long from = 0, to = 0;
         char file[1024] = {};
@@ -4917,10 +5026,14 @@ void Port::RunFrame() {
     } else if (opt.rollbackTest) {
         RollbackFrame(pressed);
     } else {
-        PracticeInput(pressed); // (the practice point's replay, and its attempt's controls: port.h, Practice)
+        if (!matches.playing) {
+            PracticeInput(pressed); // (the practice point's replay, and its attempt's controls: port.h, Practice)
+        }
+        MatchBefore(pressed);   // (match replays': the match kept, or the replay's controls: match_replay.h)
         ReplayKeep(pressed);    // (the instant replay's: the state now and then, the controls every frame)
         RewindKeep(pressed);    // (rewind's: a state every few frames)
         Step(pressed);
+        MatchAfter();
     }
     frame++;
     if (!opt.layerLog.empty()) {
@@ -5033,6 +5146,7 @@ void Port::RunFrame() {
 }
 
 void Port::Finish() {
+    MatchEnd();
     WriteCalls();
     guest_stages::Report(stderr);
     if (g_callOrder) {
@@ -5249,6 +5363,8 @@ void Usage() {
             "  --present-every N[:P]  (headless) every N frames the picture as the window draws it, zoom and all, to P000123.png\n"
                         "  --cpu-speed N          the 68000 N times as fast as the board's: the game is never short of time\n"
             "  --movie FILE           replay an input movie\n"
+            "  --match-replay FILE    play a match replay (the Replays tab's files, .c2r) from the first frame; --keys\n"
+            "                         j/J HEX then hold player 1's / 2's controls to work its viewer\n"
             "  --record FILE          record an input movie\n"
             "  --auto SEED[:FROM[:N]] made-up input (from frame FROM; for N players, 2 unless said)\n"
             "  --rollback-test SEED   each frame run as online play's rollback would: the other players' controls late\n"
@@ -5398,6 +5514,8 @@ bool ParseArgs(int argc, char **argv, port::Options &o) {
             o.presentHeight = v.find('x') == std::string::npos ? 0 : atoi(v.c_str() + v.find('x') + 1);
         } else if (a == "--cpu-speed") {
             o.cpuSpeed = atoi(next());
+        } else if (a == "--match-replay") {
+            o.matchPlay = next();
         } else if (a == "--movie") {
             o.moviePlay = next();
         } else if (a == "--record") {
@@ -5816,6 +5934,19 @@ int main(int argc, char **argv) {
                 p.AutoAheadFrame(port::NowNs() - workFrom); // (a check's forced cycle, CPS2RECOMP_AHEAD_FORCE_CYCLE; else the real time)
             }
             p.ReplayMake(); // (the instant replay being made, if it is)
+            // (videos of features: CPS2RECOMP_TICK_SHOTS=PREFIX, the picture as shown after every tick, stopped or not, as
+            // PREFIX000123.png, up to CPS2RECOMP_TICK_SHOTS_TO ticks)
+            if (static const char *shots = getenv("CPS2RECOMP_TICK_SHOTS"); shots) {
+                static const uint64_t until = getenv("CPS2RECOMP_TICK_SHOTS_TO") ? strtoull(getenv("CPS2RECOMP_TICK_SHOTS_TO"), nullptr, 10) : 0;
+                std::vector<uint32_t> shown;
+                p.Shown(shown);
+                char path[512];
+                snprintf(path, sizeof(path), "%s%06llu.png", shots, static_cast<unsigned long long>(p.tick));
+                WritePng(path, shown.data(), p.ShownWidth(), Video::kHeight);
+                if (until && p.tick >= until) {
+                    p.quit = true;
+                }
+            }
             if (p.net && !p.opt.unthrottled) {
                 paced += std::chrono::nanoseconds(static_cast<int64_t>(1e9 / Machine::kFramesPerSecond));
                 std::this_thread::sleep_until(paced);

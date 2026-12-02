@@ -82,6 +82,14 @@ Every fighting game has a full training mode, from the in-game menu (not yet the
 
 **[More about training mode →](docs/TRAINING.md)**
 
+## Match replays
+
+Every match you play in a fighting game, offline or online, is kept (the in-game menu's **Replays** tab lists them) to
+watch again with training mode's hit boxes, input display and frame data on, from a bar of controls on the screen:
+stop, a frame on or back, rewind, fast forward, slow motion, the round before or after, and a loop over one moment.
+**Take over either player** from any frame and play on against what the other did, and try that moment again as
+often as you like.
+
 ## Online play
 
 Two players on two machines, or four on up to four in the tag-team games, with **rollback** netcode. Any mix of macOS,
