@@ -8,6 +8,7 @@
 #include "i18n.h"
 #include "port.h"
 #include "soundtrack.h" // (TextPath, PathText)
+#include "../fight/battle.h"
 #include "../fight/fight.h"
 #include "../recomp-common/text.h"
 #include "../runtime/game.h"
@@ -315,10 +316,7 @@ std::vector<MatchReplay::Entry> MatchReplay::List(const std::string &folder) {
         if (!entry.playable) {
             entry.detail = "Kept by version " + data.version + ": only the version that kept a match can play it again.";
         } else {
-            entry.detail = "Watch this match again. The bar at the bottom shows the controls: Down stops and goes on; Left and Right "
-                           "held rewind and fast forward (stopped, a frame back and on); Up slow motion; punches the round before "
-                           "and after, and a loop; kicks the hit boxes, the input display and frame data. Start takes over player "
-                           "1 from there, Coin player 2; Backspace then tries that moment again, Backslash goes back to watching.";
+            entry.detail = "Watch it, step through it and play on from it. The bar at the bottom shows the controls.";
         }
         found.push_back({data.when, std::move(entry)});
     }
@@ -491,6 +489,11 @@ void Port::MatchBefore(uint16_t *pressed) {
                 }
             }
             pressed[side] = held;
+            // (a match against the computer: its side reads no controls until it is a person's)
+            if (!battle::GiveToPerson(side)) {
+                r.note = "WAITING FOR THE CPU'S MOVE TO END";
+                r.noteUntil = tick + 2;
+            }
         }
         // (and every frame's state lately, for a frame back and rewind: not on the long way to a far place)
         if (!r.anyTaken() && r.skip < static_cast<int64_t>(MatchReplay::kRingMost)) {
@@ -767,7 +770,7 @@ bool Port::MatchRetry() {
     for (int side = 0; side < 2; side++) {
         r.startHeld[side] = r.Taken(side) && (pad[r.takenBy[side]] & (kStart | kCoin));
     }
-    r.note = "AGAIN FROM " + MatchReplay::Length(r.takenAt);
+    r.note = "RESET TO " + MatchReplay::Length(r.takenAt);
     r.noteUntil = tick + 120;
     paused = false;
     return true;
@@ -790,7 +793,7 @@ bool Port::MatchWatch() {
     r.retries = 0;
     paused = true; // (stopped where it was taken, to look at it)
     steps = 0;
-    r.note = "BACK TO THE REPLAY";
+    r.note = "WATCHING";
     r.noteUntil = tick + 120;
     r.barUntil = tick + MatchReplay::kBarTicks;
     r.lastPads[0] = r.lastPads[1] = 0xFFFF;
@@ -817,7 +820,7 @@ void Port::MatchTake(int side, int by, uint16_t button) {
     r.slow = 1;
     paused = false;
     steps = 0;
-    r.note = side == 0 ? "YOU ARE PLAYER 1" : "YOU ARE PLAYER 2";
+    r.note = side == 0 ? "PLAYING AS P1" : "PLAYING AS P2";
     r.noteUntil = tick + 150;
 }
 
@@ -867,12 +870,20 @@ void Port::MatchControls() {
     if (!r.playing || menu.IsOpen()) {
         return;
     }
-    // Taking a side over: Start for that pad's own side, Coin for the other
+    // Taking a side over: Start for that pad's own side, Coin for the other; either again, from the pad playing,
+    // gives it back (watching again from where it was taken)
     for (int p = 0; p < 2; p++) {
-        if (pressed[p] & kStart) {
-            MatchTake(p, p, kStart);
-        } else if ((pressed[p] & kCoin) && !r.anyTaken()) {
-            MatchTake(1 - p, p, kCoin);
+        const uint16_t button = (pressed[p] & kStart) ? kStart : (pressed[p] & kCoin) ? kCoin : 0;
+        if (!button) {
+            continue;
+        }
+        if (r.takenBy[0] == p || r.takenBy[1] == p) {
+            MatchWatch();
+            return;
+        }
+        const int side = button == kStart ? p : 1 - p;
+        if (!r.Taken(side)) {
+            MatchTake(side, p, button);
         }
     }
     if (r.anyTaken()) {
@@ -1077,6 +1088,29 @@ namespace {
         }
         return 0;
     }
+    // "KEY: what it does" in the small letters, the key in a colour of its own; returns its width (draw false: only that)
+    float KeyHint(const Canvas &c, float x, float y, const std::string &key, const std::string &what, Color keyInk, Color ink, bool draw = true) {
+        const std::string rest = ": " + what;
+        const float kw = recomp::text::SmallTextWidth(key.c_str(), 1);
+        if (draw) {
+            c.SmallText(x, y, 1, keyInk, key.c_str());
+            c.SmallText(x + kw, y, 1, ink, rest.c_str());
+        }
+        return kw + recomp::text::SmallTextWidth(rest.c_str(), 1);
+    }
+    // A row of them, centred on the width W, `gap` apart
+    void KeyHints(const Canvas &c, float W, float y, const std::vector<std::array<std::string, 2>> &hints, const std::vector<bool> &lit,
+                  Color keyInk, Color ink, Color litInk, float gap = 14) {
+        float total = 0;
+        for (const auto &h : hints) {
+            total += KeyHint(c, 0, 0, h[0], h[1], keyInk, ink, false) + gap;
+        }
+        float x = std::max(2.0f, (W - total + gap) / 2);
+        for (size_t i = 0; i < hints.size(); i++) {
+            const bool on = i < lit.size() && lit[i];
+            x += KeyHint(c, x, y, hints[i][0], hints[i][1], keyInk, on ? litInk : ink) + gap;
+        }
+    }
     float IconWidth(Icon icon) {
         switch (icon) {
         case Icon::Start: case Icon::Next: case Icon::Slow: return 9;
@@ -1100,20 +1134,24 @@ void Port::MatchBar(uint32_t *px, int W, int H) const {
     // (the frame data and its meter are along the bottom: the bar then goes up, under the life bars, out of their way)
     const bool high = FeatureValue("frame_meter") || FeatureValue("frame_data");
     const float noteY = high ? 86 : 28;
+    const Color keyInk{110, 200, 255, 255}; // (the buttons' names, apart from what they do)
     if (r.anyTaken()) {
-        // Playing on from the replay: who, and how to get back
-        std::string line = r.Taken(0) && r.Taken(1) ? "PLAYING BOTH SIDES" : r.Taken(0) ? "YOU ARE PLAYER 1" : "YOU ARE PLAYER 2";
-        line += "  FROM " + MatchReplay::Length(r.takenAt);
+        // Playing on from the replay: who, and how to stop
+        std::string line = r.Taken(0) && r.Taken(1) ? "PLAYING BOTH SIDES" : r.Taken(0) ? "PLAYING AS P1" : "PLAYING AS P2";
+        line += "   FROM " + MatchReplay::Length(r.takenAt);
         if (r.retries) {
-            line += "  TRY " + std::to_string(r.retries + 1);
+            line += "   RESETS " + std::to_string(r.retries);
         }
-        const std::string keys = "BACKSPACE / L1: THAT MOMENT AGAIN     \\ : BACK TO WATCHING     ESC: MENU";
-        const float w1 = recomp::text::TextWidth(line.c_str(), 1), w2 = recomp::text::SmallTextWidth(keys.c_str(), 1);
+        // (the button that stops it: Start for the pad's own side, Coin for the other)
+        const int side = r.Taken(0) ? 0 : 1;
+        const std::string stop = r.takenBy[side] == side ? "START" : "COIN";
+        const std::vector<std::array<std::string, 2>> keys = {{stop, "STOP PLAYING"}, {"BACKSPACE / L1", "RESET"}, {"ESC", "MENU"}};
+        const float w1 = recomp::text::TextWidth(line.c_str(), 1);
         const float y = high ? 45.0f : static_cast<float>(H - 24);
         c.Fill(0, y - 3, static_cast<float>(W), 24, panel);
         c.Fill((W - w1) / 2 - 10, y, 7, 7, red);
         c.Text((W - w1) / 2, y, 1, 0, white, line.c_str());
-        c.SmallText((W - w2) / 2, y + 12, 1, dim, keys.c_str());
+        KeyHints(c, static_cast<float>(W), y + 12, keys, {}, keyInk, dim, lit, 18);
         if (noted) {
             const float wn = recomp::text::TextWidth(r.note.c_str(), 1);
             c.Fill((W - wn) / 2 - 3, noteY, wn + 6, 12, panel);
@@ -1177,123 +1215,141 @@ void Port::MatchBar(uint32_t *px, int W, int H) const {
         const float w = recomp::text::SmallTextWidth(label.c_str(), 1);
         c.SmallText(static_cast<float>(W) - left - w, rowY + 10, 1, dim, label.c_str());
     }
-    // (the transport, in the middle: each picture and the control under it; lit, what is going on)
+    // (the transport, in the middle: each picture, or a word where no picture says it, and the control under it; lit,
+    // what is going on)
     struct Button {
         Icon icon;
+        const char *word; // (nullptr: the picture)
         std::string key;
         bool lit;
     };
     const bool stopped = paused || r.over;
     const Button buttons[] = {
-        {Icon::Start, fight::ButtonName(0), false},
-        {stopped ? Icon::Back : Icon::Rewind, "<", r.rewindHeld},
-        {stopped ? Icon::Play : Icon::Pause, "v", stopped},
-        {stopped ? Icon::Step : Icon::Forward, ">", r.fastHeld},
-        {Icon::Next, fight::ButtonName(1), r.toRound},
-        {Icon::Slow, "^", r.slow > 1},
-        {Icon::Loop, fight::ButtonName(2), r.loopFrom >= 0},
-        {Icon::Take, "START", false},
+        {Icon::Start, nullptr, fight::ButtonName(0), false},
+        {stopped ? Icon::Back : Icon::Rewind, nullptr, "<", r.rewindHeld},
+        {stopped ? Icon::Play : Icon::Pause, nullptr, "v", stopped},
+        {stopped ? Icon::Step : Icon::Forward, nullptr, ">", r.fastHeld},
+        {Icon::Next, nullptr, fight::ButtonName(1), r.toRound},
+        {Icon::Slow, r.slow == 2 ? "1/2" : r.slow == 4 ? "1/4" : "SLOW", "^", r.slow > 1},
+        {Icon::Loop, "LOOP", fight::ButtonName(2), r.loopFrom >= 0},
     };
-    constexpr float kCell = 24;
-    float x = (W - kCell * std::size(buttons)) / 2;
+    const auto cellOf = [](const Button &b) {
+        return b.word ? std::max(24.0f, recomp::text::SmallTextWidth(b.word, 1) + 10) : 24.0f;
+    };
+    float cells = 0;
     for (const Button &b : buttons) {
+        cells += cellOf(b);
+    }
+    float x = (W - cells) / 2;
+    for (const Button &b : buttons) {
+        const float cell = cellOf(b);
         const Color ink = b.lit ? lit : white;
-        const float iconW = IconWidth(b.icon);
-        DrawIcon(c, x + (kCell - iconW) / 2, rowY, b.icon, ink);
+        if (b.word) {
+            const float ww = recomp::text::SmallTextWidth(b.word, 1);
+            c.SmallText(x + (cell - ww) / 2, rowY + 1, 1, ink, b.word);
+        } else {
+            DrawIcon(c, x + (cell - IconWidth(b.icon)) / 2, rowY, b.icon, ink);
+        }
         const float kw = recomp::text::SmallTextWidth(b.key.c_str(), 1);
-        c.SmallText(x + (kCell - kw) / 2, rowY + 10, 1, b.lit ? lit : dim, b.key.c_str());
-        x += kCell;
+        c.SmallText(x + (cell - kw) / 2, rowY + 10, 1, b.lit ? lit : keyInk, b.key.c_str());
+        x += cell;
     }
     // The readouts' switches and taking over, small, along the bottom
     const auto on = [](const char *name) { return FeatureSetting((std::string("replay_") + name).c_str()) != 0; };
-    const std::string lk = fight::ButtonName(3), mk = fight::ButtonName(4), hk = fight::ButtonName(5);
-    struct Hint {
-        std::string text;
-        bool lit;
-    };
-    const Hint hints[] = {
-        {lk + " HIT BOXES", on("hit_boxes")},
-        {mk + " INPUTS", on("input_display")},
-        {hk + " FRAME DATA", on("frame_meter") || on("frame_data")},
-        {"START: PLAY AS P1   COIN: AS P2", false},
-    };
-    float hw = 0;
-    for (const Hint &h : hints) {
-        hw += recomp::text::SmallTextWidth(h.text.c_str(), 1) + 12;
-    }
-    float hx = std::max(2.0f, (W - hw + 12) / 2);
-    for (const Hint &h : hints) {
-        c.SmallText(hx, top + 31, 1, h.lit ? lit : dim, h.text.c_str());
-        hx += recomp::text::SmallTextWidth(h.text.c_str(), 1) + 12;
-    }
+    KeyHints(c, static_cast<float>(W), top + 31,
+             {{fight::ButtonName(3), "HIT BOXES"}, {fight::ButtonName(4), "INPUTS"}, {fight::ButtonName(5), "FRAME DATA"},
+              {"START", "PLAY AS P1"}, {"COIN", "PLAY AS P2"}},
+             {on("hit_boxes"), on("input_display"), on("frame_meter") || on("frame_data")}, keyInk, dim, lit, 12);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // The menu's Replays tab
 
 namespace {
-    enum MenuCode { kStop = -1, kTakeOne = -2, kTakeTwo = -3, kWatch = -4, kRetry = -5, kNothing = -6, kRestart = -7 };
-}
+    // A row's code: a kept match's place in the list and what to do with it (kNothing: the row that says none are kept)
+    enum MenuDo { kPlay, kRestart, kStop, kBack, kDoes };
+    constexpr int kNothing = -1;
+    int Code(size_t match, MenuDo what) {
+        return static_cast<int>(match) * kDoes + what;
+    }
+} // namespace
 
 void Port::MatchMenuRows() {
     MatchReplay &r = matches;
     matchList = MatchReplay::List(r.folder);
     menu.replays.clear();
-    const auto add = [this](const std::string &title, const std::string &detail, int code, bool saved = false) {
-        menu.replays.push_back({title, detail, saved, code});
-    };
-    if (r.playing && r.anyTaken()) {
-        add("Back to watching", "The replay again from the moment you took over (" + MatchReplay::Length(r.takenAt) + "), stopped there. "
-            "Backslash (or a gamepad's left trigger with the left shoulder) does this while playing.", kWatch);
-        add("Try that moment again", "Back to " + MatchReplay::Length(r.takenAt) + ", still playing. Backspace (or a gamepad's left "
-            "shoulder) does this while playing.", kRetry);
-    } else if (r.playing) {
-        add("Take over player 1", "Play on from here as player 1, against what player 2 did in the match. Start does this while "
-            "watching.", kTakeOne);
-        add("Take over player 2", "Play on from here as player 2 (with player 1's controls), against what player 1 did. Coin does "
-            "this while watching.", kTakeTwo);
-        add("Watch from the start", "The match again from its first frame.", kRestart);
-    }
-    if (r.playing) {
-        add("Stop the replay", "Back to your own game, as it was when the replay began.", kStop);
-    }
+    menu.replayPages.clear();
+    std::set<std::string> names;
     for (size_t n = 0; n < matchList.size(); n++) {
         const MatchReplay::Entry &entry = matchList[n];
         const bool now = r.playing && entry.path == r.path;
-        add((now ? "> " : "") + entry.title, entry.detail, static_cast<int>(n), true);
+        // (each its own page: its name the title, kept apart from another of the same)
+        std::string name = (now ? "> " : "") + entry.title;
+        for (int more = 2; names.count(name); more++) {
+            name = (now ? "> " : "") + entry.title + " (" + std::to_string(more) + ")";
+        }
+        names.insert(name);
+        menu.replayPages.push_back({name, now ? "Playing now. " + entry.detail : entry.detail});
+        const auto add = [&](const std::string &title, const std::string &detail, MenuDo what) {
+            menu.replays.push_back({title, detail, name, Code(n, what)});
+        };
+        if (!entry.playable) {
+            add("Can't be played", entry.detail, kBack);
+            continue;
+        }
+        add("Play", now ? "Go on watching from where it is." : "Watch this match from its first frame.", kPlay);
+        add("Restart", "Watch it again from its first frame.", kRestart);
+        if (now) {
+            add("Stop", "Stop watching: back to your own game, as it was before the replay.", kStop);
+        }
+        add("Back", "Back to the saved matches.", kBack);
     }
     if (matchList.empty()) {
-        add(r.folder.empty() ? "No folder to keep matches in" : "No matches kept yet",
-            FeatureSetting("match_replays") ? "Play a match (not in training): when it's over it is kept here." :
-                                              "Switch on Keep my matches above, then play a match: when it's over it is kept here.",
-            kNothing, true);
+        menu.replays.push_back({r.folder.empty() ? "No folder to keep matches in" : "No matches kept yet",
+                                FeatureSetting("match_replays") ? "Play a match (not in training): when it's over it is kept here." :
+                                                                  "Turn on Keep my matches, then play a match: when it's over it is kept here.",
+                                "", kNothing});
     }
 }
 
-bool Port::MatchMenuAct(int code, std::string &error) {
+int Port::MatchMenuAct(int code, std::string &error) {
     MatchReplay &r = matches;
-    switch (code) {
-    case kStop: MatchStop(true); return true;
-    case kTakeOne: MatchTake(0, 0, 0); return true;
-    case kTakeTwo: MatchTake(1, 0, 0); return true;
-    case kWatch: return MatchWatch();
-    case kRetry: return MatchRetry();
+    if (code < 0 || static_cast<size_t>(code / kDoes) >= matchList.size()) {
+        return 0;
+    }
+    const MatchReplay::Entry &entry = matchList[static_cast<size_t>(code / kDoes)];
+    const bool now = r.playing && entry.path == r.path;
+    switch (static_cast<MenuDo>(code % kDoes)) {
+    case kBack: return 2;
+    case kStop:
+        MatchStop(true);
+        return 1;
+    case kPlay:
+        if (now) {
+            if (r.anyTaken()) {
+                MatchWatch();
+            }
+            paused = r.over;
+            return 1;
+        }
+        break;
     case kRestart:
-        MatchSeek(0);
-        paused = false;
-        return true;
-    case kNothing: return false;
-    default: break;
+        if (now) {
+            if (r.anyTaken()) {
+                MatchWatch();
+            }
+            MatchSeek(0);
+            paused = false;
+            return 1;
+        }
+        break;
+    default: return 0;
     }
-    if (code < 0 || static_cast<size_t>(code) >= matchList.size()) {
-        return false;
+    if (!entry.playable) {
+        error = entry.detail;
+        return 0;
     }
-    if (!matchList[static_cast<size_t>(code)].playable) {
-        error = matchList[static_cast<size_t>(code)].detail;
-        return false;
-    }
-    (void)r;
-    return MatchPlay(matchList[static_cast<size_t>(code)].path, error);
+    return MatchPlay(entry.path, error) ? 1 : 0;
 }
 
 } // namespace port
