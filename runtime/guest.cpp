@@ -70,9 +70,15 @@ namespace {
 
 bool LoadGuest(const GuestGame &game, const std::string &path, std::string &error) {
     One &one = Named(game.id);
-    const RomList list = ParseRomList(game.program, game.graphics, game.soundProgram, game.samples, game.key, game.set, game.set);
-    if (!LoadRomSet(path, list, one.roms, error) && !LoadFromArchive(path, list, one.roms, error)) {
-        return false;
+    const RomList list = ParseRomList(game.program, game.graphics, game.soundProgram, game.samples, game.key, game.set,
+                                      *game.parent ? game.parent : game.set);
+    if (!LoadRomSet(path, list, one.roms, error)) {
+        // (a path without its ending: PATH.zip or PATH.7z; else the first try's reason is the one to give)
+        std::string archiveError;
+        if (!LoadFromArchive(path, list, one.roms, archiveError)) {
+            return false;
+        }
+        error.clear();
     }
     one.hooked.assign(one.roms.program.size() / 2 + 1, 0);
     for (const auto &[address, fn] : one.hooks) {

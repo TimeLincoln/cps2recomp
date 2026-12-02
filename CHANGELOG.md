@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Other games' stages from split ROM sets.** A game whose set is a clone (Alpha 2's sfa2u, Alpha 3's sfa3u, Super
+  Turbo's ssf2xjr1, Vampire Savior's vsavj) now shows its stages in the other games when its set is split, its shared
+  files in the parent's zip beside it (sfa3u.zip with sfa3.zip), as the game itself already played.
 - **The picture is drawn by the CPU by default again.** The Display page's **Picture drawn by** starts on the CPU, for
   everyone, a choice made before too (the GPU draws the same picture, pixel for pixel, and is the less tried on players'
   machines). Choose The GPU there to have it back. `--video gpu` as before.
