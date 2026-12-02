@@ -28,6 +28,7 @@ inline constexpr Place kPlaceList[] = {
     {0x004A58, 0x0045D2}, // an instruction, 6 on alike
     {0x004BDA, 0x00475A}, // moveq #1,d4 after a throw's random part is added (the code alike) by hand
     {0x004BDC, 0x00475C}, // mulu d4,d3 after it, where both ways meet by hand
+    {0x004F36, 0x00496E}, // a throw's stun about to be added, its random part drawn by hand
     {0x00502A, 0x004A54}, // a place the code names so (1/1)
     {0x008FFC, 0x008380}, // moved as the code before or after it, 1 on alike; as many at 00836E: check
     {0x00D69C, 0x00C11A}, // the same entry of a jump table, 9 on alike
@@ -56,6 +57,7 @@ inline constexpr Place kPlaceList[] = {
     {0x07E36A, 0x070430}, // its no (moveq #0,d0; rts) (the court) by hand
     {0x07E36E, 0x070434}, // an instruction, 4 on alike
     {0x07F1C6, 0x0711BC}, // a place the code names so (1/1)
+    {0x07F1EA, 0x0711C2}, // a hit's stun about to be added, its random part drawn by hand
     {0x090F6A, 0x07D27A}, // Vega's jump to the wall (the same code; the instructions before and after it alike) by hand
     {0x0A3472, 0x000000}, // none: one copy of Vega's jump to the wall with the stick (the other is 090F6A's) by hand
     {0x0B3156, 0x0892BA}, // Vega's jump to the wall without the stick (the same code) by hand

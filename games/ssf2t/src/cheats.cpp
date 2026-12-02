@@ -80,6 +80,19 @@ namespace {
         SetLow16(damage, static_cast<uint32_t>(std::max(without + average, 1)));
         return false;
     }
+
+    // A hit's or a throw's stun is about to be added to the player's whose record is `victim`. With no stun the rest of
+    // the routine is left out: nothing is built up (and what was is gone), so nothing is compared with what stuns.
+    bool StunAdded(M68K &c, uint32_t victim) {
+        const int player = PlayerOf(victim);
+        if (player < 0 || !FeatureOn("stun_off")) {
+            return false;
+        }
+        SetRam16(Player(player) + kStun, 0);
+        SetRam16(Player(player) + kStunTime, 0);
+        Return(c);
+        return true;
+    }
 } // namespace
 
 void RegisterCheats() {
@@ -104,6 +117,8 @@ void RegisterCheats() {
         AddHook(HookAt(kThrowMadeOne), "ThrowMadeOne", [](M68K &c) { return MadeOne(c, 1, c.d[4]); });
         AddHook(HookAt(kThrowSummed), "ThrowSummed", [](M68K &c) { return Summed(c, 1, c.d[4]); });
     }
+    AddHook(HookAt(kHitStun), "HitStun", [](M68K &c) { return StunAdded(c, c.a[6]); });
+    AddHook(HookAt(kThrowStun), "ThrowStun", [](M68K &c) { return StunAdded(c, c.a[3]); });
     Game &game = TheGame();
     game.features.push_back({"no_damage", "Cheats", "No damage", "Player 1's health does not go down."});
     game.features.push_back({"no_damage_2", "Cheats", "No damage, player 2", "Player 2's health does not go down (the opponent's, in a one-player game)."});
@@ -111,7 +126,8 @@ void RegisterCheats() {
     game.features.push_back({"infinite_time", "Cheats", "Infinite time", "The round's clock stands still."});
     game.features.push_back({"fixed_damage", "Training mode", "Fixed damage",
                              "No random part in a hit's damage (the average in its place), so a combo always does the same."});
-    TrainingAids({"fixed_damage"});
+    game.features.push_back({"stun_off", "Training mode", "No stun", "Neither player is ever stunned (no stun builds up)."});
+    TrainingAids({"fixed_damage", "stun_off"});
 }
 
 } // namespace cps2recomp

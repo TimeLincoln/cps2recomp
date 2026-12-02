@@ -30,6 +30,7 @@ inline constexpr Place kPlaceList[] = {
     {0x004A58, 0x0035AC}, // move.w d4,0x78(a3), a throw's damage put by (after bsr 3626) by hand
     {0x004BDA, 0x000000}, // none: a classic throw's damage has no random part by hand
     {0x004BDC, 0x000000}, // none: a classic throw's damage has no random part by hand
+    {0x004F36, 0x00386C}, // a throw's stun about to be added, its random part drawn by hand
     {0x00502A, 0x00394C}, // a place the code names so (1/1)
     {0x008FFC, 0x000000}, // none: the Board page is the DIP switches (game.cfg) by hand
     {0x00D69C, 0x00796A}, // moved as the code before or after it, 9 on alike
@@ -58,6 +59,7 @@ inline constexpr Place kPlaceList[] = {
     {0x07E36A, 0x000000}, // none: as above (the court) by hand
     {0x07E36E, 0x03C714}, // an instruction, 4 on alike
     {0x07F1C6, 0x03D0C4}, // the stun's most: the word of cmpi.w #$1F,0x5E(a6) at 03D0C2 (a fixed 1F) by hand
+    {0x07F1EA, 0x03D0BA}, // a hit's stun about to be added, its random part drawn by hand
     {0x090F6A, 0x045E1E}, // Vega's jump to the wall (the same code, found by its instructions) by hand
     {0x0A3472, 0x000000}, // none: Vega's jump to the wall has one copy (090F6A's) by hand
     {0x0B3156, 0x000000}, // none: as above by hand
