@@ -1481,8 +1481,13 @@ void Port::MenuAct(Menu::Action action) {
         return;
     case Menu::Action::Replay: {
         const size_t which = menu.Replay();
-        if (which < menu.replays.size() && MatchMenuAct(menu.replays[which].code, error)) {
+        const int done = which < menu.replays.size() ? MatchMenuAct(menu.replays[which].code, error) : 0;
+        if (done == 1) {
             menu.Close();
+            return;
+        }
+        if (done == 2) {
+            menu.Press(recomp::kMenuBack); // (Back: out of the match's page)
             return;
         }
         break;

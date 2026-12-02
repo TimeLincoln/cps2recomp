@@ -354,7 +354,7 @@ struct Port {
     int MatchTick();
     void MatchBar(uint32_t *px, int W, int H) const;
     void MatchMenuRows(); // (before the menu opens: its Replays tab's rows)
-    bool MatchMenuAct(int code, std::string &error); // (one of them chosen: true if the menu is to close)
+    int MatchMenuAct(int code, std::string &error); // (one of them chosen: 1 the menu is to close, 2 back a page)
     std::string PlayerFolder() const; // (the one settings.ini and the saves are in, with a slash; "" if none)
 
     bool Init(std::string &error);

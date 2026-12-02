@@ -86,12 +86,18 @@ public:
     bool recordingClip = false; // (a scene clip being recorded: the Scene export page's Record clip row is Stop recording)
     // The Replays tab (the port's match replays, match_replay.h), for a game that keeps them: its rows after the game's
     // commands, a title and what each says, set before the menu is opened (onOpen); Action::Replay with Replay(): which
+    // Each kept match is a page of its own under Saved matches (replayPages: its name and what its row says), its rows
+    // the commands whose page is its name (Play, Restart, Back)
     struct ReplayRow {
         std::string title, detail;
-        bool saved = true; // (a kept match, under Saved matches; else a command about the one playing, at the top)
-        int code = 0;      // (the port's: which match, or what to do)
+        std::string page; // (the page it is on: a match's own, or Saved matches)
+        int code = 0;     // (the port's: which match, and what to do)
+    };
+    struct ReplayPage {
+        std::string name, description;
     };
     std::vector<ReplayRow> replays;
+    std::vector<ReplayPage> replayPages;
     bool replaysTab = false;
     std::function<void()> onOpen;
     size_t Replay() const {

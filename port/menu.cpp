@@ -194,6 +194,9 @@ void Menu::Configure(bool withStates) {
         auto training = std::find_if(config.tabs.begin(), config.tabs.end(),
                                      [](const recomp::MenuTab &tab) { return tab.name == recomp::layout::kTabTraining; });
         config.pages.push_back({kSavedMatches, "Replays", "", false});
+        for (const ReplayPage &page : replayPages) {
+            config.pages.push_back({page.name, kSavedMatches, page.description, false});
+        }
         config.tabs.insert(training == config.tabs.end() ? config.tabs.end() : training + 1, recomp::MenuTab{"Replays", {"Replays", kSavedMatches}});
     }
     // (during an online match, the features the match decides for both players are left as it has them: a change on
@@ -281,7 +284,7 @@ void Menu::Configure(bool withStates) {
     }
     // (the replays' rows: commands after the game's, Act tells them by their place)
     for (const ReplayRow &row : replays) {
-        config.commands.push_back({row.saved ? kSavedMatches : "Replays", row.title, row.detail});
+        config.commands.push_back({row.page.empty() ? kSavedMatches : row.page, row.title, row.detail});
     }
     // (a row's feature, by its place in the game's: SIZE_MAX for a row that is none)
     const auto featureOf = [of, base](size_t row) { return row >= base && row - base < of->size() ? (*of)[row - base] : SIZE_MAX; };
