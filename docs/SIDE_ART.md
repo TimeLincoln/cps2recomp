@@ -61,7 +61,7 @@ that the three can share one copy in recomp-common later. `port/art_scan.h` is s
    layer has to be cut by its part instead.
 5. **Fighters' portraits, "Follow the fighters".** A moment named `Fighter: NAME` is that fighter's portrait; the game
    says which fighter a player is with `TheGame().fighterName` (`runtime/game.h`), and Side art picture's "Follow the
-   fighters" then shows each player's. Portraits are best made from the versus screen (a fighter on each side of it:
+   fighters" then shows each player's. (Each is on the Side art picture row by the fighter's name too, after the others.) Portraits are best made from the versus screen (a fighter on each side of it:
    one run per pair, a crop for each) or from the select screen with the cursor moved by the controls.
 6. **Make them and look.** `build/<id>/<id> --make-side-art DIR --rom rom/<id>` runs each moment's run unseen and writes
    `DIR/<name>.png` and `DIR/side-art.txt` (which moments the pictures are made for; a changed list makes the pictures
