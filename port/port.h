@@ -13,6 +13,7 @@
 #include "present.h"
 #include "rewind.h"
 #include "scene.h"
+#include "side_art.h"
 #include "gpu_picture.h"
 #include "soundtrack.h"
 #include "video_record.h"
@@ -117,6 +118,11 @@ struct Options {
     // "mode=1:7" the ball battle with seed 7, "court_one=3" a fighter)
     std::vector<std::pair<uint64_t, std::string>> netCommands;
     std::string netTyping;      // --net-typing TEXT: (pictures) a line shown as being typed, all through the match
+    std::string sideArtOut;     // --make-side-art FOLDER: the run through game.cfg's side art moments, headless (side_art.h)
+    bool sideArtHere = false;   // --make-side-art-here: the launcher's Make side art, into the saves folder's side-art/
+    int sideArtRun = -1;        // --side-art-run N: only the moments of that run of theirs (side_art.h, SideArtPlan::Runs)
+    std::string self;           // this program, as it was started (Side art runs it again: side_art.h)
+    std::vector<std::string> romArgs; // the ROM sets' arguments as given (--rom, --rom2, --guest: Side art's run is given them)
 };
 
 // --rollback-test: what online play's rollback does to the game (issue #70), with no network. Player 1's controls
@@ -183,6 +189,16 @@ struct Port {
     void KeepPicture();
     std::string shotSaid;
     int shotTicks = 0;
+    // The Display page's Side art (side_art.h): the game's own pictures beside the picture. --make-side-art's run: the
+    // moments' plan, the frames they are at (to the moment's number) and the pictures written
+    SideArtPlan sideArtPlan;
+    std::multimap<uint64_t, size_t> sideArtAt;
+    size_t sideArtSaved = 0;
+    // ... and while it is on: its pictures, made only by the launcher, and the folder
+    SideArt sideArt;
+    bool sideArtTried = false;
+    std::string SideArtFolder() const; // (side-art/ beside the saves)
+    void SideArtFrame();               // (a picture's time, with Side art on: loaded, chosen; frontend_sdl.cpp)
     // The scene export (scene.h, issue #366): Shift+F12 or the Scene export page's Save scene, the picture and each of the
     // board's layers by itself, in the player's folder's exports/scenes/; Ctrl+F12 or Record clip, the same for each frame
     // of a few seconds (again: stopped there)

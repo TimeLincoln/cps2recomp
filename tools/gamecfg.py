@@ -71,6 +71,10 @@ def main():
         lines = ["// Generated from game.cfg by cps2recomp/tools/gamecfg.py", "#pragma once", ""]
         for key, value in cfg.items():
             lines.append('#define GAME_%s "%s"' % (key.upper(), value.replace("\\", "\\\\").replace('"', '\\"')))
+        # (and the side art's keys together, a "key = value" line each: port/side_art.h reads them at run time)
+        art = "".join("%s = %s\n" % (key, value) for key, value in cfg.items() if key.startswith("side_art"))
+        if art:
+            lines.append('#define GAME_SIDE_ART_LINES %s' % quoted(art).replace("\n", "\\n"))
         # (the games whose boards it runs beside its own, runtime/guest.h: each one's set as its own game.cfg has it)
         if cfg.get("guests"):
             entries = []
