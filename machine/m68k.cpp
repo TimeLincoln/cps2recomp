@@ -124,9 +124,9 @@ uint32_t M68K::Read(uint32_t address, unsigned size) {
     }
 }
 void M68K::Write(uint32_t address, unsigned size, uint32_t value) {
-    WriteWait(address);
+    BusWait(address);
     if (size == 2) {
-        WriteWait(address + 2);
+        BusWait(address + 2);
     }
     if (nativeWrites && nativeVideo && native_video::IsVideoRegister(address)) {
         // (a rewrite's: the game's side is told first, as a watch tells it before an instruction)

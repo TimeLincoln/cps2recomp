@@ -97,7 +97,126 @@ The run also turned up several bugs, which are now fixed and part of the rules:
   (`--ram-log`, `--cpu-clock`) are here, and the harness's changes are described below ([Repeating
   it](#repeating-it)); the harness itself, a jtcores checkout with those changes, is not.
 
+## The CPS-1 against a real board
+
+On 2 December 2026 Coin-Op Collection [published](https://www.patreon.com/atrac17/posts/coin-op-update-176878556) what test
+programs of theirs measured on real CPS-1 boards (a 12 MHz 89626A-4 DASH board, and a Cadillacs and Dinosaurs board), and
+on emulators and cores, CPS-2 Recomp 2.0.0 among them. It is the first board's timing this port could be held to: until
+then the reference was jtcps1, a model.
+
+**What was done here.** Their programs weren't out yet, so `tools/check_cps1_bus.cpp` remakes the loops from the numbers: 16 of
+an instruction, a count and a branch, over and over, and how many times round in a frame, with the video chip's layers on
+and off. Before anything was changed, the remade test was run on the port's timing as it was in 2.0.0 (and 2.1.0): it gave
+the percentages published for 2.0.0 within 0.023 points on every probe. So the test is the same test, and "before" below
+is both theirs and ours.
+
+### The bus, before and after
+
+Times round the loop a frame (more: the 68000 gets more done), 24 of the 37 probes published:
+
+| Probe | Board | 2.0.0, as published | Before, measured here | After | After, against the board |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| NOP ROM | 1866.56 | +2.80% | +2.81% | 1866.56 | **-0.00%** |
+| ROM READ | 1023.00 | +2.79% | +2.80% | 1022.91 | **-0.01%** |
+| WRAM READ | 1023.00 | +2.79% | +2.80% | 1022.91 | **-0.01%** |
+| WRAM WRITE | 1023.00 | -5.73% | -5.73% | 1022.91 | **-0.01%** |
+| WRAM READ.L | 704.81 | +2.75% | +2.76% | 704.50 | **-0.04%** |
+| WRAM WRITE.L | 704.81 | -8.63% | -8.62% | 704.50 | **-0.04%** |
+| GFX READ | 1023.00 | +2.79% | +2.80% | 1022.91 | **-0.01%** |
+| GFX WRITE | 1023.00 | -5.73% | -5.73% | 1022.91 | **-0.01%** |
+| CPSA WRITE | 1023.00 | +2.79% | +2.80% | 1022.91 | **-0.01%** |
+| CPSB READ | 1023.00 | +2.79% | +2.80% | 1022.91 | **-0.01%** |
+| CPSB WRITE | 1023.00 | +2.79% | +2.80% | 1022.91 | **-0.01%** |
+| IO READ | 1023.00 | +2.79% | +2.80% | 1022.91 | **-0.01%** |
+| NOP VC0E | 1814.85 | +2.39% | +2.40% | 1814.78 | **-0.00%** |
+| NOP VC0F | 1806.68 | +2.13% | +2.14% | 1807.76 | **+0.06%** |
+| PAL DMA | 1771.91 | +2.91% | +2.93% | 1772.10 | **+0.01%** |
+| OBJ DMA | 1866.34 | +0.69% | +0.71% | 1866.56 | **+0.01%** |
+| GFX RD VC0F | 991.05 | +2.03% | +2.04% | 990.70 | **-0.04%** |
+| GFX RD VC03 | 1019.49 | +2.44% | +2.45% | 1019.07 | **-0.04%** |
+| GFX RD VC06 | 998.53 | +2.81% | +2.81% | 998.51 | **-0.00%** |
+| GFX RD VC0A | 1019.02 | +2.38% | +2.38% | 1018.95 | **-0.01%** |
+| GFX RD VC0E | 994.56 | +2.39% | +2.40% | 994.54 | **-0.00%** |
+| NOP VC03 | 1858.41 | +2.54% | +2.55% | 1859.54 | **+0.06%** |
+| NOP VC06 | 1822.23 | +2.80% | +2.80% | 1822.02 | **-0.01%** |
+| NOP VC0A | 1859.38 | +2.38% | +2.39% | 1859.32 | **-0.00%** |
+
+| | Before | After |
+| --- | ---: | ---: |
+| Average distance from the board | 3.051% | **0.017%** |
+| The worst probe | 8.619% | **0.061%** |
+| Within 1% | 1 of 24 | **24 of 24** |
+| Within 0.1% | 0 of 24 | **24 of 24** |
+
+What was wrong: a clock too many on every write to work RAM and video RAM, the object fetch charged only for the 256
+lines after the game set its base (and 4 words, not 5), scroll 3 fetched twice as often as it is, and the
+handover of the bus a clock where it is about six. The rules now: [TIMING.md](TIMING.md), "A CPS-1's video DMA".
+
+`make check-cps1-bus` repeats it (no game data, about 20 seconds) and fails past 0.1%; `tools/check_cps1_bus.sh --table`
+prints the table.
+
+### Hyper Fighting's speed on each stage, before and after
+
+Hyper Fighting does an extra tick of the game for every 117 times its frame task comes round in spare time (with no
+extra tick otherwise, so a frame with more to draw makes a slower game). They counted the times round a frame, over 600
+frames from 60 frames into a fight (Ryu against Ken, both holding up) on each stage.
+`tools/reference/stage_speed.py` plays that fight on the game itself.
+
+**The allowance.** Their test ROM runs code of its own each frame (its counters on the screen), which the game as it is
+doesn't. What it takes is not published. It was fitted once, on the timing **before** the change, to their published
+2.0.0 numbers: 13,000 clocks a frame, which gives the times round of those within 0.8% a stage on average (3.7% at worst, Chun-Li's). The same
+13,000 were then used after the change, so the last column is a prediction and not a fit. (Without the allowance the port
+does about 13% more rounds than the board's test ROM: the test ROM's own code, not the port's speed.)
+
+| Stage | Board | 2.0.0, as published | Before | Against the board | After | Against the board |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ryu | 28.39 | -3.10% | 27.22 | -4.12% | 27.96 | **-1.51%** |
+| E. Honda | 26.50 | -3.36% | 25.61 | -3.34% | 26.40 | **-0.39%** |
+| Blanka | 26.57 | -3.76% | 25.60 | -3.67% | 26.43 | **-0.54%** |
+| Guile | 29.07 | -2.24% | 28.51 | -1.94% | 29.15 | **+0.27%** |
+| Ken | 26.34 | -2.70% | 25.69 | -2.46% | 26.29 | **-0.19%** |
+| Chun-Li | 27.53 | -3.01% | 27.69 | +0.59% | 28.52 | **+3.58%** |
+| Zangief | 31.77 | -2.61% | 31.13 | -2.00% | 31.77 | **+0.00%** |
+| Dhalsim | 32.08 | -2.52% | 31.45 | -1.96% | 32.00 | **-0.24%** |
+| M. Bison | 31.81 | -3.27% | 30.81 | -3.13% | 31.56 | **-0.78%** |
+| Sagat | 31.50 | -2.83% | 30.91 | -1.86% | 31.55 | **+0.17%** |
+| Balrog | 27.03 | -3.44% | 26.29 | -2.73% | 27.08 | **+0.18%** |
+| Vega | 31.02 | -2.80% | 30.40 | -2.01% | 31.06 | **+0.13%** |
+
+| | Before | After |
+| --- | ---: | ---: |
+| Times round, average distance from the board | 2.48% | **0.67%** |
+| ... the worst stage | 4.12% (Ryu's) | **3.58%** (Chun-Li's) |
+| ... stages within 1% | 1 of 12 | **10 of 12** |
+| The game's speed, average | -0.47% | **+0.01%** |
+| ... the worst stage | 0.80% (Ryu's) | **0.68%** (Chun-Li's) |
+
+(The game's speed: 1 + times round / 117 ticks a frame. Each stage from 8 random numbers, the mean.)
+
+How good this test is: on the old timing it gives their own 2.0.0 numbers 0.12% of game speed too fast on average, so it
+can't tell the new average from the board's, nor one a tenth of a percent off it. The random number their runs start from
+isn't published, and with it what moves in a stage's background. On Chun-Li's that is worth 6% from one run to another
+(27.45 to 29.22 times round, the board's 27.53 among them); the other stages move by 1.5% at most.
+
+To repeat it: `make GAME=sf2hf NO_APP=1 port`, then `tools/reference/stage_speed.py --spend 13000 --seeds 8`.
+
+### What this does not show
+
+- It is one board's numbers, from a published chart, by loops remade here: what a loop and the test's own work each frame
+  cost was solved from the published results of an emulator without waits and of jtcps1, and the bus handover (6 clocks) from the board's. When the test ROMs are out, they should be run on
+  the port as they are.
+- **The calibration loop** (-9.57% for 2.0.0) and 13 of the 37 probes are not remade here.
+- **A 10 MHz board** (World Warrior, Champion Edition, Final Fight, Ghouls'n Ghosts) is not measured by anyone: the rules
+  are in time and are carried over.
+- **The QSound side of a CPS-1.5** (Cadillacs, The Punisher): its shared memory is still 20 to 84% too fast for the 68000,
+  and one I/O read 32%, by their Cadillacs board ([#50](https://github.com/tmcleroy/cps2recomp/issues/50)). The rest of it has the rules above.
+- **Reading the CPS-B's line counters** on a CPS-1 gives FFFF here.
+- **The comparisons with jtcps1 below** were made with the rules before this, which were jtcps1's. Where the two differ the
+  port now follows the board, so it is further from jtcps1 than those numbers say. They have not been measured again.
+
 ## The CPS-1: Hyper Fighting against jtcps1
+
+(Measured with the CPS-1's rules before 2026-12-02: see above.)
 
 **The reference.** jtcps1 (jotego's CPS-1 core, the same jtcores checkout), simulated with Verilator. Its DMA is the
 same engine as jtcps2's with the object table's copy on (`jtcps1_dma.v`), and its 68000 waits a clock on every bus
@@ -261,7 +380,10 @@ frame. That covers a whole credit, with no drift beyond a fixed 11-frame offset 
 for the other games, the picture, the sound, or against real hardware, and the one other game tried (Vampire
 Savior) diverges after about 2,000 frames.
 
-Hyper Fighting's speed in a fight is jtcps1's within 0.2%, and its game state keeps step with jtcps1's, a few
+A CPS-1's bus timing is a real 12 MHz board's within 0.1% on 24 test loops, and Hyper Fighting's speed the board's within
+0.7% on every stage and about 0.1% on average, with one allowance (above, "The CPS-1 against a real board").
+
+With the rules before that, Hyper Fighting's speed in a fight was jtcps1's within 0.2%, and its game state kept step with jtcps1's, a few
 slowdown frames apart over its attract mode (above).
 
 The Street Fighter II family (above) runs at its core's speed in a fight: Super Turbo at every turbo setting,

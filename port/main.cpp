@@ -145,7 +145,7 @@ namespace {
 } // namespace
 
 namespace {
-    constexpr uint32_t kStateVersion = 17; // (5: the 68000's wait kept; 6: the custom soundtrack's place; 7: the board timing's palette copy;
+    constexpr uint32_t kStateVersion = 18; // (5: the 68000's wait kept; 6: the custom soundtrack's place; 7: the board timing's palette copy;
                                           // 8: widescreen's camera a frame ago; 9: a guest board's, runtime/guest.h;
                                           // 10: classic CPS-1 sound, machine/cps1_sound.h; 11: live tag swaps (upstream),
                                           // or MVC starting order/Cross Fever clock (the four-player preview);
@@ -153,7 +153,8 @@ namespace {
                                           // 13: either board DMA timing (upstream) or MVC partner-tag input edges (preview);
                                           // 14: both layouts combined; 15: Marvel vs. Capcom's ball battle;
                                           // 16: the camera and match the alternative modes want, fight/alternative.cpp;
-                                          // 17: the dummy's count down before recording, fight/training.cpp)
+                                          // 17: the dummy's count down before recording, fight/training.cpp;
+                                          // 18: the layout of 17; a CPS-1's timing changed, so a match kept before plays otherwise)
 
     // (a path is UTF-8 text: by its wide name on Windows, where a folder with an accent is not in the system's code page)
     FILE *OpenFile(const std::string &path, const wchar_t *wideMode, const char *mode) {
