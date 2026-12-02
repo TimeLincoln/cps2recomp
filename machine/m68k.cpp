@@ -101,6 +101,52 @@ void M68K::Reset(bool hard) {
 
 // --- memory ---
 
+// The numbers are fitted to what Coin-Op Collection measured on a Cadillacs and Dinosaurs board (tools/check_cps1_bus.cpp,
+// and docs/ARCADE_ACCURACY.md for how well): the loop and its opcode fetches' wait are the sound program's and the
+// board's; how long the 68000's request, the board's answer and the Z80's return take is fitted.
+void M68K::SoundBusWait(uint32_t address) {
+    constexpr int64_t kClock = 1024, kT = kClock * 3 / 2; // (12 MHz and 8 MHz)
+    constexpr int64_t kAccess = 4;                        // (the 68000's clocks for an access with no waits)
+    uint64_t wait = 0;
+    address &= 0xFFFFFF;
+    if (address >= 0xF1C000 && address < 0xF1E000) {
+        // (the players' controls and the settings memory: the access ends at the first edge of 4 MHz a clock or more
+        // after it could have)
+        wait = (accessAt + kAccess + 1 + 2) / 3 * 3 - (accessAt + kAccess);
+    } else {
+        // The idle loop's machine cycles (ld hl,nn; ld a,(nn); cp (hl); jp z,nn), each opcode fetch a T longer by its wait
+        constexpr int kCycles = 12;
+        static constexpr int kLength[kCycles] = {5, 3, 3, 5, 3, 3, 3, 5, 3, 5, 3, 3};
+        constexpr int64_t kLoop = 44 * kT;
+        constexpr int64_t kRequest = 2 * kClock, kAnswer = kClock * 5 / 2, kRelease = kClock / 2;
+        // (in the Z80's time: its crystal is not the 68000's, so one moves against the other, here by 61 parts in a million)
+        const int64_t now = static_cast<int64_t>(accessAt * kClock + accessAt / 16);
+        int64_t at = now + kRequest, place = soundBusPlace;
+        if (at > static_cast<int64_t>(soundBusAt)) {
+            place = (place + (at - static_cast<int64_t>(soundBusAt))) % kLoop;
+        } else {
+            at = static_cast<int64_t>(soundBusAt); // (it has only just got the bus back)
+        }
+        // (the request is looked at as the last T of a machine cycle starts: the first cycle whose is not past)
+        int64_t end = 0;
+        bool found = false;
+        for (int n = 0; n < kCycles && !found; n++) {
+            end += kLength[n] * kT;
+            found = end - kT >= place;
+        }
+        const int64_t granted = at + (found ? end - place : kLoop - place + kLength[0] * kT);
+        const int64_t late = granted + kAnswer - (now + 2 * kClock);
+        wait = late > 0 ? static_cast<uint64_t>((late + kClock - 1) / kClock) : 0;
+        // (and has it back two Ts or so after the access, at one of its own)
+        const int64_t over = now + (kAccess + static_cast<int64_t>(wait)) * kClock + kRelease - granted;
+        soundBusAt = static_cast<uint64_t>(granted + ((over > 0 ? (over + kT - 1) / kT : 0) + 1) * kT);
+        soundBusPlace = static_cast<uint32_t>((found ? end : kLength[0] * kT) % kLoop);
+    }
+    cycles += wait;
+    waitsCounted += wait;
+    accessAt += kAccess + wait;
+}
+
 uint32_t M68K::Read(uint32_t address, unsigned size) {
     BusWait(address);
     if (size == 2) {

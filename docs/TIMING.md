@@ -14,7 +14,7 @@ sooner). The shoot-'em-ups have their own Slowdown row, the same choice with Non
   ROM (instruction fetches too), work RAM, video RAM and the I/O ports; the QSound's shared memory, the extra RAM
   and the object RAM are not waited for (`M68K::busWait`, `WaitedFor`). A classic CPS-1 does the same outside
   400000-7FFFFF (its PAL PRG1's /ONE WAIT: everything the game uses), and a CPS-1 with QSound outside F00000-FEFFFF
-  (PRG2's: its QSound memory is not waited for). The port counts a clock for each word of an
+  (PRG2's: its QSound board answers in its own time, below). The port counts a clock for each word of an
   instruction (as the 68000 fetches them), each byte or word of data it reads or writes, a word more where a one-word
   instruction goes elsewhere (a taken short branch, `rts`, `jmp (an)`, `rte`, `trap`: the 68000 fetches two words
   there in place of the one it had fetched ahead; all but the branch always do, even to the next word, as a jump
@@ -61,6 +61,32 @@ sooner). The shoot-'em-ups have their own Slowdown row, the same choice with Non
   ([cps2-reverse](https://gitlab.com/loic.petit/cps2-reverse), CC-BY 4.0: `DLs/DL-0311`, its `doc/` and the scroll
   counter's schematic). The 6 clocks are the one number fitted to the board's. That they are half a microsecond on a 10 MHz
   board too (5 clocks) is an assumption: nobody has published a 10 MHz board's numbers.
+
+- **The QSound board** of a CPS-1 (Cadillacs and Dinosaurs, The Punisher; `M68K::SoundBusWait`). Two things answer the
+  68000 there, at F00000-FEFFFF:
+  - **The memory its Z80 shares** (F18000, F1E000, and the sound ROM at F00000). The 68000 asks the Z80 for its bus, gets
+    it when the Z80's machine cycle ends, and gives it back after the access. So the wait depends on where the Z80 is in
+    what it's doing: 5 to 9 clocks on average, by how far apart the accesses are. The Z80 waits a clock at every opcode
+    fetch (`Z80::opcodeWait`; its translated code the same).
+  - **The players' controls and the settings memory** (F1C000): the access ends at an edge of 4 MHz, 3 clocks late when
+    one follows another.
+
+  The port does not ask its Z80 where it is (the two run a line at a time, and with the sound program as ordinary code
+  there is none). It keeps the place in the sound program's idle loop, 44 clocks of 8 MHz round, as if the Z80 were always
+  there. While it works on the music (about two thirds of the time in a Cadillacs fight) its machine cycles are others of the same
+  3 to 5 clocks, and one access can be a few clocks off. The time the 68000 takes from the Z80 is not taken from the port's.
+
+  Where it's from: the board's numbers for ten loops, the loop from the sound program itself, the opcode fetch's wait from Coin-Op
+  Collection's finding (and from the fit: without it nothing comes nearer than 1.5% on average over the eight reads of
+  the shared memory; with the idle loop the program has before the game greets it, 1.1%; with both as they are, 0.3%). How
+  long the request, the answer and the Z80's return take is fitted.
+- **A CPS-1's raster counters.** The CPS-B-21 has three nine-bit counters a program can read, at 80014E (along the line, at
+  8 MHz), 800150 and 800152 (lines), each counting down from what was written to it, 1FF at first. What is written is
+  taken as the line starts, and the lines' as the CPS-A's frame signal comes: 20 lines before the picture, line 258. On a CPS-1
+  they interrupt nothing. Only Champion Edition's and Hyper Fighting's chip has them there: the chips before it
+  have none (World Warrior, Final Fight, Ghouls'n Ghosts), and the QSound boards' keys put all three at 3E. No game
+  here reads them; a test ROM does. From simulating Coin-Op Collection's netlist of the chip (DL-0921), made from its die; no code of it
+  is here.
 
 What the port's own code does in place of the game's (the readable rewrites, `runtime/lift.h`) takes the time its
 original takes without the board's waits; and a rewrite that calls into the game's code runs it to the end at once.
@@ -111,9 +137,8 @@ Puzzle Fighter II Turbo jumped into what the translator had taken for data): the
   chip's own program (not part of a ROM set), so for the comparison its QSound said it was always ready; the port's
   kept its own timing (the game sees the sound side only in how soon the Z80 takes its requests).
 - Street Fighter Alpha 2 was compared with jtcps2 and Hyper Fighting with jtcps1 and a board; the other games have the same
-  boards and chips, and the same rules. The CPS-1 with QSound (Cadillacs and Dinosaurs, The Punisher) has the
-  CPS-1's DMA and its own PAL's waits, but not yet the QSound side's own wait for the Z80's shared memory, and was
-  not compared with jtcps15.
+  boards and chips, and the same rules. The CPS-1 with QSound (Cadillacs and Dinosaurs, The Punisher) was
+  compared with a board's numbers, and not with jtcps15.
 - **The same chip, two sets of rules.** A CPS-2 has a CPS-A too, and its DMA here is still jtcps2's, which its runs match.
   Whether a CPS-2 board fetches as the CPS-1 does is open: no board's numbers are published.
 

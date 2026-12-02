@@ -9,8 +9,9 @@
   processor gets done in a frame, and the port is now held to it: all 37 of their test loops are within 0.1% of the board's (0.017%
   on average; 2.95% before, 8.6% at worst). Hyper Fighting's speed on its twelve stages is the board's within about 0.1% on average, by their stage test
   played on the game (0.47% slow before). In all the CPS-1 games: the Street Fighter II ones, Final Fight, Ghouls'n Ghosts,
-  Cadillacs and Dinosaurs and The Punisher (the last two's QSound memory is still too fast). CPS-2 games are
-  unchanged. The numbers, before and after, and how to repeat them: docs/ARCADE_ACCURACY.md. Matches kept in
+  Cadillacs and Dinosaurs and The Punisher. The last two's QSound board is matched too, to a Cadillacs and Dinosaurs
+  board: the ten test loops on it are 0.3% off on average (37% before), and its sound processor runs at the board's speed.
+  CPS-2 games are unchanged. The numbers, before and after, and how to repeat them: docs/ARCADE_ACCURACY.md. Matches kept in
   Replays before this can't be played any more, and both players online need this version.
 - **Ball battle online: no longer stops with "The two games came apart" as it starts.** It could when Widescreen and the
   Ball battle page's own Widescreen were set differently.
