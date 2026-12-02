@@ -8,6 +8,7 @@
 #include "i18n.h"
 #include "port.h"
 #include "soundtrack.h" // (TextPath, PathText)
+#include "../fight/battle.h"
 #include "../fight/fight.h"
 #include "../recomp-common/text.h"
 #include "../runtime/game.h"
@@ -488,6 +489,11 @@ void Port::MatchBefore(uint16_t *pressed) {
                 }
             }
             pressed[side] = held;
+            // (a match against the computer: its side reads no controls until it is a person's)
+            if (!battle::GiveToPerson(side)) {
+                r.note = "WAITING FOR THE CPU'S MOVE TO END";
+                r.noteUntil = tick + 2;
+            }
         }
         // (and every frame's state lately, for a frame back and rewind: not on the long way to a far place)
         if (!r.anyTaken() && r.skip < static_cast<int64_t>(MatchReplay::kRingMost)) {

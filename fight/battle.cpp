@@ -2315,6 +2315,21 @@ bool battle::TwoPeopleNow() {
     return true;
 }
 
+bool battle::GiveToPerson(int side) {
+    if (!g_described || !d.computer) {
+        return true;
+    }
+    g.computer[side] = false; // (in a battle mode, which says who plays each frame)
+    const uint32_t player = Player(side);
+    if ((Ram8(player + d.computer) != 0) != d.computerIsZero) {
+        if (d.handOver && !d.handOver(player)) {
+            return false; // (not yet: once the move under way is over)
+        }
+        SetComputer(side, false);
+    }
+    return true;
+}
+
 void battle::Register(const Description &description) {
     d = description;
     g_described = true;

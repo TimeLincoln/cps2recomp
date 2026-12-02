@@ -258,6 +258,9 @@ unsigned PanelLayers(); // (the scroll screens that are the panel: Description::
 bool StageBehind(NativeVideo::FrameData &frame);
 bool OnlineSets();
 bool TwoPeopleNow(); // both active player records belong to people, not the computer
+// A side the game's computer plays given to whoever holds its controls (a match replay's side taken over), as soon as the
+// game lets it change: asked every frame meanwhile. True once a person plays it (or for a game with no description).
+bool GiveToPerson(int side);
 // Online (port.h, OnlineEvent): a mode begun on both sides at the same frame, its choices at random from `seed` (so both
 // make the same), each side a person: 0 the game as it is (the battle ended, the board reset), 1 the ball battle (the
 // court: fight/court.h), 2 the tag team battle. False for one this game has not got.
