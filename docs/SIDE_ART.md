@@ -25,7 +25,9 @@ that the three can share one copy in recomp-common later. `port/art_scan.h` is s
    `--art-scan FOLDER` (`port/art_scan.h`) does a first pass by itself: it keeps the pictures that held still for
    half a second, drops the black, flat and repeated ones, and writes the rest with an `index.txt`. Look at its pictures
    before using any; it picks candidates, not final pictures. Frame numbers are the run's own (`--shot-every` names the
-   file by frame), so a moment is the file's number.
+   file by frame), so a moment is the file's number. An opening that changes its pictures quickly needs a shorter hold:
+   `ART_SCAN_HOLD=12` (frames) finds every card of Alpha 3's. (sf3comp's `art_scan.h` was changed after this copy for
+   Third Strike's slow endings and misses cards like these: compare the two on your game before taking its copy.)
 2. **Pick the frames that are a whole illustration.** What is wanted: title art, cards of the opening, a stage's or
    boss's card, the endings, the portraits of the character choice and of the versus screen. What is not: play frames,
    the HUD, text or INSERT COIN / FREE PLAY over a picture, a logo or a head cut off, tiles still being drawn (a fade

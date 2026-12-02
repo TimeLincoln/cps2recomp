@@ -6012,7 +6012,11 @@ void StartArtScan(port::Port &p) {
     if (p.opt.frames == 0) {
         p.opt.frames = 4000;
     }
-    p.artScan = std::make_unique<port::ArtScan>(p.opt.artScanOut);
+    port::ArtScan::Options scan;
+    if (const char *hold = std::getenv("ART_SCAN_HOLD")) { // (frames a picture holds to be kept: 30 by default)
+        scan.hold = std::max(2, atoi(hold));
+    }
+    p.artScan = std::make_unique<port::ArtScan>(p.opt.artScanOut, scan);
 }
 
 // A start that went wrong: said on the standard error, and, with a window wanted, in a message box too (a
