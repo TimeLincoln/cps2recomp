@@ -854,6 +854,9 @@ App::~App() {
         if (picture.texture) {
             SDL_DestroyTexture(picture.texture);
         }
+        if (picture.behind) {
+            SDL_DestroyTexture(picture.behind);
+        }
     }
     stopping_ = true;  // (a look in the folder the download was unpacked to ends after the game it is on)
     for (auto& one : slots_) {
@@ -6975,6 +6978,25 @@ void App::open_details(size_t which) {
     }
 }
 
+// Filter & Sort > Pictures (launcher.ini's [games] pictures=title): the games' titles on their tiles
+bool App::title_pictures() const {
+    return collection_ && collection_->title_picture && prefs_.get("games", "pictures") == "title";
+}
+
+// A title picture's pixel's width over its height: the folder's side-art.txt, a line for each picture ("title.png 0.7778")
+static double title_aspect(const std::filesystem::path& picture) {
+    std::ifstream in(picture.parent_path() / "side-art.txt");
+    for (std::string line; std::getline(in, line);) {
+        std::istringstream words(line);
+        std::string file;
+        double aspect = 1;
+        if (words >> file >> aspect && file == picture.filename().string() && aspect > 0.2 && aspect < 5) {
+            return aspect;
+        }
+    }
+    return 1;
+}
+
 // A game's picture for its tile: picture.png in its saves folder (or its folder) (the game leaves its last screen there), else its newest
 // screenshot; none: the tile draws its name. Looked for again every few seconds, and loaded again when it changed.
 SDL_Texture* App::tile_picture(size_t which, int& w, int& h) {
@@ -6997,10 +7019,23 @@ SDL_Texture* App::tile_picture(size_t which, int& w, int& h) {
             }
         };
         std::error_code error;
+        // (Pictures: Title screen: the title the game's side art was made with, in place of the others where it is there)
+        double aspect = 1;
+        bool title = false;
+        if (title_pictures()) {
+            for (const std::filesystem::path& in : {one.folder / "saves", one.folder}) {
+                consider(in / collection_->title_picture);
+                if (!best.empty()) {
+                    title = true;
+                    aspect = title_aspect(best);
+                    break;
+                }
+            }
+        }
         // (where the game keeps them: the saves folder the launcher gives it, --saves; the game's folder itself too,
         // for a port that writes them there)
         for (const std::filesystem::path& in : {one.folder / "saves", one.folder}) {
-            if (std::filesystem::exists(in / "picture.png", error)) {
+            if (best.empty() && std::filesystem::exists(in / "picture.png", error)) {
                 consider(in / "picture.png");
                 break;
             }
@@ -7020,14 +7055,41 @@ SDL_Texture* App::tile_picture(size_t which, int& w, int& h) {
                 SDL_DestroyTexture(picture.texture);
                 picture.texture = nullptr;
             }
+            if (picture.behind) {
+                SDL_DestroyTexture(picture.behind);
+                picture.behind = nullptr;
+            }
             picture.path = best;
             picture.time = best_time;
+            picture.title = title;
             if (!best.empty()) {
                 const auto name = best.u8string();  // (UTF-8, as SDL takes paths)
                 if (SDL_Surface* surface = SDL_LoadPNG(reinterpret_cast<const char*>(name.c_str()))) {
                     picture.texture = SDL_CreateTextureFromSurface(SDL_GetRenderer(window_), surface);
-                    picture.w = surface->w;
+                    picture.w = std::max(1, static_cast<int>(std::lround(surface->w * aspect)));
                     picture.h = surface->h;
+                    if (title) {
+                        // (what is behind a title narrower or lower than its tile: itself, blurred, by halving it to a few pixels)
+                        SDL_Surface* small = SDL_ConvertSurface(surface, SDL_PIXELFORMAT_RGBA32);
+                        while (small && (small->w > 16 || small->h > 16)) {
+                            SDL_Surface* half = SDL_ScaleSurface(small, std::max(1, small->w / 2), std::max(1, small->h / 2), SDL_SCALEMODE_LINEAR);
+                            SDL_DestroySurface(small);
+                            small = half;
+                        }
+                        if (small) {
+                            // (and back up, for a renderer that does not smooth what it stretches)
+                            SDL_Surface* smooth = SDL_ScaleSurface(small, 240, 140, SDL_SCALEMODE_LINEAR);
+                            if (smooth) {
+                                SDL_DestroySurface(small);
+                                small = smooth;
+                            }
+                            picture.behind = SDL_CreateTextureFromSurface(SDL_GetRenderer(window_), small);
+                            SDL_DestroySurface(small);
+                            if (picture.behind) {
+                                SDL_SetTextureScaleMode(picture.behind, SDL_SCALEMODE_LINEAR);
+                            }
+                        }
+                    }
                     SDL_DestroySurface(surface);
                     if (picture.texture) {
                         SDL_SetTextureScaleMode(picture.texture, SDL_SCALEMODE_NEAREST);  // (the board's pixels, sharp)
@@ -7361,26 +7423,6 @@ void App::library_grid(float width) {
             ui::search_box("##search", library_search_, sizeof library_search_, "Search games", box / ui::scale());
             ImGui::PopID();
             line_x = box + px(12);
-            std::vector<std::string> boards = hardwares();
-            const std::string now = hardware_chosen();
-            if (!boards.empty()) {
-                if (pill("##all", Tr("All"), now.empty())) {
-                    prefs_.set("games", "hardware", "");
-                    forget_filters();
-                    prefs_.save();
-                    group_order();
-                }
-                for (size_t i = 0; i < boards.size(); i++) {
-                    ImGui::PushID(static_cast<int>(i));
-                    if (pill("##board", boards[i], now == boards[i])) {
-                        prefs_.set("games", "hardware", boards[i]);
-                        forget_filters();
-                        prefs_.save();
-                        group_order();
-                    }
-                    ImGui::PopID();
-                }
-            }
             if (!titled().empty()) {
                 const bool only = installed_only();
                 if (pill("##mine", Tr("Only installed games"), only)) {
@@ -7409,6 +7451,38 @@ void App::library_grid(float width) {
                 if (pill("##tiles", Tr("Versions as tiles"), tiles)) {
                     prefs_.set("games", "versions_as_tiles", tiles ? "" : "1");
                     prefs_.save();
+                }
+            }
+            // (every filter off and the search emptied; the sort and Versions as tiles, which hide nothing, stay)
+            if (pill("##reset", Tr("Reset filters"), false)) {
+                library_search_[0] = 0;
+                library_series_.clear();
+                library_mods_ = false;
+                prefs_.set("games", "hardware", "");
+                prefs_.set("games", "installed_only", "0");
+                forget_filters();
+                prefs_.save();
+                group_order();
+            }
+            // Hardware: a pill for each arcade board, where the games name more than one
+            if (const std::vector<std::string> boards = hardwares(); !boards.empty()) {
+                const std::string now = hardware_chosen();
+                const auto choose = [&](const std::string& board) {
+                    prefs_.set("games", "hardware", board);
+                    forget_filters();
+                    prefs_.save();
+                    group_order();
+                };
+                heading("HARDWARE");
+                if (pill("##all", Tr("All"), now.empty())) {
+                    choose("");
+                }
+                for (size_t i = 0; i < boards.size(); i++) {
+                    ImGui::PushID(static_cast<int>(i));
+                    if (pill("##board", boards[i], now == boards[i])) {
+                        choose(boards[i]);
+                    }
+                    ImGui::PopID();
                 }
             }
             // Series: a pill for each one two or more games share, one at a time, and Other for the rest
@@ -7463,6 +7537,20 @@ void App::library_grid(float width) {
                     prefs_.save();
                 }
                 ImGui::PopID();
+            }
+            // Pictures: what a game's tile shows, where the ports make the games' titles (Collection::title_picture)
+            if (collection_ && collection_->title_picture) {
+                const bool titles = title_pictures();
+                heading("PICTURES");
+                for (const bool title : {false, true}) {
+                    if (pill(title ? "##titles" : "##last-screens", Tr(title ? "Title screen" : "Last screen"), titles == title) && titles != title) {
+                        prefs_.set("games", "pictures", title ? "title" : "");
+                        prefs_.save();
+                        for (auto& picture : pictures_) {
+                            picture.second.looked = 0;  // (looked for again now)
+                        }
+                    }
+                }
             }
             line_y += px(48);
         }
@@ -7656,7 +7744,10 @@ void App::library_grid(float width) {
             SDL_Texture* texture = tile_picture(chosen, pw, ph);
             const ImVec2 pic_min = at, pic_max = at + ImVec2(tile_w, picture_h);
             if (texture && pw > 0 && ph > 0) {
-                // (cut to the tile's shape, from the middle)
+                // (cut to the tile's shape, from the middle; a title's: whole, over that, blurred and dimmed)
+                const Picture& picture = pictures_[slots_[chosen]->id];
+                const bool title = picture.title;
+                const ImTextureRef image(static_cast<ImTextureID>(reinterpret_cast<intptr_t>(texture)));
                 const float want = tile_w / picture_h, have = static_cast<float>(pw) / static_cast<float>(ph);
                 ImVec2 uv0(0, 0), uv1(1, 1);
                 if (have > want) {
@@ -7668,8 +7759,18 @@ void App::library_grid(float width) {
                     uv0.y = (1 - keep) / 2;
                     uv1.y = 1 - uv0.y;
                 }
-                draw->AddImageRounded(ImTextureRef(static_cast<ImTextureID>(reinterpret_cast<intptr_t>(texture))), pic_min, pic_max, uv0, uv1,
-                                      usable ? IM_COL32_WHITE : IM_COL32(255, 255, 255, 110), px(12), ImDrawFlags_RoundCornersTop);
+                const ImU32 tint = usable ? IM_COL32_WHITE : IM_COL32(255, 255, 255, 110);
+                const ImTextureRef ground(static_cast<ImTextureID>(reinterpret_cast<intptr_t>(picture.behind ? picture.behind : texture)));
+                draw->AddImageRounded(ground, pic_min, pic_max, uv0, uv1, title ? IM_COL32(110, 110, 110, usable ? 255 : 110) : tint, px(12),
+                                      ImDrawFlags_RoundCornersTop);
+                if (title) {
+                    const float scale = std::min(tile_w / static_cast<float>(pw), picture_h / static_cast<float>(ph));
+                    const ImVec2 size(std::round(pw * scale), std::round(ph * scale));
+                    const ImVec2 from(at.x + std::round((tile_w - size.x) / 2), at.y + std::round((picture_h - size.y) / 2));
+                    const bool whole = size.y >= picture_h - px(12);  // (as tall as the tile: its corners at the tile's)
+                    draw->AddImageRounded(image, from, from + size, ImVec2(0, 0), ImVec2(1, 1), tint, whole && size.x >= tile_w - px(12) ? px(12) : 0,
+                                          ImDrawFlags_RoundCornersTop);
+                }
             } else {
                 // (a ground of its own colour, from its name, and the name large on it)
                 unsigned hash = 2166136261u;

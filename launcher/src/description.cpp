@@ -619,6 +619,9 @@ const launcher::Collection& launcher::describe_collection() {
         c.room = room.c_str();
         c.room_protocol = port::Netplay::kProtocol;
         c.file_name = "ROM set";
+#ifndef __ANDROID__
+        c.title_picture = "side-art/title.png"; // (made by Make side art, below: the Library's pictures may be the titles)
+#endif
         // (the scene diorama, tools/diorama/diorama.html: shipped beside the games, opened in the browser)
         c.tools = {{"Scene diorama",
                     "Opens the scenes and whole stages you save in the games (Game > Scene export, and the Stage viewer's Save whole stage) "
@@ -627,7 +630,8 @@ const launcher::Collection& launcher::describe_collection() {
                    // (side art, every game's at once: port/side_art.h; each game run unseen, --make-side-art-here)
                    {"Side art",
                     "Makes every game's side art (its title, fighters and the like, for Display > Side art) from your ROM sets, "
-                    "two games at a time. A game whose pictures are made already, or that has none, is passed over.",
+                    "two games at a time. A game whose pictures are made already, or that has none, is passed over. The titles can be "
+                    "the Library's pictures too: Filter & Sort > Pictures > Title screen.",
                     "Make side art", nullptr, {"--make-side-art-here"}, 2, 2}};
         c.online_features = "Online"; // (the ping and the input delay on the screen: port/main.cpp)
         c.online_host_features = "online_first_to"; // (the set's format, under Host: fight/battle.cpp)

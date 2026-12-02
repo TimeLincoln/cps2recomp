@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The launcher's tiles can show the games' title screens**: Filter & Sort > Pictures > **Title screen** puts each game's
+  title (made with its side art) on its tile in place of its last screen; a game whose title has not been made keeps the
+  picture it had. Last screen is as before.
 - **The CPS-1 games' timing, matched to a real board.** Coin-Op Collection published what a real 12 MHz CPS-1 board's
   processor gets done in a frame, and the port is now held to it: all 37 of their test loops are within 0.1% of the board's (0.017%
   on average; 2.95% before, 8.6% at worst). Hyper Fighting's speed on its twelve stages is the board's within about 0.1% on average, by their stage test
