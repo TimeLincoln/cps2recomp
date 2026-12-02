@@ -102,6 +102,7 @@ the page holds the aids below.
 | Combo readout | Hits and damage of a combo, the round's best |
 | Stun readout | How much stun each player has built up, against how much stuns them (more each time they have been stunned) |
 | Fixed damage | No random part in a hit's or a throw's damage, so a combo always does the same |
+| No stun | Neither player is ever stunned (no stun builds up) |
 | Health and gauge refills | Health comes back when a player has not been hit for a moment; both super combo gauges kept full |
 | The dummy | Stands, crouches, jumps; guards (always, after a hit, at random, the first hit only, standing only or crouching only; high or low by the game's own rule for each attack); softens throws; mashes out of stun; or is played by the game's own computer player. It records and replays in three slots (one, or any at random), and can answer with a recording after guarding or being hit, on the first frame it can act |
 | Start over | The round as it began, in the middle or a corner, sides swapped or not (Backspace, or a gamepad's left shoulder) |

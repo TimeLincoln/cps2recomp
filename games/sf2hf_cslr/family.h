@@ -30,6 +30,7 @@ inline constexpr Place kPlaceList[] = {
     {0x004A58, 0x0073EE}, // Champion Edition's 0035AC, placed by portmap (an instruction) by hand
     {0x004BDA, 0x000000}, // none: a classic throw's damage has no random part by hand
     {0x004BDC, 0x000000}, // none: a classic throw's damage has no random part by hand
+    {0x004F36, 0x0076AE}, // a throw's stun about to be added, its random part drawn by hand
     {0x00502A, 0x00778E}, // Champion Edition's 00394C, placed by portmap (named so) by hand
     {0x008FFC, 0x000000}, // none: the Board page is the DIP switches (game.cfg) by hand
     {0x00D69C, 0x0B99D0}, // Champion Edition's 00796A, placed by portmap (an instruction) by hand
@@ -58,6 +59,7 @@ inline constexpr Place kPlaceList[] = {
     {0x07E36A, 0x083DF2}, // its no (moveq #0,d0; rts) (the court) by hand
     {0x07E36E, 0x083DF6}, // Champion Edition's 03C714, placed by portmap (an instruction) by hand
     {0x07F1C6, 0x0F00F2}, // the Remix's own stun table (30, 34, 35: Super Turbo's), read at 0F00D4 by hand
+    {0x07F1EA, 0x084A0C}, // a hit's stun about to be added, its random part drawn by hand
     {0x090F6A, 0x045720}, // Vega's jump to the wall (the same code, found by its instructions) by hand
     {0x0A3472, 0x000000}, // none: Vega's jump to the wall has one copy (090F6A's) by hand
     {0x0B3156, 0x000000}, // none: as above by hand

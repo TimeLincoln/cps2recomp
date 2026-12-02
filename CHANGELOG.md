@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Training: No stun in the Street Fighter II games.** Training mode → No stun: neither player is ever stunned, so a
+  long combo or a string of them goes on without a dizzy. In World Warrior, Champion Edition, Hyper Fighting (and its CSL
+  editions), Super Street Fighter II and Super Turbo. Off unless chosen.
 - **Match replays, with a viewer for studying them.** Every fighting game keeps each match you play, offline or online
   (the latest 60, a small file each), and the in-game menu's new **Replays** tab lists them (each with its own page:
   Play, Restart, Back), with Keep my matches and
