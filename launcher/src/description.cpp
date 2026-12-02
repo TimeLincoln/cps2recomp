@@ -626,8 +626,8 @@ const launcher::Collection& launcher::describe_collection() {
                     "Open diorama", "diorama.html"},
                    // (side art, every game's at once: port/side_art.h; each game run unseen, --make-side-art-here)
                    {"Side art",
-                    "Makes every game's side art (its title, fighters and the like, for Display > Side art) from your ROM sets now, "
-                    "two games at a time, instead of never. A game whose pictures are made already, or that has none, is passed over.",
+                    "Makes every game's side art (its title, fighters and the like, for Display > Side art) from your ROM sets, "
+                    "two games at a time. A game whose pictures are made already, or that has none, is passed over.",
                     "Make side art", nullptr, {"--make-side-art-here"}, 2, 2}};
         c.online_features = "Online"; // (the ping and the input delay on the screen: port/main.cpp)
         c.online_host_features = "online_first_to"; // (the set's format, under Host: fight/battle.cpp)
