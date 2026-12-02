@@ -9,6 +9,8 @@
   Cadillacs and Dinosaurs and The Punisher (the last two's QSound memory is still too fast). CPS-2 games are
   unchanged. The numbers, before and after, and how to repeat them: docs/ARCADE_ACCURACY.md. Matches kept in
   Replays before this can't be played any more, and both players online need this version.
+- **Ball battle online: no longer stops with "The two games came apart" as it starts.** It could when Widescreen and the
+  Ball battle page's own Widescreen were set differently.
 - **Side art: Blurred game, in every game.** Display > Side art > Blurred game fills the room beside the picture in a wide
   window with the game's own picture as it plays, enlarged, blurred and dimmed, with no pictures to make. Drawn by the
   graphics card, under a shader too, with nothing read back. **Side art blur** sets how blurred: Medium, Light or Heavy.

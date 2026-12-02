@@ -145,7 +145,7 @@ namespace {
 } // namespace
 
 namespace {
-    constexpr uint32_t kStateVersion = 18; // (5: the 68000's wait kept; 6: the custom soundtrack's place; 7: the board timing's palette copy;
+    constexpr uint32_t kStateVersion = 19; // (5: the 68000's wait kept; 6: the custom soundtrack's place; 7: the board timing's palette copy;
                                           // 8: widescreen's camera a frame ago; 9: a guest board's, runtime/guest.h;
                                           // 10: classic CPS-1 sound, machine/cps1_sound.h; 11: live tag swaps (upstream),
                                           // or MVC starting order/Cross Fever clock (the four-player preview);
@@ -154,7 +154,8 @@ namespace {
                                           // 14: both layouts combined; 15: Marvel vs. Capcom's ball battle;
                                           // 16: the camera and match the alternative modes want, fight/alternative.cpp;
                                           // 17: the dummy's count down before recording, fight/training.cpp;
-                                          // 18: the layout of 17; a CPS-1's timing changed, so a match kept before plays otherwise)
+                                          // 18: the layout of 17; a CPS-1's timing changed, so a match kept before plays otherwise;
+                                          // 19: the Ball battle's own Widescreen, fight/court.cpp)
 
     // (a path is UTF-8 text: by its wide name on Windows, where a folder with an accent is not in the system's code page)
     FILE *OpenFile(const std::string &path, const wchar_t *wideMode, const char *mode) {
@@ -4327,6 +4328,15 @@ void Port::OnlineReselectBoot() {
 // whose fighters' rows it picks: Swap sides moves them)
 void Port::OnlineEvent(int player, int side, const std::string &text, uint64_t eventFrame) {
     const uint64_t at = eventFrame; // (the frame the event is for: the pause's and the mode's logs keep it)
+    // (a mode's start may change the Stage page's choice, another game's stage, which the game's own choice of stage goes
+    // by: logged as the host's options are, so that the frames before it are run again with the stage they had)
+    const auto startMode = [this](int mode, uint32_t seed, OnlinePickHistory::Position position) {
+        const int before = FeatureSetting(session::kStageFeature);
+        battle::StartOnline(*machine, mode, seed);
+        if (const int after = FeatureSetting(session::kStageFeature); after != before) {
+            onlineOptionLog.try_emplace(session::kStageFeature, before).first->second.Record(position, after);
+        }
+    };
     for (size_t place = 0; place < text.size();) {
         const OnlinePickHistory::Position position{eventFrame, player, place};
         const size_t comma = std::min(text.find(',', place), text.size());
@@ -4385,7 +4395,7 @@ void Port::OnlineEvent(int player, int side, const std::string &text, uint64_t e
             }
             onlineGameChanged = true;
             fprintf(stderr, "online: mode %d started again at frame %llu\n", mode, static_cast<unsigned long long>(at));
-            battle::StartOnline(*machine, mode, seed);
+            startMode(mode, seed, position);
         } else if (name == "mode" && player == 0) {
             const int mode = atoi(item.c_str() + eq + 1);
             if (!OnlineModeHere(mode)) continue;
@@ -4415,7 +4425,7 @@ void Port::OnlineEvent(int player, int side, const std::string &text, uint64_t e
             if (mode != 0) {
                 fprintf(stderr, "online: mode %d started at frame %llu\n", mode, static_cast<unsigned long long>(at));
             }
-            battle::StartOnline(*machine, mode, seed);
+            startMode(mode, seed, position);
         } else if (OwnRow(side, name)) {
             const Feature *feature = FindFeature(name);
             const int value = atoi(item.c_str() + eq + 1);
