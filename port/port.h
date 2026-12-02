@@ -348,7 +348,7 @@ struct Port {
     static uint32_t StateVersion(); // (a state's, as this build writes it)
     uint32_t GameHash();            // (StateHash of the game alone: not the picture, nor the sound side)
     // Match replays (match_replay.h): a match kept as it is played (MatchBefore and MatchAfter around each of the port's
-    // own frames; online, MatchBegin as the match starts and MatchConfirmed for each frame that has both sides' real
+    // own frames; online, MatchConfirmed for each frame that has both sides' real
     // controls), ended and written (MatchEnd); one played back (MatchPlay; MatchBefore then gives the frame its
     // controls), gone about in (MatchTick each tick, with MatchControls: the player's presses; MatchSeek, MatchBack),
     // a side taken over (MatchTake; MatchRetry for the restart key, MatchWatch back to watching) and stopped
@@ -356,9 +356,19 @@ struct Port {
     MatchReplay matches;
     std::string caption; // (tests: --keys T, a line at the top of the picture for videos of features)
     std::vector<MatchReplay::Entry> matchList; // (as the menu last listed them)
-    void MatchBegin(bool online);
+    // (online: a frame that has every player's real controls, as Netplay::Run last ran it)
+    struct ConfirmedFrame {
+        const uint16_t *pads;
+        const std::vector<uint8_t> &before; // (the game before it: KeepState's)
+        bool fighting, ran, changed, eventsAhead, hashed;
+        uint32_t hash; // (the game after it, if `hashed`)
+    };
+    bool onlineGameChanged = false; // (OnlineEvent: the event changed the game itself, which a replay's controls don't have)
+    void MatchBegin(const std::vector<uint8_t> *from = nullptr); // (from: the state it begins with, online; else the game now)
+    void MatchFrame(const uint16_t *pressed, bool fighting);     // (a frame of it: its controls, and the round's marks)
+    bool MatchRanOut() const;
     void MatchEnd(bool keep = true);
-    void MatchConfirmed(uint64_t at, const uint16_t *pads, uint32_t hash);
+    void MatchConfirmed(const ConfirmedFrame &f);
     void MatchBefore(uint16_t *pressed);
     void MatchAfter();
     bool MatchPlay(const std::string &path, std::string &error);

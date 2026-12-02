@@ -2497,6 +2497,8 @@ void Netplay::Run(Port &port, uint64_t at, bool drawing) {
     }
     // (the host's options of the modes' pages as they were before this frame's events: a rollback runs it with them)
     if (needed == 2) port.OnlineOptionsBefore(at);
+    k.fighting = TheGame().fighting && TheGame().fighting();
+    port.onlineGameChanged = false;
     for (int machine = 0; needed == 2 && machine < machines; ++machine) {
         const auto event = events[machine].find(at);
         // (with the board's player the machine plays this frame: its own fighters' rows are that side's, Swap sides)
@@ -2505,6 +2507,8 @@ void Netplay::Run(Port &port, uint64_t at, bool drawing) {
     const bool versus = set.Counting() && battle::TwoPeopleNow();
     // (a player's pause for changing things in the menu, Port::onlineSetupLog: the game stands still for both)
     const bool runs = !port.OnlinePausedAt(at);
+    k.ran = runs;
+    k.changed = port.onlineGameChanged;
     if (runs) {
         port.machine->drawing = drawing;
         port.Step(players);
@@ -2653,7 +2657,11 @@ void Netplay::Frame(Port &port, const uint16_t *controls) {
                     pads[seats[machine][person]] = inputs[machine][at % kInputs][person];
                 }
             }
-            port.MatchConfirmed(at, pads, k.hash);
+            bool eventsAhead = false; // (one known for this frame or later: the features may be that one's already)
+            for (int machine = 0; machine < machines; machine++) {
+                eventsAhead = eventsAhead || events[machine].lower_bound(at) != events[machine].end();
+            }
+            port.MatchConfirmed({pads, k.state, k.fighting, k.ran, k.changed, eventsAhead, (at + 1) % kHashEvery == 0, k.hash});
         }
         if (port.hashFile) {
             fprintf(port.hashFile, "%llu %08x\n", static_cast<unsigned long long>(at + 1), k.hash);

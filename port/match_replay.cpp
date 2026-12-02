@@ -345,8 +345,9 @@ uint32_t Port::GameHash() {
     return hash;
 }
 
-void Port::MatchBegin(bool online) {
+void Port::MatchBegin(const std::vector<uint8_t> *from) {
     MatchReplay &r = matches;
+    const bool online = from != nullptr;
     if (getenv("CPS2RECOMP_REPLAY_DEBUG")) {
         fprintf(stderr, "replay: a match begins (%s)\n", online ? "online" : "offline");
     }
@@ -356,12 +357,24 @@ void Port::MatchBegin(bool online) {
     r.made.stateVersion = StateVersion();
     r.made.when = static_cast<int64_t>(std::time(nullptr));
     r.made.online = online;
-    r.made.label = online ? "Online" : "";
+    if (online) {
+        r.made.label = "Online";
+        for (int player = 0; player < Machine::kMaxPlayers; player++) {
+            if (net->MachineOf(player) >= 0 && net->MachineOf(player) != net->Local() && !net->Name(player).empty()) {
+                r.made.label = "Online vs " + net->Name(player);
+                break;
+            }
+        }
+    }
     for (const Feature &feature : TheGame().features) {
         r.made.features.push_back({feature.name, FeatureSetting(feature.name)});
     }
-    KeepState(r.made.state);
-    if (getenv("CPS2RECOMP_REPLAY_DEBUG")) {
+    if (from) {
+        r.made.state = *from;
+    } else {
+        KeepState(r.made.state);
+    }
+    if (!from && getenv("CPS2RECOMP_REPLAY_DEBUG")) {
         fprintf(stderr, "replay: begins at hash %08x\n", GameHash());
     }
     r.lastFought = 0;
@@ -377,13 +390,11 @@ void Port::MatchEnd(bool keep) {
     }
     r.recording = false;
     MatchReplay::Data &made = r.made;
-    if (!made.online) {
-        // (the match, and a moment after its last round)
-        const uint32_t frames = std::min(made.frames, r.lastFought + MatchReplay::kTail);
-        made.frames = frames;
-        made.changes.erase(made.changes.lower_bound(frames), made.changes.end());
-        made.hashes.erase(made.hashes.upper_bound(frames), made.hashes.end());
-    }
+    // (the match, and a moment after its last round)
+    const uint32_t frames = std::min(made.frames, r.lastFought + MatchReplay::kTail);
+    made.frames = frames;
+    made.changes.erase(made.changes.lower_bound(frames), made.changes.end());
+    made.hashes.erase(made.hashes.upper_bound(frames), made.hashes.end());
     const std::string folder = matches.folder;
     // (a match somebody played: the attract mode's fights have next to no input)
     if (!keep || folder.empty() || made.fought < MatchReplay::kLeast || made.changes.size() < 20) {
@@ -423,22 +434,63 @@ void Port::MatchEnd(bool keep) {
     }
 }
 
-void Port::MatchConfirmed(uint64_t at, const uint16_t *pads, uint32_t hash) {
+void Port::MatchFrame(const uint16_t *pressed, bool fighting) {
     MatchReplay &r = matches;
-    if (!r.recording || !r.made.online) {
-        return;
+    if (fighting && !r.madeFighting) {
+        r.made.rounds.insert(r.made.frames);
     }
+    r.madeFighting = fighting;
     MatchReplay::Pads held{};
-    std::copy(pads, pads + held.size(), held.begin());
-    if (at == 0 || held != r.lastHeld) {
-        r.made.changes[static_cast<uint32_t>(at)] = held;
+    std::copy(pressed, pressed + held.size(), held.begin());
+    if (r.made.frames == 0 || held != r.lastHeld) {
+        r.made.changes[r.made.frames] = held;
         r.lastHeld = held;
     }
-    r.made.frames = r.made.fought = static_cast<uint32_t>(at + 1);
-    if (r.made.frames % MatchReplay::kHashEvery == 0) {
-        r.made.hashes[r.made.frames] = hash; // (the match's own: the game without its picture or sound, as GameHash)
+    if (fighting) {
+        r.lastFought = r.made.frames;
+        r.made.fought++;
     }
-    if (r.made.frames >= MatchReplay::kLongest) {
+}
+
+bool Port::MatchRanOut() const {
+    const MatchReplay &r = matches;
+    return r.made.frames - r.lastFought > MatchReplay::kQuiet || r.made.frames >= MatchReplay::kLongest;
+}
+
+// Online, the same for each frame that has every player's real controls. The game as a frame had it is the state kept
+// before it; what is not in the controls is left out (a player's menu stopping the game for both) or ends the replay
+// (an event that changed the game itself: a mode started, an option changed), the next beginning after it.
+void Port::MatchConfirmed(const ConfirmedFrame &f) {
+    MatchReplay &r = matches;
+    const Game &game = TheGame();
+    if (f.changed) {
+        MatchEnd();
+        r.wasFighting = false; // (a round still fought: kept from here on)
+    }
+    if (!f.ran || f.changed) {
+        return;
+    }
+    const bool on = FeatureOn("match_replays") && game.fighting && !(game.inTraining && game.inTraining());
+    if (!on) {
+        MatchEnd();
+        return;
+    }
+    if (!r.recording && f.fighting && !r.wasFighting) {
+        if (f.eventsAhead) {
+            return;
+        }
+        MatchBegin(&f.before);
+    }
+    r.wasFighting = f.fighting;
+    if (!r.recording) {
+        return;
+    }
+    MatchFrame(f.pads, f.fighting);
+    r.made.frames++;
+    if (f.hashed) {
+        r.made.hashes[r.made.frames] = f.hash; // (the match's own: the game without its picture or sound, as GameHash)
+    }
+    if (MatchRanOut()) {
         MatchEnd();
     }
 }
@@ -509,25 +561,11 @@ void Port::MatchBefore(uint16_t *pressed) {
     const bool on = FeatureOn("match_replays") && game.fighting && !(game.inTraining && game.inTraining()) && !FastForward();
     const bool fighting = on && game.fighting();
     if (!r.recording && fighting && !r.wasFighting) {
-        MatchBegin(false);
+        MatchBegin();
     }
     r.wasFighting = fighting;
-    if (!r.recording || r.made.online) {
-        return;
-    }
-    if (fighting && !r.madeFighting) {
-        r.made.rounds.insert(r.made.frames);
-    }
-    r.madeFighting = fighting;
-    MatchReplay::Pads held{};
-    std::copy(pressed, pressed + held.size(), held.begin());
-    if (r.made.frames == 0 || held != r.lastHeld) {
-        r.made.changes[r.made.frames] = held;
-        r.lastHeld = held;
-    }
-    if (fighting) {
-        r.lastFought = r.made.frames;
-        r.made.fought++;
+    if (r.recording) {
+        MatchFrame(pressed, fighting);
     }
 }
 
@@ -568,7 +606,7 @@ void Port::MatchAfter() {
         r.fightingNow = fighting;
         return;
     }
-    if (!r.recording || r.made.online) {
+    if (!r.recording) {
         return;
     }
     r.made.frames++;
@@ -576,7 +614,7 @@ void Port::MatchAfter() {
         r.made.hashes[r.made.frames] = GameHash();
     }
     const bool on = FeatureOn("match_replays") && !(game.inTraining && game.inTraining());
-    if (!on || r.made.frames - r.lastFought > MatchReplay::kQuiet || r.made.frames >= MatchReplay::kLongest) {
+    if (!on || MatchRanOut()) {
         MatchEnd();
     }
 }

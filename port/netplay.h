@@ -529,6 +529,9 @@ private:
         std::array<Controls, kMostMachines> used{}; // each machine's controls it was run with
         uint32_t hash = 0;          // the game after it, last run (when hashed)
         FirstTo::Frame result;     // replaced on rollback; scored only when this frame is confirmed
+        // (match replays, Port::MatchConfirmed: whether a round was being fought before it, whether the game ran, not
+        // stopped by a player's menu, and whether an event changed the game itself)
+        bool fighting = false, ran = true, changed = false;
     };
     std::array<Kept, kKept> kept;
     uint64_t confirmed = 0;  // the frames before this were run with every machine's real controls
