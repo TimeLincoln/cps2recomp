@@ -206,7 +206,7 @@ To repeat it: `make GAME=sf2hf NO_APP=1 port`, then `tools/reference/stage_speed
   cost was solved from the published results of an emulator without waits and of jtcps1, and the bus handover (6 clocks) from the board's. When the test ROMs are out, they should be run on
   the port as they are.
 - **The calibration loop** (-9.57% for 2.0.0) and 13 of the 37 probes are not remade here.
-- **A 10 MHz board** (World Warrior, Champion Edition, Final Fight, Ghouls'n Ghosts) is not measured by anyone: the rules
+- **A 10 MHz board** (World Warrior, Final Fight, Ghouls'n Ghosts) is not measured by anyone: the rules
   are in time and are carried over.
 - **The QSound side of a CPS-1.5** (Cadillacs, The Punisher): its shared memory is still 20 to 84% too fast for the 68000,
   and one I/O read 32%, by their Cadillacs board ([#50](https://github.com/tmcleroy/cps2recomp/issues/50)). The rest of it has the rules above.

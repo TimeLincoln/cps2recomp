@@ -53,7 +53,7 @@ sooner). The shoot-'em-ups have their own Slowdown row, the same choice with Non
 
   Each time the DMA takes the bus, the 68000 also loses the time to give it up and get it back: 6 clocks at 12 MHz, once a
   line however much the line fetches, and not again while the bus is still held from the line before.
-  Of a 12 MHz board's 201,216 clocks a frame, the DMA takes 14,211 with every layer off and 23,371 with a palette.
+  Of a 12 MHz board's 201,216 clocks a frame, the objects take 5,376 (21 a line) and a palette about 9,200 more.
   A write to its video RAM or work RAM takes what a read does (the port charged a clock more until 2026-12-02, as
   jtcps1 does: a board doesn't).
 
