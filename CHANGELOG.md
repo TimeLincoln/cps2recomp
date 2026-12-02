@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Side art: Blurred game, in every game.** Display > Side art > Blurred game fills the room beside the picture in a wide
+  window with the game's own picture as it plays, enlarged, blurred and dimmed, with no pictures to make. Drawn by the
+  graphics card, under a shader too, with nothing read back. **Side art blur** sets how blurred: Medium, Light or Heavy.
+  Off unless chosen. Side art also stays on in an online match.
 - **Side art** (groundwork, Street Fighter Alpha 3 the first game): the game's own pictures (its title, cards of its
   opening, the portraits of the versus screen) beside a 4:3 picture in a wide window, off unless chosen (Display >
   Side art, with Split, Fit or Fill). Made from your ROM set by the launcher's new Tools > Make side art (every game's

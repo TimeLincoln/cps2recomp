@@ -602,6 +602,10 @@ void StartOnAndroid();
 // the window, and how many times the board's lines the window opens
 Scaling DisplayScaling();
 Shape DisplayShape();
+// The Side art page's choice (main.cpp): nothing beside the picture, the game's pictures (one each side, or one across
+// both: side_art.h), or the game itself blurred (backdrop.h), which a game with no pictures has too
+enum class SideArtMode { Off, On, Split, Blurred };
+SideArtMode SideArtNow();
 // The size an SVG of the board's pixels is shown at (model/image_files.h, WriteSvg; issue #368): three times its rows
 // tall, its pixels as the Display page shows them (on the board's 4:3 screen narrower than tall; or square)
 inline void SvgSize(int columns, int rows, double &width, double &height) {

@@ -5,7 +5,8 @@ its fighters) in the room a 4:3 picture leaves at the sides of a wide window. No
 from the player's own ROM set, by the launcher's **Tools > Make side art** (every game's at once, two games at a time),
 never while a game plays. With widescreen on, only what is left beside the wider picture is filled; in an arcade
 monitor mode (the picture fills the screen) and on Android (where the program cannot run itself again) there is none
-of it, and a game with no `side_art_` lines in its `game.cfg` has no Side art page at all and runs exactly as before.
+of it, and a game with no `side_art_` lines in its `game.cfg` has only **Blurred game** on the page (the game's own
+picture, blurred, which needs no pictures: `port/backdrop.h`).
 
 `port/side_art.h` is the same file as sf3comp's `cps3recomp/port/side_art.h` (and spelunkomp's, which it came from), so
 that the three can share one copy in recomp-common later. `port/art_scan.h` is sf3comp's, unchanged.
@@ -72,9 +73,10 @@ that the three can share one copy in recomp-common later. `port/art_scan.h` is s
 
 ## What the player sees
 
-Display > **Side art** (Off, On, Split), **Side art size** (Fit: each picture whole over a blurred, darkened copy of
-itself; Fill: as large as fills the side) and, where a game has two or more pictures, **Side art picture**. The window
-opens 16:9 with it on (unless the picture shape is Fill). Until the pictures are made, a notice says to make them on
-the launcher. A player's own `left.png`, `right.png` or `split.png` in the game's `side-art/` folder is shown instead of
-the made picture. The pictures are drawn under the game's picture, in the backdrop (`Presenter::SetBackdrop`) in every way
-the picture is shown (SDL's GPU API, a shader preset, SDL's renderer), never over it, and never read by the board.
+Display > **Side art** (Off, On, Split, Blurred game), **Side art blur** (for Blurred game), **Side art size** (Fit:
+each picture whole over a blurred, darkened copy of itself; Fill: as large as fills the side) and, where a game has
+two or more pictures, **Side art picture**. The window opens 16:9 with it on (unless the picture shape is Fill). Until
+the pictures are made, a notice says to make them on the launcher. A player's own `left.png`, `right.png` or
+`split.png` in the game's `side-art/` folder is shown instead of the made picture. The pictures are drawn under the
+game's picture, in the backdrop (`Presenter::SetBackdrop`) in every way the picture is shown (SDL's GPU API, a shader
+preset, SDL's renderer), never over it, and never read by the board.
