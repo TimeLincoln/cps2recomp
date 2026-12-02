@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Tommy McLeroy. Part of cps2recomp.
+//
+// How much of a frame a 12 MHz CPS-1's 68000 gets, against a real board (make check-cps1-bus; docs/TIMING.md). No game
+// data: the programs are put together here.
+//
+// The board's numbers are Coin-Op Collection's, published 2026-12-02 (their "SF2HF Bus Test", build 0.0.2, run on a
+// CPS1 89626A-4 DASH board): how many times a loop runs in a frame, 600 frames averaged. Their test ROM was not out when
+// this was written, so its loops are remade from the numbers: MAME (no waits, no DMA) and jtcps1 with Turbo on (the
+// waits, no DMA) were measured too, and both their columns come out at whole clocks for every loop with one handler's
+// time a frame, which only these loops do: sixteen of the instruction measured, addq.w #1,dn and bra.s
+// (NOP: 78 clocks without waits and 97 with; a read or a write of a word 142 and 177; of a long word 206 and 257).
+// The handler takes 4,796 clocks without waits and 5,970 with.
+//
+//   check_cps1_bus [--table] [--limit PERCENT]   (fails if a probe is further from the board than the limit)
+#include "archive.h"
+#include "game.h"
+#include "machine.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+using namespace cps2recomp;
+
+// (the machine alone is linked: no game, and no ROM set read)
+namespace cps2recomp {
+Game &TheGame() {
+    static Game game;
+    return game;
+}
+} // namespace cps2recomp
+namespace recomp {
+bool Archive::Open(const std::string &) { return false; }
+bool Archive::Read(const Entry &, std::vector<uint8_t> &) const { return false; }
+std::vector<std::string> ArchivePaths(const std::string &, const std::string &) { return {}; }
+std::string WithoutArchiveEnding(const std::string &name) { return name; }
+} // namespace recomp
+
+namespace {
+
+struct Program {
+    std::vector<uint8_t> bytes = std::vector<uint8_t>(0x10000, 0);
+    uint32_t at = 0x400;
+    void Word(uint16_t w) {
+        bytes[at++] = static_cast<uint8_t>(w >> 8);
+        bytes[at++] = static_cast<uint8_t>(w);
+    }
+    void Long(uint32_t l) {
+        Word(static_cast<uint16_t>(l >> 16));
+        Word(static_cast<uint16_t>(l));
+    }
+    void Put(uint32_t address, uint32_t l) {
+        const uint32_t kept = at;
+        at = address;
+        Long(l);
+        at = kept;
+    }
+    void MoveWordTo(uint16_t value, uint32_t address) { // move.w #value,(address).l
+        Word(0x33FC);
+        Word(value);
+        Long(address);
+    }
+};
+
+struct Probe {
+    const char *name;
+    uint16_t op;         // the instruction measured, sixteen times ((a0) is `address`, d0 0)
+    uint32_t address;
+    uint16_t layers;     // the CPS-A's video control (800122)
+    unsigned everyFrame; // the handler writes: 1 the palette's base, 2 the object table's
+    double board;        // laps a frame, the board's
+    double published;    // v2.0.0's, in percent of the board's, as Coin-Op Collection measured it (NAN: not read)
+};
+
+constexpr uint16_t kNop = 0x4E71, kReadW = 0x3010, kWriteW = 0x3080, kReadL = 0x2010, kWriteL = 0x2080;
+
+const Probe kProbes[] = {
+    {"NOP ROM", kNop, 0, 0x02, 0, 1866.56, 2.80},
+    {"ROM READ", kReadW, 0x1000, 0x02, 0, 1023.00, 2.79},
+    {"WRAM READ", kReadW, 0xFF8000, 0x02, 0, 1023.00, 2.79},
+    {"WRAM WRITE", kWriteW, 0xFF8000, 0x02, 0, 1023.00, -5.73},
+    {"WRAM READ.L", kReadL, 0xFF8000, 0x02, 0, 704.81, 2.75},
+    {"WRAM WRITE.L", kWriteL, 0xFF8000, 0x02, 0, 704.81, -8.63},
+    {"GFX READ", kReadW, 0x92F000, 0x02, 0, 1023.00, 2.79},
+    {"GFX WRITE", kWriteW, 0x92F000, 0x02, 0, 1023.00, -5.73},
+    {"CPSA WRITE", kWriteW, 0x800118, 0x02, 0, 1023.00, 2.79},
+    {"CPSB READ", kReadW, 0x800150, 0x02, 0, 1023.00, 2.79},
+    {"CPSB WRITE", kWriteW, 0x80014A, 0x02, 0, 1023.00, 2.79},
+    {"IO READ", kReadW, 0x800000, 0x02, 0, 1023.00, 2.79},
+    {"NOP VC0E", kNop, 0, 0x0E, 0, 1814.85, 2.39},
+    {"NOP VC0F", kNop, 0, 0x0F, 0, 1806.68, 2.13},
+    {"PAL DMA", kNop, 0, 0x02, 1, 1771.91, 2.91},
+    {"OBJ DMA", kNop, 0, 0x02, 2, 1866.34, 0.69},
+    {"GFX RD VC0F", kReadW, 0x92F000, 0x0F, 0, 991.05, 2.03},
+    {"GFX RD VC03", kReadW, 0x92F000, 0x03, 0, 1019.49, 2.44},
+    {"GFX RD VC06", kReadW, 0x92F000, 0x06, 0, 998.53, 2.81},
+    {"GFX RD VC0A", kReadW, 0x92F000, 0x0A, 0, 1019.02, 2.38},
+    {"GFX RD VC0E", kReadW, 0x92F000, 0x0E, 0, 994.56, 2.39},
+    {"NOP VC03", kNop, 0, 0x03, 0, 1858.41, 2.54},
+    {"NOP VC06", kNop, 0, 0x06, 0, 1822.23, 2.80},
+    {"NOP VC0A", kNop, 0, 0x0A, 0, 1859.38, 2.38},
+};
+
+double Laps(const Probe &probe, bool timing) {
+    RomSet roms;
+    roms.board.cps1 = true;
+    roms.board.qsound = false;
+    roms.board.cpuClock = 12;
+    roms.graphics.assign(0x10000, 0xFF);
+    roms.soundProgram.assign(0x10000, 0);
+    roms.soundProgram[0] = 0x18; // (the Z80: jr to itself)
+    roms.soundProgram[1] = 0xFE;
+    roms.samples.assign(0x40000, 0);
+
+    Program p;
+    p.MoveWordTo(probe.layers, 0x800122);
+    p.MoveWordTo(0x003F, 0x800170); // (every palette page: the palette control's place on this board)
+    p.Word(0x7000);                 // moveq #0,d0
+    p.Word(0x7E00);                 // moveq #0,d7
+    p.Word(0x41F9);                 // lea address,a0
+    p.Long(probe.address);
+    p.Word(0x46FC); // move #$2000,sr
+    p.Word(0x2000);
+    const uint32_t loop = p.at;
+    for (int n = 0; n < 16; n++) {
+        p.Word(probe.op);
+    }
+    p.Word(0x5247); // addq.w #1,d7
+    p.Word(static_cast<uint16_t>(0x6000 | ((loop - (p.at + 2)) & 0xFF)));
+    // The handler: 4,796 clocks and 1,174 bus accesses, the interrupt itself and rte counted
+    p.at = 0x2000;
+    if (probe.everyFrame == 1) {
+        p.MoveWordTo(0x9100, 0x80010A);
+    } else if (probe.everyFrame == 2) {
+        p.MoveWordTo(0x9200, 0x800100);
+    }
+    const int taken = probe.everyFrame ? 5 : 0; // (the write is five nops' time)
+    p.Word(0x3C3C);                             // move.w #42,d6
+    p.Word(42);
+    p.Word(0x51CE); // dbf d6,itself
+    p.Word(0xFFFE);
+    for (int n = 0; n < 1070 - taken; n++) {
+        p.Word(kNop);
+    }
+    p.Word(0x4E73); // rte
+    p.Put(0, 0xFFFF00);
+    p.Put(4, 0x400);
+    for (uint32_t vector = 25; vector < 32; vector++) {
+        p.Put(vector * 4, 0x2000);
+    }
+    roms.program = roms.opcodes = p.bytes;
+
+    Machine machine(roms);
+    machine.SetBoardTiming(timing);
+    machine.ownPicture = false;
+    for (int n = 0; n < 10; n++) {
+        machine.RunFrame();
+    }
+    uint32_t laps = 0;
+    constexpr int kFrames = 600;
+    for (int n = 0; n < kFrames; n++) {
+        const uint32_t before = machine.cpu.d[7];
+        machine.RunFrame();
+        laps += (machine.cpu.d[7] - before) & 0xFFFF;
+        machine.audio.clear();
+    }
+    return static_cast<double>(laps) / kFrames;
+}
+
+} // namespace
+
+int main(int argc, char **argv) {
+    double limit = 1e9;
+    bool table = false;
+    for (int n = 1; n < argc; n++) {
+        if (!strcmp(argv[n], "--limit") && n + 1 < argc) {
+            limit = atof(argv[++n]);
+        } else if (!strcmp(argv[n], "--table")) {
+            table = true;
+        }
+    }
+    double sum = 0, worst = 0, off = 0;
+    int within1 = 0, within01 = 0;
+    const int count = static_cast<int>(sizeof(kProbes) / sizeof(kProbes[0]));
+    printf(table ? "| Probe | Board | Port | Port against the board | v2.0.0, as published |\n| --- | ---: | ---: | ---: | ---: |\n"
+                 : "%-14s %9s %9s %9s %9s\n",
+           "probe", "board", "port", "%", "v2.0.0 %");
+    for (const Probe &probe : kProbes) {
+        const double laps = Laps(probe, true);
+        const double percent = (laps / probe.board - 1) * 100;
+        printf(table ? "| %s | %.2f | %.2f | %+.2f%% | %+.2f%% |\n" : "%-14s %9.2f %9.2f %+9.3f %+9.2f\n", probe.name, probe.board, laps,
+               percent, probe.published);
+        sum += std::fabs(percent);
+        worst = std::max(worst, std::fabs(percent));
+        off = std::max(off, std::fabs(percent - probe.published));
+        within1 += std::fabs(percent) <= 1;
+        within01 += std::fabs(percent) <= 0.1;
+    }
+    printf("\n%d probes: %.3f%% from the board on average, %.3f%% at worst; %d within 1%%, %d within 0.1%%\n", count, sum / count, worst,
+           within1, within01);
+    printf("(largest difference from v2.0.0's published results: %.3f points)\n", off);
+    if (worst > limit) {
+        printf("FAILED: further from the board than %.2f%%\n", limit);
+        return 1;
+    }
+    return 0;
+}
