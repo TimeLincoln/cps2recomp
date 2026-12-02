@@ -6250,7 +6250,7 @@ int main(int argc, char **argv) {
             const SDL_FRect where = port::FitPicture(outWidth, outHeight, shapeColumns, shapeLines, port::DisplayShape(), port::DisplayScaling());
             if (SDL_Init(SDL_INIT_VIDEO) &&
                 port::Presenter::Render(shown.data(), across, lines, outWidth, outHeight, where, port::DisplayScaling(), drawn, error, zoomed,
-                                        port::SideArtNow() == port::SideArtMode::Blurred ? port::FeatureValue("side_art_blur") : -1)) {
+                                        port::SideArtNow() == port::SideArtMode::Blurred ? FeatureValue("side_art_blur") : -1)) {
                 WritePng(path.c_str(), drawn.data(), outWidth, outHeight);
                 return true;
             }
