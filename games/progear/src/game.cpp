@@ -42,7 +42,7 @@ namespace {
                 g_title.frames = 0;
             }
             const uint16_t mode = Ram16(kMode);
-            const bool there = mode != kModeWarning && mode != kModeLogos;
+            const bool there = !Starting() && mode != kModeLogos;
             if (g_title.skipping && (there || ++g_title.frames > 6000)) {
                 g_title.skipping = false;
             }
@@ -123,7 +123,7 @@ namespace {
     // (06C202: task 2 for player 1, 3 for player 2, a slot of 0x40 bytes each from FF2912, the second word the player),
     // and the ship put where that leaves it across.
     void StartShips() {
-        if (!g_shipsWanted || Ram16(kMode) != kModePlay) {
+        if (!g_shipsWanted || !Playing()) {
             return;
         }
         g_shipsWanted = false;
@@ -144,7 +144,7 @@ namespace {
     }
 
     void Cheats() {
-        if (Ram16(kMode) != kModePlay) {
+        if (!Playing()) {
             return;
         }
         for (int n = 0; n < kPlayers2; n++) {
