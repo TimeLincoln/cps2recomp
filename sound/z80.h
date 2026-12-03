@@ -81,6 +81,14 @@ public:
     uint8_t mode = 0;
 
     uint64_t cycles = 0; // clock cycles since reset
+    // Clocks the board makes it wait at each opcode fetch (M1: an instruction's first byte, and the one after a prefix):
+    // one on a CPS-1's QSound board (docs/TIMING.md), none elsewhere
+    unsigned opcodeWait = 0;
+    // (translated code's: `count` opcode fetches)
+    void OpcodeFetches(unsigned count) {
+        refresh = static_cast<uint8_t>(refresh + count);
+        cycles += count * opcodeWait;
+    }
     uint64_t budget = 0; // translated code stops at the first block that starts at or after this
     unsigned depth = 0;  // of translated routines calling one another on the host's stack
     Z80Bus &bus;
@@ -178,6 +186,11 @@ private:
     unsigned m_cycles = 0;
     bool m_jumped = false;  // the instruction went somewhere the translator cannot follow
 
+    // (the interpreter's: an opcode fetch's count in R and its wait, in the instruction's cycles)
+    void OpcodeFetched() {
+        refresh++;
+        m_cycles += opcodeWait;
+    }
     uint8_t Fetch();
     uint8_t FetchOpcode();
     uint16_t Fetch16();

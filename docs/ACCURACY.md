@@ -75,7 +75,8 @@ tracing every bus access of the FPGA core and every block of CPS-2 Recomp over t
 - on the CPS-1, the time to hand the bus over and back each time the DMA takes it.
 
 The CPS-1 has since been measured against **a real board** (2026-12-02, Coin-Op Collection's published numbers): 37 test
-loops within 0.1% of the board's, 0.017% on average, where it was 2.95% before. Where jtcps1 differs from the board the port now follows the
+loops within 0.1% of the board's, 0.017% on average, where it was 2.95% before. So are 24 of them on a Cadillacs and Dinosaurs
+board, whose QSound board's own ten are within 1%, 0.28% on average. Where jtcps1 differs from the board the port now follows the
 board, so the CPS-1 comparisons with jtcps1 above, made before, no longer hold to the frame. The numbers, before and
 after, and what they don't show: [ARCADE_ACCURACY.md](ARCADE_ACCURACY.md), "The CPS-1 against a real board".
 

@@ -50,6 +50,8 @@ Machine::Machine(const RomSet &roms)
     if (roms.board.cps1) {
         cpu.unwaitedLow = roms.board.qsound ? 0xF00000 : 0x400000;
         cpu.unwaitedHigh = roms.board.qsound ? 0xFF0000 : 0x800000;
+        cpu.soundBus = roms.board.qsound;
+        soundCpu.opcodeWait = roms.board.qsound ? 1 : 0;
     }
     Video::Sources sources;
     sources.graphics = roms.graphics.data();
@@ -134,6 +136,12 @@ void Machine::Reset() {
     m_rasterCounter[0] = m_rasterCounter[1] = m_rasterCounter[2] = 0;
     m_rasterReload[0] = m_rasterReload[1] = 0x1FF;
     m_rasterReload[2] = 0;
+    if (m_cps1) {
+        m_rasterCounter[0] = m_rasterCounter[1] = 0x1FF;
+        m_rasterReload[2] = 0x1FF;
+    }
+    cpu.accessAt = cpu.soundBusAt = 0;
+    cpu.soundBusPlace = 0;
     m_objectBank = 0;
     m_soundRunning = false;
     m_soundBank = 0;
@@ -235,6 +243,13 @@ void Machine::RunLine() {
             m_rasterCounter[n] = (m_rasterCounter[n] - 1) & 0x1FF;
         }
         raster = raster || m_rasterCounter[n] == 0;
+    }
+    if (HasCps1Counters()) {
+        // (a CPS-1's only count: the chip starts them again at the CPS-A's frame signal, four lines before line 0, and
+        // on this board they interrupt nothing: ReadCps1)
+        for (int n = 0; n < 2; n++) {
+            m_rasterCounter[n] = m_line == kLines - 4 ? m_rasterReload[n] : (m_rasterCounter[n] - 1) & 0x1FF;
+        }
     }
     m_rasterCounter[2] = m_rasterReload[2];
 
@@ -929,6 +944,14 @@ uint16_t Machine::ReadCps1(uint32_t address) {
         return static_cast<uint16_t>(address == 0x800144 ? product : product >> 16);
     }
     if (address >= 0x800140 && address < 0x800180) {
+        if (HasCps1Counters() && address >= 0x80014E && address <= 0x800152) {
+            // The CPS-B-21's raster counters, nine bits each: how far along the line (8 MHz, down from what was written),
+            // and two of lines. What was written is taken at the line's start, and the frame's
+            if (address == 0x80014E) {
+                return static_cast<uint16_t>((m_rasterCounter[2] - LineCycles() * 2 / 3) & 0x1FF);
+            }
+            return m_rasterCounter[(address - 0x800150) / 2];
+        }
         // (a chip with an ID gives it at its register, which some games check as they start: romset.h's Board; no
         // multiplier, and nothing else, to read)
         if (m_roms.board.idRegister && (address & 0x3E) == m_roms.board.idRegister) {
@@ -959,6 +982,9 @@ void Machine::WriteCps1(uint32_t address, uint16_t value, uint16_t mask) {
     }
     if (address >= 0x800140 && address < 0x800180) {
         combine(cpsB[(address & 0x3E) / 2]);
+        if (HasCps1Counters() && address >= 0x80014E && address <= 0x800152) { // (bit 15 says nothing here)
+            m_rasterReload[address == 0x80014E ? 2 : (address - 0x800150) / 2] = cpsB[(address & 0x3E) / 2] & 0x1FF;
+        }
         return;
     }
     if (address >= 0xF18000 && address < 0xF1A000) {
@@ -1253,6 +1279,21 @@ void Machine::Serialize(Archive &ar) {
             soundCpu.cycles = 0;
             soundCpu.SetInterruptLine(false);
         }
+    }
+    // (from version 20: the QSound board's bus, and a CPS-1's raster counters counted; a state from before has them as the
+    // board starts, and so has a board kept in one, which ends here or goes on with another section)
+    if (cpu.soundBus) {
+        if (ar.Saving() || ar.version >= 20 || (ar.version == 0 && !ar.AtEnd() && !ar.NextSectionMark())) {
+            ar.Pod(cpu.soundBusAt);
+            ar.Pod(cpu.soundBusPlace);
+            ar.Check(cpu.soundBusPlace < 0x20000);
+        } else {
+            cpu.soundBusAt = 0;
+            cpu.soundBusPlace = 0;
+        }
+    }
+    if (!ar.Saving() && ar.version != 0 && ar.version < 20 && HasCps1Counters()) {
+        m_rasterReload[0] = m_rasterReload[1] = m_rasterReload[2] = 0x1FF;
     }
 }
 

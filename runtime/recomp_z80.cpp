@@ -77,7 +77,7 @@ void Z80::Run(uint64_t until, Mode runMode) {
             m_afterEI = false;
             m_cycles = 0;
             m_jumped = false;
-            refresh++;
+            OpcodeFetched();
             Execute(FetchOpcode(), 0);
             cycles += m_cycles;
             if (m_jumped) {
@@ -105,7 +105,7 @@ void Z80::Run(uint64_t until, Mode runMode) {
         do {
             m_cycles = 0;
             m_jumped = false;
-            refresh++;
+            OpcodeFetched();
             Execute(FetchOpcode(), 0);
             cycles += m_cycles;
             interpreted++;
@@ -189,7 +189,7 @@ void Z80::RunChecked(uint64_t until) {
         if (m_afterEI) {
             m_afterEI = false;
             m_cycles = 0;
-            refresh++;
+            OpcodeFetched();
             Execute(FetchOpcode(), 0);
             cycles += m_cycles;
             continue;
@@ -220,7 +220,7 @@ void Z80::RunChecked(uint64_t until) {
         z80check::noting = true;
         do {
             m_cycles = 0;
-            refresh++;
+            OpcodeFetched();
             Execute(FetchOpcode(), 0);
             cycles += m_cycles;
         } while (!halted && tables.Inside(pc));
