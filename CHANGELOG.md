@@ -13,6 +13,8 @@
 - **Street Fighter Alpha 2 Gold** (by strygo too): the home version's Cammy and the rest in Zero 2 Alpha. The kit at
   [arcadepatches.com](https://arcadepatches.com/sfa2-gold/) makes it from your own `sfz2al` set and *Street Fighter Alpha
   Anthology* disc; show the launcher `sfa2g.zip`, with `sfz2al.zip` beside it.
+- **Street Fighter Alpha 2 EX** (by strygo too), the same way: Gold with a console mode, its own training mode, and more.
+  Its [kit](https://arcadepatches.com/sfa2-ex/) makes `sfa2ex.zip`.
 - **Bezels** (Display > Bezels and side art; issue #519): something beside a 4:3 picture on a wider window or screen, in
   every game, off unless chosen. Black or White, four patterns the game draws itself (Dusk, Carbon, Neon grid, Brushed
   metal), or **Your own**: the first .png or .bmp in a `bezels` folder beside the game's settings. The window opens 16:9

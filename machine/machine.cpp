@@ -686,7 +686,16 @@ void Machine::Write16(uint32_t address, uint16_t value) {
         VideoWritten(address);
         return;
     }
+    TellVideo(address, value, false);
     WriteRegister(address, value, 0xFFFF);
+}
+
+// A patched set writes the video's registers from code of its own too, which no watch knows (video/lifts.cpp): the
+// machine tells the native interface of every write there instead, before it is made
+void Machine::TellVideo(uint32_t address, uint16_t value, bool byte) {
+    if (cpu.patched && native_video::IsVideoRegister(address)) {
+        nativeVideo.GameWrites(cpu, address, value, byte);
+    }
 }
 
 void Machine::Write8(uint32_t address, uint8_t value) {
@@ -699,6 +708,7 @@ void Machine::Write8(uint32_t address, uint8_t value) {
         VideoWritten(address);
         return;
     }
+    TellVideo(address, value, true);
     if (address & 1) {
         WriteRegister(address & ~1u, value, 0x00FF);
     } else {
