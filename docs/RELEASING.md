@@ -6,7 +6,7 @@ every platform by hand.
 
 ## What a release is
 
-Four archives and the Android app, their checksums the launcher's four manifests and the CSL patcher, as a GitHub release of a tag. Nothing else:
+Four archives and the Android app, their checksums and the launcher's four manifests, as a GitHub release of a tag. Nothing else:
 a player sees the four downloads.
 
 | File | For |
@@ -17,7 +17,6 @@ a player sees the four downloads.
 | `CPS2Recomp-windows-x64.zip` | Windows 10 and 11, 64-bit |
 | `CPS2Recomp-android.apk` | Android 9 or later, 64-bit ARM (every game and the launcher in one app; signed with the release key) |
 | `SHA256SUMS.txt` | |
-| `csl-patcher.html` | `utils/`, as it is in the repository: not in the archives |
 | `update-macos.txt`, `update-linux-x86_64.txt`, `update-linux-arm64.txt`, `update-windows-x64.txt` | The launcher's updates: each system's manifest |
 
 The release's text is `tools/release/notes.sh`'s. At the top, the paragraph the version's section of `CHANGELOG.md`
@@ -76,8 +75,8 @@ code is not part of that source: it is made from the player's own ROM sets by th
    containers, Windows under Wine): the same picture hashes as the Mac's build. A person
    plays each archive on its system (picture, sound, a gamepad, the launcher's pages, a save state, training
    mode).
-6. `gh release upload vX.Y.Z build/release/CPS2Recomp-*.{zip,tar.gz,apk} build/release/SHA256SUMS.txt build/release/update-*.txt utils/*`
-   (eleven files; never the `-with-roms-DO-NOT-SHARE` APK), then publish the draft. A published release's files are never replaced: a fix is a new
+6. `gh release upload vX.Y.Z build/release/CPS2Recomp-*.{zip,tar.gz,apk} build/release/SHA256SUMS.txt build/release/update-*.txt`
+   (ten files; never the `-with-roms-DO-NOT-SHARE` APK), then publish the draft. A published release's files are never replaced: a fix is a new
    version. Publishing is what offers it to every launcher that checks, so the archives are played (step 5)
    first.
 
