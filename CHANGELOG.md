@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A new version is said in a pink banner under the launcher's tabs**, on every page, with Update and What's new, in place of
+  the Update drawer opening by itself in the Library.
+
 ## 2.2.0
 
 **Match replays, side art, less input lag, and the CPS-1 games timed to a real board.** Every fighting game now keeps
