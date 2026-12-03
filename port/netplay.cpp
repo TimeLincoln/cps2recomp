@@ -1889,7 +1889,7 @@ void Netplay::Queue(int from, const std::string &text, const Link *exceptLink, c
             link.unheard.push_back({link.said++, from, text, name});
         }
     }
-    if (settings.hosting) {
+    if (settings.hosting && viewersHear) {
         for (Viewer &viewer : viewers) {
             if (&viewer != exceptViewer) {
                 viewer.unheard.push_back({viewer.said++, from, text, name});
@@ -2205,7 +2205,7 @@ void Netplay::Take(Link &link, const uint8_t *data, size_t size) {
             link.heardUpTo++;
             const int machine = settings.hosting ? link.machine : from;
             if (!settings.hosting && from == kSpectator) {
-                if (!text.empty()) HearSpectator(name, text);
+                if (!text.empty() && viewersSpeak) HearSpectator(name, text);
             } else if (!text.empty() && machine >= 0 && machine < machines && (settings.watching || machine != local)) {
                 heard.push_back({machine, text});
                 if (settings.hosting) {
@@ -2906,9 +2906,14 @@ void Netplay::WatchPacket(const uint8_t *data, size_t size, const NetAddress &fr
         const std::string text = Printable(in.Text(), kChatMost);
         if (in.ok && n == v.heardUpTo) {
             v.heardUpTo++;
-            if (!text.empty()) {
+            if (!text.empty() && viewersSpeak) {
+                v.toldMuted = false;
                 HearSpectator(v.name, text);
                 Queue(kSpectator, text, nullptr, &v, v.name);
+            } else if (!text.empty() && !v.toldMuted) {
+                v.toldMuted = true;
+                v.unheard.push_back({v.said++, local, "Spectators are muted in this match.", ""});
+                SendChat(0);
             }
         }
         v.heard = NowMs();
