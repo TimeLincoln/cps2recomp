@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Progear from Japan's ROM set** (`games/progearj`, `progearj`: *Progear no Arashi*), with everything the USA release has, in
+  Progear's tile, in the **Version** list.
+- **Progear with two players**, or player 2 alone: a game started at a later stage has its ships, infinite ships works and
+  the hit boxes are drawn.
 - **Street Fighter II: Champion Edition from Japan's ROM set** (`games/sf2cej`, `sf2cejb`), with everything the World
   release has. Its program is laid out differently, so it is a port of its own: in Champion Edition's tile, in the
   **Version** list.
