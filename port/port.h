@@ -6,6 +6,7 @@
 
 #include "../machine/machine.h"
 #include "auto_ahead.h"
+#include "early_frame.h"
 #include "match_replay.h"
 #include "menu.h"
 #include "movie.h"
@@ -108,6 +109,7 @@ struct Options {
     int scale = 0;            // --scale: the window this many times the board's lines (0: the Display page's)
     int zoom = 0, zoomPlayer = 0; // --zoom SIZE:PLAYER: the camera's zoom from the start (zoom.h; SIZE 0-4, PLAYER 1 or 2, 3 both)
     uint64_t rollbackTest = 0;  // --rollback-test SEED: each frame run as online play's rollback would (RollbackTest)
+    bool earlyTest = false;     // --early-test: presses of several buttons first run with one of them (EarlyAmend)
     bool online = false;        // --host or --join: online play (netplay.h), as `net` says
     Netplay::Settings net;
     bool netSpectatorsRequested = false; // explicit --net-spectators, independent of any previous menu-hosted match
@@ -371,6 +373,7 @@ struct Port {
     void MatchConfirmed(const ConfirmedFrame &f);
     void MatchBefore(uint16_t *pressed);
     void MatchAfter();
+    void MatchAmend(const uint16_t *pressed);
     bool MatchPlay(const std::string &path, std::string &error);
     void MatchStop(bool putBack);
     void MatchSeek(int64_t to, bool afresh = false); // (afresh: from a kept state, even going on)
@@ -407,6 +410,22 @@ struct Port {
     // The machine and the game's sources, kept in memory and put back (run-ahead's and rollback's)
     void KeepState(std::vector<uint8_t> &data);
     void PutBackState(const std::vector<uint8_t> &data);
+    // Early frame (early_frame.h): a frame that a press started, kept so that it can be run again with the buttons that
+    // come before the board would have read them
+    struct Early {
+        bool started = false; // (set by the window: the frame about to run was started by a press)
+        bool pending = false; // (the last frame run can be run again: until EarlySettle, or the next frame)
+        uint16_t before[cps2recomp::Machine::kMaxPlayers] = {}, read[cps2recomp::Machine::kMaxPlayers] = {}; // (the controls of the frame before it, and its own)
+        std::vector<uint8_t> state; // (before it; online, Netplay's own)
+        size_t attempt = 0;         // (the practice point's controls before it)
+        uint64_t again = 0;         // (the frames run again: the log, as the game ends)
+    } early;
+    bool EarlyMay() const; // (whether a frame may be run again now; where not, a button starts none early)
+    // The last frame, run again with the buttons of `held` that have changed since: false where there is nothing to do.
+    // The controls kept of it (a movie's, the replays', rewind's) are put right with it
+    bool EarlyAmend(const uint16_t *held);
+    bool EarlyAgain();  // (the window's: EarlyAmend with `pad`, the frames ahead, and its sound unheard)
+    void EarlySettle(); // (the board would have read the controls: the frame is what it is, and online is sent)
     RollbackTest rollbackTest;
     void RollbackFrame(const uint16_t *real);
     // Online play (netplay.h): the other side found before the first frame, and each frame run through it

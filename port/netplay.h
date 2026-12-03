@@ -290,7 +290,11 @@ public:
     bool Ready(uint64_t frame);
     // The frame, with this machine's players' controls (People(Local()) of them, its first player's first): rollback
     // first if a guess was wrong, then the frame itself
-    void Frame(Port &port, const uint16_t *controls);
+    // (`hold`, Early frame's: its controls are not sent until SendHeld, Amend may change them until then)
+    void Frame(Port &port, const uint16_t *controls, bool hold = false);
+    // The frame just run, with other controls for this machine's players: run again, if it was run with them (no input delay)
+    void Amend(Port &port, const uint16_t *controls);
+    void SendHeld(); // (the controls held are sent)
     void BeginSet();
     const FirstTo &Set() const { return set; }
     bool SetFinished() const { return setFinished; }
@@ -487,6 +491,7 @@ private:
     using Controls = std::array<uint16_t, kMostSeats>;
     std::array<std::array<Controls, kInputs>, kMostMachines> inputs{};
     std::array<uint64_t, kMostMachines> upTo{}; // each machine's controls are known for the frames before this
+    bool holding = false;     // (Frame's `hold`: upTo[local] a frame short of the controls there are)
     uint64_t Slowest() const; // (the least of the other machines')
     // A machine this one talks to: for the host, each joining machine; for a joining machine, the host
     struct Link {

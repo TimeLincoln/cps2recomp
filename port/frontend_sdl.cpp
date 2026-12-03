@@ -9,7 +9,6 @@
 #include "../recomp-common/arcade_screen.h"
 #include "../recomp-common/crt_picture.h"
 #include "bindings.h"
-#include "early_frame.h"
 #include "gamepad_slots.h"
 #include "keyboard_input.h"
 #include "online_pad_queue.h"
@@ -621,7 +620,8 @@ int RunWindowed(Port &port) {
         }
         return held;
     };
-    uint64_t controlsRead = 0;
+    uint64_t controlsRead = 0, controlsBefore = 0; // (the last frame's, and the frame's before it)
+    bool again = false; // (the last frame to be run again with the buttons that came just after its first: early_frame.h)
     uint64_t earlyFrames = 0; // (how many frames a press started early: the log, as the game ends)
     bool running = true;
     // The CRT picture (the menu's command: recomp-common's crt_picture.h): a test grid in place of the game, which
@@ -1102,7 +1102,10 @@ int RunWindowed(Port &port) {
             for (int player = 0; player < Machine::kMaxPlayers; player++) {
                 port.pad[player] = pads[player] & ~heldAtClose;
             }
-            controlsRead = controlsHeld(); // (Early frame: what this frame reads, the wait below compared with it)
+            if (!again) { // (Early frame: what this frame reads, the wait below compared with it)
+                controlsBefore = controlsRead;
+                controlsRead = controlsHeld();
+            }
         }
 
         // The window takes the picture's shape again when that changes (widescreen, or the Display page's
@@ -1313,6 +1316,10 @@ int RunWindowed(Port &port) {
             }
             crtPicture.Start(Arcade().Geometry());
         }
+        if (again && (crtPicture.IsOpen() || port.menu.IsOpen())) {
+            again = false; // (the menu came first: the frame is what it is)
+            port.EarlySettle();
+        }
         if (crtPicture.IsOpen()) {
             recomp::sdl::CrtGeometry due;
             if (crtPicture.Due(SDL_GetTicksNS(), due)) {
@@ -1368,7 +1375,15 @@ int RunWindowed(Port &port) {
             onlinePads.Clear();
         }
         const uint64_t workFrom = NowNs();
-        const bool ran = port.Tick();
+        // (Early frame, run again: the last frame with the buttons that came since, shown in its place, its sound the first's)
+        const bool redone = again;
+        again = false;
+        const bool ran = redone ? port.EarlyAgain() : port.Tick();
+        if (redone && ran) {
+            controlsRead = EarlyAmendedAll(controlsBefore, controlsRead, controlsHeld());
+        } else if (redone) {
+            port.EarlySettle(); // (nothing to run again for after all: not looked at again)
+        }
         if (sampleOnline) {
             if (ran) onlinePads.Accepted();
             std::copy_n(live.begin(), localPeople, port.pad);
@@ -1407,14 +1422,14 @@ int RunWindowed(Port &port) {
             SDL_PutAudioStreamData(audio, made.data(), static_cast<int>(made.size() * sizeof(int16_t)));
         }
         // (the video being recorded: the game's sound as heard, the sound filter's and all; the soundtrack's below)
-        const bool recording = ran && port.recorder.Recording();
+        const bool recording = ran && !redone && port.recorder.Recording();
         std::vector<int16_t> recorded;
         if (recording) {
             recorded = made;
         }
         made.clear();
         bool musicFresh = false;
-        if (ran && port.soundtrackOn && port.soundtrack.Any()) {
+        if (ran && !redone && port.soundtrackOn && port.soundtrack.Any()) {
             // (fed as the game's sound is: the game's time's worth each frame, kept a frame or two ahead of the device)
             port.soundtrack.Make(port.machine->soundtrack.state, !FastForward() && !port.hurry, musicMade);
             musicFresh = true;
@@ -1460,7 +1475,7 @@ int RunWindowed(Port &port) {
         // presenter draws with SDL_GPU and the GPU can draw the frame: gpu_picture.h; else the CPU's picture)
         bool drawn = false;
         Arcade().WorkDone(); // (the frame run; drawing it and showing it are the presenter's, below)
-        if (ran) {
+        if (ran && !redone) {
             port.AutoAheadFrame(NowNs() - workFrom); // (run-ahead's Auto: the frame's work, not the wait for the screen)
         }
         if (port.gpuWanted && presenter.UsesGpu() && !presenter.Shaded() && !turned && !port.FramedColumns()) {
@@ -1510,14 +1525,18 @@ int RunWindowed(Port &port) {
         // clock can be and the screen's refreshes are followed; else to its handing over)
         const uint64_t up = Arcade().Handed();
         port.LagShown(ran, up ? up : SDL_GetTicksNS());
-        port.FrameShown(SDL_GetTicksNS());
+        if (!redone) {
+            port.FrameShown(SDL_GetTicksNS());
+        }
 
         if (syncScreen && !port.opt.unthrottled && !FastForward()) {
             // (paced by the screen: the picture just shown waited for its refresh; the frame delay waits before the next)
             nextFrame = Arcade().Shown();
         } else if (!port.opt.unthrottled && !FastForward()) {
             Arcade().BoardPace(arcadeMode); // (in an arcade mode, the rate as measured goes in the log)
-            nextFrame += static_cast<uint64_t>(kFrameNs);
+            if (!redone) {
+                nextFrame += static_cast<uint64_t>(kFrameNs);
+            }
             const uint64_t now = SDL_GetTicksNS();
             if (now > nextFrame && now - nextFrame > 100000000ull) {
                 nextFrame = now; // (fell far behind: start counting again)
@@ -1526,16 +1545,34 @@ int RunWindowed(Port &port) {
                 // still the board's: nextFrame, the board's clock, goes on as it was)
                 if (FeatureOn("early_frame") && !FeatureOn("display_vsync") && port.opt.moviePlay.empty() && !port.opt.autoPlay &&
                     !(port.net && port.net->Watching())) {
-                    // (Early frame: started as soon as the controls change, a button's change a moment later for those
-                    // pressed with it (early_frame.h), but never before the frame before was due, so it is at most a
-                    // frame early, and the frames after it keep the board's clock)
-                    EarlyFrame early;
+                    // (Early frame: started as soon as the controls change, but never before the frame before was due,
+                    // so it is at most a frame early, and the frames after it keep the board's clock. Until then a
+                    // frame a button started is run again with the buttons that come after it: early_frame.h)
                     const uint64_t earliest = nextFrame - static_cast<uint64_t>(kFrameNs);
+                    bool looked = false; // (the first look counts after that too: what came while the frame was run and shown)
                     for (uint64_t at = now; at < start; at = SDL_GetTicksNS()) {
-                        SDL_PumpEvents(); // (the keys' and the gamepads' state brought up to now; their events wait for the loop)
-                        if (early.Starts(controlsHeld(), controlsRead, at, earliest)) {
-                            earlyFrames++;
-                            break;
+                        if (at >= earliest || port.early.pending) {
+                            SDL_PumpEvents(); // (the keys' and the gamepads' state brought up to now; their events wait for the loop)
+                            const uint64_t held = controlsHeld();
+                            if (port.early.pending && (at < earliest || !looked)) {
+                                again = EarlyAmendedAll(controlsBefore, controlsRead, held) != controlsRead;
+                                if (again) {
+                                    break;
+                                }
+                            }
+                            looked = true;
+                            if (at >= earliest) {
+                                if (port.early.pending) {
+                                    port.EarlySettle();
+                                }
+                                // (a button's change starts a frame only where it can be run again for the others)
+                                const uint64_t changed = held ^ controlsRead;
+                                if (changed && (port.EarlyMay() || !(changed & (kEarlyButtons * 0x0001000100010001ull)))) {
+                                    earlyFrames++;
+                                    port.early.started = true;
+                                    break;
+                                }
+                            }
                         }
                         const uint64_t left = start - at;
                         if (left > 1500000) {

@@ -569,6 +569,21 @@ void Port::MatchBefore(uint16_t *pressed) {
     }
 }
 
+// (the last frame run again with other controls: Port::EarlyAmend)
+void Port::MatchAmend(const uint16_t *pressed) {
+    MatchReplay &r = matches;
+    if (!r.recording || r.made.frames == 0) {
+        return;
+    }
+    MatchReplay::Pads held{};
+    std::copy(pressed, pressed + held.size(), held.begin());
+    r.made.changes[r.made.frames - 1] = held;
+    r.lastHeld = held;
+    if (r.made.frames % MatchReplay::kHashEvery == 0) {
+        r.made.hashes[r.made.frames] = GameHash();
+    }
+}
+
 void Port::MatchAfter() {
     MatchReplay &r = matches;
     const Game &game = TheGame();

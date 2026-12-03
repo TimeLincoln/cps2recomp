@@ -65,6 +65,8 @@
 # Its packets are later than the others' (90 ms, give or take 30), so that the mode's first frames are run again: FRAME in a
 # fight (3000: Alpha 3's) with the match's Widescreen not the Ball battle's own (as here) is where settings the mode
 # changes, kept outside the save state, bring the two games apart.
+# EARLY=1: each machine's presses of several buttons are first run with one of them, then again with all, before they are
+# sent, as Early frame does (--early-test); each machine must have done so. With NET_DELAY=0 the host runs its frames again.
 # SEATS=FRAME:LAYOUT (a match of four, or of two): the host changes the seats at FRAME (issue #448: --net-command
 # FRAME:seats=LAYOUT, e.g. 1200:1.0.3.2 swaps the sides at four machines, 1200:1.0 at two); every machine must make it, the same frame, and the logs and the
 # replay of the host's record still be the same.
@@ -259,7 +261,7 @@ side() { # host | join..., then the program's arguments
     echo "$name sending with $profile ms:jitter:loss" >&2
     exec "build/$GAME/$GAME" --rom "$rom" --headless --frames "$frames" --settings "$work/online-$name.ini" \
         --eeprom "$work/online-$name.eeprom" --hash-log "$work/online-$name.txt" --net-service off \
-        --net-fake "$profile" ${SHOTS:+--shot-every "$SHOTS:$work/shot-$name-"} ${PRESENTS:+--present-every "$PRESENTS:$work/present-$name-"} "$@" 2> "$work/online-$name.err"
+        --net-fake "$profile" ${EARLY:+--early-test} ${SHOTS:+--shot-every "$SHOTS:$work/shot-$name-"} ${PRESENTS:+--present-every "$PRESENTS:$work/present-$name-"} "$@" 2> "$work/online-$name.err"
 }
 named() { # host | join... -> its name
     case "$1" in host) echo "Host P1" ;; join) echo "Joiner" ;; *) echo "Joiner ${1#join}" ;; esac
@@ -318,6 +320,11 @@ if [ -n "$first_to" ]; then
         fi
     done
     [ "$status" = 0 ] && echo "ok: all $machines playing machines took the host's $format choice"
+fi
+if [ -n "${EARLY:-}" ]; then
+    for name in host $joiners; do
+        grep -h '^early frame: ' "$work/online-$name.err" | sed "s/^/$name: /" | grep . || { echo "FAILED: $name ran no frame again"; status=1; }
+    done
 fi
 # (each machine's log ends where it last had every other's controls: the shortest is what all have)
 lines=$frames

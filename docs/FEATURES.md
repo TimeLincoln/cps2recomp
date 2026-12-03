@@ -63,20 +63,24 @@ It is kept by name (`run_ahead_id`), so a saved `run_ahead = 2` is still 2 frame
 **Early frame** (`early_frame`, `port/frontend_sdl.cpp`, the wait at the end of the frame loop) is off by default.
 While the loop waits for the board's next frame (VSync off), it looks at the keys and the players' gamepads every half
 millisecond (`SDL_PumpEvents`, then the bindings read as the frame reads them). If they differ from what the last frame
-read, a press or a release, the next frame starts early: at once for a direction, 8 ms after the first button for
-buttons (`port/early_frame.h`), or at the board's own time if that is sooner. A frame never starts before the frame before it was due, so
+read, a press or a release, the next frame starts at once. A frame never starts before the frame before it was due, so
 it is at most one frame early, and the frames after it are due on the board's clock as before: the game's speed is
 unchanged, only the frame a press lands in comes sooner. The picture before it is shown for less than a frame.
 - Saves the wait for the board's next read of the controls, 0 to 16.7 ms (8 on average). Measured with the lag probe
   (ssf2t's input display, ScreenCaptureKit's display times, 120 Hz in a window, VSync off): 16.5 and 17.4 ms mean
   without it, 10.1 and 10.7 ms with it, 60 presses each.
-- Why buttons wait: fingers meant together land a few milliseconds apart. A frame started by the first button read it
-  alone and the others a frame later, so a move of three buttons at once (Zangief's lariat) hardly ever came out. Buttons
-  within 8 ms of each other are now apart only as often as on the board, when its read falls between them. The wait
-  costs part of the gain for buttons: about 2 ms on average is left of the 8, worked out, not measured. A direction
-  keeps all of it. The numbers above were measured before the wait. `make check-early-frame` (no game data).
-- Online it is each player's own (`Netplay::Shared`, like run-ahead): the frame that runs early takes the controls
-  then and sends them, so the other machine has them sooner. Nothing in the protocol changes.
+- **Buttons pressed together are read together** (`port/early_frame.h`, `Port::EarlyAmend`). Fingers meant together land a
+  few milliseconds apart, and the frame the first starts has it alone (Zangief's lariat is three buttons). So that frame
+  is kept: a button that changes before the board would have read the controls puts it back and runs it again with both, and
+  its picture is shown in place of the first. Buttons are read apart only when they would be on the board, and the first
+  one still shows at once. The frame's sound is the first run's. Directions are not added: each has its own frame, so a
+  motion is never shortened. Where a frame can't be run again (rapid fire, and where run-ahead stays off), only directions, Start
+  and Coin start a frame early.
+- Online it is each player's own (`Netplay::Shared`, like run-ahead). A frame a button started is sent once the board
+  would have read it, when nothing can be added any more; one a direction started is sent at once, so the other machine
+  has it sooner. Nothing in the protocol changes.
+- Checks: `make check-early-frame` (which presses are added, no game data), `make GAME=<id> check-early` (every frame's
+  state the same whether the buttons come together or a moment apart) and `EARLY=1 NET_DELAY=0 make GAME=<id> check-online`.
 - With VSync on it does nothing (the frame would still wait for the screen's refresh), nor in a movie, the auto play or
   watching a match. The log says how many frames started early when the game ends.
 
