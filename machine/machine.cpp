@@ -931,17 +931,27 @@ uint16_t Machine::ReadCps1(uint32_t address) {
         const size_t at = (address - 0xF00000) / 2;
         return static_cast<uint16_t>(0xFF00 | (at < m_roms.soundProgram.size() ? m_roms.soundProgram[at] : 0xFF));
     }
-    if (address == 0x800176 && !m_roms.board.qsound) {
+    const Board &board = m_roms.board;
+    if (board.players34[0] && address >= 0x800140 && address < 0x800180 &&
+        ((address & 0x3E) == board.players34[0] || (address & 0x3E) == board.players34[1])) {
+        // The classic CPS-1's C-board with players 3 and 4 (Captain Commando), as a QSound board has them at F1C000
+        const uint16_t p = players[(address & 0x3E) == board.players34[0] ? 2 : 3];
+        const unsigned pressed = (p & 0x3F) | ((p & kCoin) ? 0x40 : 0) | ((p & kStart) ? 0x80 : 0);
+        const uint16_t byte = static_cast<uint16_t>(~pressed & 0xFF);
+        return static_cast<uint16_t>((byte << 8) | byte);
+    }
+    if (address == 0x800176 && !board.qsound) {
         // The classic CPS-1's kicks (Street Fighter II's three more buttons): player 1's in bits 0-2, player 2's in
         // bits 4-6, light to hard, pressed as 0
         auto kicks = [](uint16_t p) { return static_cast<unsigned>((p >> 7) & 7); };
         return static_cast<uint16_t>(~(kicks(p1) | (kicks(p2) << 4)));
     }
-    if ((address == 0x800144 || address == 0x800146) && !m_roms.board.qsound) {
-        // The classic CPS-1's CPS-B-21 multiplies the words written at 800140 and 800142 (Street Fighter II looks up
-        // its jump tables with it): the product's low word, then its high one
-        const uint32_t product = static_cast<uint32_t>(cpsB[0]) * cpsB[1];
-        return static_cast<uint16_t>(address == 0x800144 ? product : product >> 16);
+    if (!board.qsound && address >= 0x800140 && address < 0x800180 &&
+        ((address & 0x3E) == board.multiply[2] || (address & 0x3E) == board.multiply[3])) {
+        // The classic CPS-1's CPS-B-21 multiplies the words written at two of its registers (800140 and 800142 unless the board
+        // says: Street Fighter II looks up its jump tables with it): the product's low word, and its high one
+        const uint32_t product = static_cast<uint32_t>(cpsB[board.multiply[0] / 2]) * cpsB[board.multiply[1] / 2];
+        return static_cast<uint16_t>((address & 0x3E) == board.multiply[2] ? product : product >> 16);
     }
     if (address >= 0x800140 && address < 0x800180) {
         if (HasCps1Counters() && address >= 0x80014E && address <= 0x800152) {
@@ -1120,22 +1130,25 @@ bool Machine::LeaveSoundRequest(const uint8_t request[16]) {
 // Only the multiplier operands need trial side effects. RAM writes stay in the checker's overlay;
 // sound requests, video writes and other I/O are applied once by the reference interpreter.
 void Machine::BeginCheck() {
-    std::copy(cpsB, cpsB + 2, m_checkFactors);
+    m_checkFactors[0] = cpsB[m_roms.board.multiply[0] / 2];
+    m_checkFactors[1] = cpsB[m_roms.board.multiply[1] / 2];
 }
 void Machine::CheckWrite(uint32_t address, unsigned size, uint32_t value) {
     if (!m_cps1) return;
     const unsigned bytes = 1u << size;
     for (unsigned i = 0; i < bytes; ++i) {
         const uint32_t at = ((address + i) & 0xFFFFFF) & ~0x4000u;
-        if (at < 0x800140 || at >= 0x800144) continue;
+        const uint32_t word0 = at & 0x3E;
+        if (at < 0x800140 || at >= 0x800180 || (word0 != m_roms.board.multiply[0] && word0 != m_roms.board.multiply[1])) continue;
         const unsigned shift = (at & 1) ? 0 : 8;
-        auto &word = cpsB[(at - 0x800140) / 2];
+        auto &word = cpsB[word0 / 2];
         const uint16_t byte = static_cast<uint8_t>(value >> (8 * (bytes - 1 - i)));
         word = static_cast<uint16_t>((word & ~(0xFFu << shift)) | (byte << shift));
     }
 }
 void Machine::EndCheck() {
-    std::copy(m_checkFactors, m_checkFactors + 2, cpsB);
+    cpsB[m_roms.board.multiply[0] / 2] = m_checkFactors[0];
+    cpsB[m_roms.board.multiply[1] / 2] = m_checkFactors[1];
 }
 
 uint8_t Machine::ReadClassic(uint16_t address) {

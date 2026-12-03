@@ -251,6 +251,25 @@ RomList ParseRomList(const char *program, const char *graphics, const char *soun
             if (word.rfind("pairs=", 0) == 0) {
                 list.board.programPairs = atoi(word.c_str() + 6);
             }
+            // (hex register offsets, commas between: Board::multiply and players34)
+            auto offsets = [&word](const char *key, uint8_t *to, int count) {
+                const size_t length = strlen(key);
+                if (word.compare(0, length, key) != 0) {
+                    return;
+                }
+                const char *at = word.c_str() + length;
+                for (int n = 0; n < count; n++) {
+                    char *end;
+                    const unsigned long value = strtoul(at, &end, 16);
+                    if (end == at) {
+                        return;
+                    }
+                    to[n] = static_cast<uint8_t>(value & 0x3E);
+                    at = *end == ',' ? end + 1 : end;
+                }
+            };
+            offsets("mult=", list.board.multiply, 4);
+            offsets("in34=", list.board.players34, 2);
         }
     }
     if (list.board.cps1) {
@@ -392,7 +411,7 @@ std::vector<std::string> SetsThere(const std::string &path, const RomList &list)
     std::vector<uint32_t> found;
     auto has = [&](const std::string &name, const std::vector<RomFile> &program, const std::vector<RomFile> &key) {
         const Places beside = PlacesBeside(path, name);
-        auto file = [&](const RomFile &one) {
+        auto single = [&](const RomFile &one) {
             // (the regions share most of their program: a file found once is not unpacked again)
             if (one.crc && std::find(found.begin(), found.end(), one.crc) != found.end()) {
                 return true;
@@ -402,6 +421,9 @@ std::vector<std::string> SetsThere(const std::string &path, const RomList &list)
                 return true;
             }
             return ReadFile(beside, one, data, error);
+        };
+        auto file = [&](const RomFile &one) {
+            return one.parts.empty() ? single(one) : std::all_of(one.parts.begin(), one.parts.end(), single);
         };
         // (the key first: a small file, and every region has its own)
         return std::all_of(key.begin(), key.end(), file) && std::all_of(program.begin(), program.end(), file);
@@ -438,8 +460,24 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
         set.program.clear();
         for (size_t n = 0; n < program.size(); n++) {
             if (!program[n].parts.empty()) {
-                why = "game.cfg: the program's files are not joined with '+' (a pair of byte-wide files: board's pairs=N)";
-                return false;
+                // (a pair joined with '+': the first file's bytes are the words' even ones, the second's the odd ones)
+                std::vector<uint8_t> even;
+                if (program[n].parts.size() != 2) {
+                    why = "game.cfg: the program's files are joined with '+' in twos (the even bytes, then the odd ones)";
+                    return false;
+                }
+                if (!readFile(program[n].parts[0], why)) {
+                    return false;
+                }
+                even.swap(data);
+                if (!readFile(program[n].parts[1], why)) {
+                    return false;
+                }
+                for (size_t i = 0; i < even.size() && i < data.size(); i++) {
+                    set.program.push_back(even[i]);
+                    set.program.push_back(data[i]);
+                }
+                continue;
             }
             if (!readFile(program[n], why)) {
                 return false;
