@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Bezels** (Display > Bezels and side art; issue #519): something beside a 4:3 picture on a wider window or screen, in
+  every game, off unless chosen. Black or White, four patterns the game draws itself (Dusk, Carbon, Neon grid, Brushed
+  metal), or **Your own**: the first .png or .bmp in a `bezels` folder beside the game's settings. The window opens 16:9
+  with them and the picture keeps its shape in the middle. Side art's pictures go over them, and Blurred game takes their
+  place. The Side art page is now called **Bezels and side art**, and a window takes its new shape as soon as either is
+  turned on or off.
 - **Choose the region in the launcher**: with several regions' ROM sets of a game (Marvel vs. Capcom's Europe and Japan,
   say), in one zip or side by side, its page has a **Region** list.
 - **Online: fewer matches that connect only when the other player hosts.** A player joining a host on a strict network now
