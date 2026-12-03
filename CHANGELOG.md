@@ -7,6 +7,12 @@
   kit at [arcadepatches.com](https://arcadepatches.com/vsav-restoration/) and show the launcher `vsavru.zip`, with
   `vsavj.zip` beside it. Training, the modes, widescreen and online play work as in Vampire Savior; online, both players
   need the same one of the two.
+- **Bezels** (Display > Bezels and side art; issue #519): something beside a 4:3 picture on a wider window or screen, in
+  every game, off unless chosen. Black or White, four patterns the game draws itself (Dusk, Carbon, Neon grid, Brushed
+  metal), or **Your own**: the first .png or .bmp in a `bezels` folder beside the game's settings. The window opens 16:9
+  with them and the picture keeps its shape in the middle. Side art's pictures go over them, and Blurred game takes their
+  place. The Side art page is now called **Bezels and side art**, and a window takes its new shape as soon as either is
+  turned on or off.
 - **Choose the region in the launcher**: with several regions' ROM sets of a game (Marvel vs. Capcom's Europe and Japan,
   say), in one zip or side by side, its page has a **Region** list.
 - **Online: fewer matches that connect only when the other player hosts.** A player joining a host on a strict network now
@@ -14,6 +20,10 @@
   router, and the relay's, are kept open.
 - **A new version is said in a pink banner under the launcher's tabs**, on every page, with Update and What's new, in place of
   the Update drawer opening by itself in the Library.
+- **Progear: Japanese voices.** A switch on the Game page: the characters speak, as in the Japanese version. The voices are
+  in every version's ROMs, and the USA and Asian versions leave them out. Off unless chosen; online, the host's choice.
+- **The list of every game's songs** (docs/SONGS.md), for a custom soundtrack, now has Cyberbots, Dimahoo, Final Fight,
+  Progear and the two CSL editions of Hyper Fighting.
 
 ## 2.2.0
 

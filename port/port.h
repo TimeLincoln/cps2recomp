@@ -6,6 +6,7 @@
 
 #include "../machine/machine.h"
 #include "auto_ahead.h"
+#include "bezel.h"
 #include "early_frame.h"
 #include "match_replay.h"
 #include "menu.h"
@@ -205,6 +206,7 @@ struct Port {
     SideArt sideArt;
     bool sideArtTried = false;
     std::string SideArtFolder() const; // (side-art/ beside the saves)
+    std::string BezelFolder() const;   // (Your own bezel's, bezel.h: bezels/ beside settings.ini; "": no settings)
     void SideArtFrame();               // (a picture's time, with Side art on: loaded, chosen; frontend_sdl.cpp)
     // The scene export (scene.h, issue #366): Shift+F12 or the Scene export page's Save scene, the picture and each of the
     // board's layers by itself, in the player's folder's exports/scenes/; Ctrl+F12 or Record clip, the same for each frame
@@ -641,10 +643,17 @@ void StartOnAndroid();
 // the window, and how many times the board's lines the window opens
 Scaling DisplayScaling();
 Shape DisplayShape();
-// The Side art page's choice (main.cpp): nothing beside the picture, the game's pictures (one each side, or one across
+// The page under Display of what fills the window beside the picture: the bezels and Side art
+inline constexpr const char *kBesidePage = "Bezels and side art";
+Bezel DisplayBezel(); // (its Bezels: bezel.h)
+// Its Side art's choice (main.cpp): nothing beside the picture, the game's pictures (one each side, or one across
 // both: side_art.h), or the game itself blurred (backdrop.h), which a game with no pictures has too
 enum class SideArtMode { Off, On, Split, Blurred };
 SideArtMode SideArtNow();
+// Something is to be shown beside the picture, so the window opens 16:9 at least
+inline bool BesideWanted() {
+    return DisplayBezel() != Bezel::Off || SideArtNow() != SideArtMode::Off;
+}
 // The size an SVG of the board's pixels is shown at (model/image_files.h, WriteSvg; issue #368): three times its rows
 // tall, its pixels as the Display page shows them (on the board's 4:3 screen narrower than tall; or square)
 inline void SvgSize(int columns, int rows, double &width, double &height) {

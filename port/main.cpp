@@ -564,7 +564,7 @@ bool BoardTimingWanted() {
 #ifndef __ANDROID__
 // (side_art_blur: how wide Blurred game's blur is, backdrop.h's BackdropDivisor; changed live, as Side art is)
 static void SideArtBlurFeature() {
-    TheGame().features.push_back({"side_art_blur", "Side art", "Side art blur",
+    TheGame().features.push_back({"side_art_blur", kBesidePage, "Side art blur",
                                   "With Side art on Blurred game: how blurred the sides are. Medium: the game still made "
                                   "out behind the blur. Light: half as blurred, the game plainer. Heavy: twice as "
                                   "blurred, its shapes soft.",
@@ -708,6 +708,23 @@ void RegisterPortFeatures() {
                                       "the cabinet showed it. On its side: as the board draws it, for a screen turned on its side.",
                                       0, {"Upright", "On its side"}});
     }
+    // (the page of what fills the window beside the picture: kBesidePage)
+#ifdef __ANDROID__
+    TheGame().pages.push_back({kBesidePage, "Display", "What fills the screen beside the picture: bezels."});
+#elif defined(GAME_SIDE_ART_LINES)
+    TheGame().pages.push_back({kBesidePage, "Display", "What fills the window beside the picture: bezels, the game's own pictures, or a blur of the game."});
+#else
+    TheGame().pages.push_back({kBesidePage, "Display", "What fills the window beside the picture: bezels, or a blur of the game."});
+#endif
+    // (display_bezel: bezel.h, issue #519; the window opens 16:9 with one)
+    TheGame().features.push_back({"display_bezel", kBesidePage, "Bezels",
+                                  "What fills the window or screen beside a picture narrower than it (4:3 on a widescreen or "
+                                  "ultrawide screen). With bezels the window opens 16:9 and the picture keeps its shape in the "
+                                  "middle. Black or White, a pattern (Dusk, Carbon, Neon grid, Brushed metal), or Your own: the "
+                                  "first .png or .bmp in the bezels folder beside the game's settings, as large as covers the "
+                                  "screen, its middle in the middle (a 16:9 picture with a 4:3 hole suits a 16:9 screen).",
+                                  0, std::vector<const char *>(std::begin(kBezelChoices), std::end(kBezelChoices)),
+                                  std::vector<const char *>(std::begin(kBezelIds), std::end(kBezelIds))});
     // (side_art*: side_art.h, the game's own pictures beside the picture, made from the player's ROM set by this program
     // run again, by the launcher; not on Android, where it cannot be. Blurred game, backdrop.h, needs no pictures and is in
     // every game: one with none has only that. Kept by name (Feature::ids), so that a game's choice stays what it was when
@@ -728,24 +745,23 @@ void RegisterPortFeatures() {
                 pictures.push_back(name.c_str());
             }
         }
-        TheGame().pages.push_back({"Side art", "Display", "What fills the room beside the picture in a wide window: the game's own pictures, or a blur of the game."});
-        TheGame().features.push_back({"side_art", "Side art", "Side art",
+        TheGame().features.push_back({"side_art", kBesidePage, "Side art",
                                       "What fills the room a 4:3 picture leaves in a wide window (with widescreen on, only what is "
                                       "left beside its wider picture): the game's own pictures (its title, the art of its opening and "
                                       "its fighters' portraits), or a blur of the game itself. On: one each side. Split: one picture across both sides, its "
                                       "left half on the left and its right half on the right. Made from your ROM set on the launcher "
                                       "(Tools > Make side art), never while a game plays, and kept in the game's saves folder (side-art/); "
-                                      "your own left.png, right.png or split.png there is shown instead. Blurred game: no pictures "
-                                      "needed: each side shows the game's own picture as it plays, enlarged to cover the side, blurred "
-                                      "and dimmed. With it on the window opens 16:9.",
+                                      "your own left.png, right.png or split.png there is shown instead. Over the bezel, where there is "
+                                      "one. Blurred game: no pictures needed: each side shows the game's own picture as it plays, "
+                                      "enlarged to cover the side, blurred and dimmed, in place of the bezels. With it on the window opens 16:9.",
                                       0, {"Off", "On", "Split", "Blurred game"}, {"off", "on", "split", "blur"}, {"off", "on", "split"}});
         SideArtBlurFeature();
-        TheGame().features.push_back({"side_art_size", "Side art", "Side art size",
+        TheGame().features.push_back({"side_art_size", kBesidePage, "Side art size",
                                       "Fit: each picture whole, as large as fits, over a blurred copy of itself. Fill: made as large as "
                                       "fills the side, cut where it is larger.",
                                       0, {"Fit", "Fill"}});
         if (pictures.size() > 2) {
-            TheGame().features.push_back({"side_art_picture", "Side art", "Side art picture",
+            TheGame().features.push_back({"side_art_picture", kBesidePage, "Side art picture",
                                           fighters ? "Which pictures: Title and opening (the game's title on the left and a picture from "
                                                      "its opening on the right; Split: the title); Follow the fighters: in a match, each player's fighter's portrait "
                                                      "on their side (from character select), the game's own between matches; or one of them "
@@ -756,11 +772,10 @@ void RegisterPortFeatures() {
         }
     }
 #else
-    TheGame().pages.push_back({"Side art", "Display", "What fills the room beside the picture in a wide window: a blur of the game."});
-    TheGame().features.push_back({"side_art", "Side art", "Side art",
+    TheGame().features.push_back({"side_art", kBesidePage, "Side art",
                                   "What fills the room a 4:3 picture leaves in a wide window (with widescreen on, only what is left "
                                   "beside its wider picture). Blurred game: each side shows the game's own picture as it plays, "
-                                  "enlarged to cover the side, blurred and dimmed. With it on the window opens 16:9.",
+                                  "enlarged to cover the side, blurred and dimmed, in place of the bezels. With it on the window opens 16:9.",
                                   0, {"Off", "Blurred game"}, {"off", "blur"}});
     SideArtBlurFeature();
 #endif
@@ -981,6 +996,9 @@ void RegisterPortFeatures() {
 
 Scaling DisplayScaling() {
     return static_cast<Scaling>(std::clamp(FeatureValue("display_scaling"), 0, 2));
+}
+Bezel DisplayBezel() {
+    return static_cast<Bezel>(std::clamp(FeatureValue("display_bezel"), 0, static_cast<int>(std::size(kBezelChoices)) - 1));
 }
 SideArtMode SideArtNow() {
     const int choice = FeatureValue("side_art");
@@ -1467,6 +1485,10 @@ std::string Port::ShaderPreset() const {
         }
     }
     return PathText(program / "shaders" / kShaderPresets[value - 1]);
+}
+
+std::string Port::BezelFolder() const {
+    return opt.settingsPath.empty() ? "" : PathText(TextPath(opt.settingsPath).parent_path() / "bezels");
 }
 
 std::string Port::SoundtrackFolder() const {
@@ -6447,9 +6469,14 @@ int main(int argc, char **argv) {
             const int outWidth = p.opt.presentWidth > 0 ? p.opt.presentWidth
                                                         : static_cast<int>(std::lround(outHeight * port::PictureShape(shapeColumns, shapeLines, port::DisplayShape(), 4.0f / 3.0f)));
             const SDL_FRect where = port::FitPicture(outWidth, outHeight, shapeColumns, shapeLines, port::DisplayShape(), port::DisplayScaling());
+            // (the bezels under it, as the window has them: frontend_sdl.cpp; not Side art's pictures)
+            const bool blurred = port::SideArtNow() == port::SideArtMode::Blurred;
+            std::vector<uint32_t> bezel;
+            int bezelWidth = 0, bezelHeight = 0;
+            const bool bezels = port::MakeBezel(blurred ? port::Bezel::Off : port::DisplayBezel(), outWidth, outHeight, where, p.BezelFolder(), bezel, bezelWidth, bezelHeight);
             if (SDL_Init(SDL_INIT_VIDEO) &&
                 port::Presenter::Render(shown.data(), across, lines, outWidth, outHeight, where, port::DisplayScaling(), drawn, error, zoomed,
-                                        port::SideArtNow() == port::SideArtMode::Blurred ? FeatureValue("side_art_blur") : -1)) {
+                                        blurred ? FeatureValue("side_art_blur") : -1, bezels ? bezel.data() : nullptr, bezelWidth, bezelHeight)) {
                 WritePng(path.c_str(), drawn.data(), outWidth, outHeight);
                 return true;
             }
