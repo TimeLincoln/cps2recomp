@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Online: fewer matches that connect only when the other player hosts.** A player joining a host on a strict network now
+  answers the address the host is really heard from. A host that has waited a while stays reachable: its port on the
+  router, and the relay's, are kept open.
 - **A new version is said in a pink banner under the launcher's tabs**, on every page, with Update and What's new, in place of
   the Update drawer opening by itself in the Library.
 

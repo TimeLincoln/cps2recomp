@@ -254,6 +254,11 @@ and how many.
   that way; nothing is set in the router's settings. The forward is taken away when the match is over. The log says
   whether the router made it (`online: the router forwards a port`) or why not (`online: no forward from the router:
   ...`). `--net-forward off` doesn't ask.
+- **Whichever of the two hosts**: a strict router gives each place it sends to a port of its own, so the host's packets
+  can come from another port than the service told. The joining game answers the port it hears, as a host always did
+  (`online: the host was heard from another address than it told`). A waiting host keeps its port open on the router
+  and tells the service when its address changes, so a code works after a long wait too. Where neither network lets a
+  direct packet in, the two meet through the relay, after three seconds of trying without it.
 - **Joining by address** works too, without the service: on a home network, the host's own address (the Online card
   lists it); over the internet, the host's public address with UDP port 7845 forwarded to it on the router (`--host
   7900` and `--join ADDRESS:7900` for another port); or a VPN such as [Tailscale](https://tailscale.com). That is
