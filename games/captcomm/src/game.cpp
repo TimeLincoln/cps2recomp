@@ -22,6 +22,8 @@ void ModesState(Archive &ar);
 void RegisterModes();
 void TitleFrame(Machine &machine);
 void RegisterTitle();
+void RegisterWide();
+void WideFrame(Machine &machine);
 
 namespace {
     using namespace captcomm;
@@ -44,6 +46,7 @@ namespace {
 
     void BeforeFrame(Machine &machine) {
         ModesBeforeFrame(machine);
+        WideFrame(machine);
         if (machine.testSwitch || ChoicesLeftOut()) {
             return;
         }
@@ -96,6 +99,7 @@ void RegisterGame() {
 
     AddHook(kGameBegins, "OnGameBegins", OnGameBegins);
     RegisterModes();
+    RegisterWide();
 
     g.beforeFrame = BeforeFrame;
     g.frame = Frame;

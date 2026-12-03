@@ -10,7 +10,9 @@
 namespace cps2recomp::captcomm {
 
 // The game's flow
+constexpr uint32_t kGameTask = 0xFF806C;    // byte: not 0 while the game's task runs (the scheduler's slot 20: 000D94, 000DC6)
 constexpr uint32_t kStep = 0xFFA800;       // word: the game task's step (002DC0: 2 a new game is set up, A play)
+constexpr uint16_t kStepPlay = 0xA;         // (002EA0)
 constexpr uint32_t kShow = 0xFFA806;       // word: the attract show's part (002D06), below
 constexpr uint32_t kShowStep = 0xFFA808;   // word: the part's own step
 constexpr uint32_t kRealGame = 0xFFA8BA;   // byte: 1 in a game (001CF0 to 00E6E0); also in the show's story and title
