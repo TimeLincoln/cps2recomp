@@ -6,7 +6,7 @@
   itself and the rest was read a frame later. Moves of several buttons (Zangief's lariat) hardly ever came out, and a
   button pressed a moment before its direction lost it (a throw, a low kick). That frame is now run again with what comes
   before the board would have read the controls, and shown in place of the first. The first press still shows at once.
-  With Early frame off, nothing changes.
+  With Early frame off, nothing changes. It is marked **(experimental)** in the menu and the launcher.
 - **Online, the menu opens on the second press**: the first press of Esc (or the gamepad's menu button) in a match says
   "Press again for the menu", so one by mistake no longer opens it. One press still closes it.
 - **The chat's text is small unless you choose Normal** (Chat text, on the launcher's Online page; a choice made before

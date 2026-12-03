@@ -60,7 +60,7 @@ It is kept by name (`run_ahead_id`), so a saved `run_ahead = 2` is still 2 frame
   `CPS2RECOMP_AHEAD_LOG=1` says each change of Auto's level and why; `CPS2RECOMP_AHEAD_FORCE_CYCLE=N` forces the
   level through every change every N frames, for the check.
 
-**Early frame** (`early_frame`, `port/frontend_sdl.cpp`, the wait at the end of the frame loop) is off by default.
+**Early frame** (`early_frame`, `port/frontend_sdl.cpp`, the wait at the end of the frame loop) is experimental, and off by default.
 While the loop waits for the board's next frame (VSync off), it looks at the keys and the players' gamepads every half
 millisecond (`SDL_PumpEvents`, then the bindings read as the frame reads them). If they differ from what the last frame
 read, a press or a release, the next frame starts at once. A frame never starts before the frame before it was due, so

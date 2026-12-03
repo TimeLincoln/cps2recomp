@@ -639,7 +639,7 @@ void RegisterPortFeatures() {
                                   "player's moves in the frames ahead are guessed, and put right as they come.",
                                   0, port::kRunAheadChoices, port::kRunAheadIds, port::kRunAheadNumbered});
     // (early_frame: frontend_sdl.cpp, the wait for the next frame)
-    TheGame().features.push_back({"early_frame", "Game", "Early frame",
+    TheGame().features.push_back({"early_frame", "Game", "Early frame (experimental)",
                                   "A press or a release starts the game's next frame at once, instead of waiting for the "
                                   "board's next one: up to a frame (8 ms on average) taken off the input lag, beside what "
                                   "run-ahead takes. The frames after it keep the board's pace, so the game's speed is the "
