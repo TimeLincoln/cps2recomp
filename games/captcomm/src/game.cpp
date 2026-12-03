@@ -22,6 +22,7 @@ void ModesState(Archive &ar);
 void RegisterModes();
 void TitleFrame(Machine &machine);
 void RegisterTitle();
+void RegisterMusic(Game &g);
 void RegisterWide();
 void WideFrame(Machine &machine);
 
@@ -100,6 +101,7 @@ void RegisterGame() {
     AddHook(kGameBegins, "OnGameBegins", OnGameBegins);
     RegisterModes();
     RegisterWide();
+    RegisterMusic(g);
 
     g.beforeFrame = BeforeFrame;
     g.frame = Frame;
