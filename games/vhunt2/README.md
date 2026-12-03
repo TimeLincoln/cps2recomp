@@ -160,6 +160,13 @@ Vampire Hunter 2 comes with [CPS-2 Recomp](../../README.md#getting-started): ope
 beside Vampire Hunter 2. From a terminal, `cps2recomp-launcher --play vhunt2` starts it straight away; the game's own
 program (`vhunt2`, beside the launcher) runs by itself too: `vhunt2 --help` lists what it takes.
 
+### In English
+
+The [English Translation](https://arcadepatches.com/vhunt2-english/) by Steve Gordon (strygo) is the whole game in English, as *Night Warriors 2*, its 225 win quotes, endings and dialogue included. The patch is not included: get its kit
+there, make the set from your own `vhunt2.zip` as its readme says, and show the launcher the `vhunt2s01.zip` it makes (in
+`out/hbmame`), with `vhunt2.zip` beside it. It is then in the launcher's Version list on this game, with everything this port
+adds. Version rc3 is the one supported.
+
 ## Building from source
 
 With your own ROM set in `rom/vhunt2/` (ignored by Git), from the repository's top:
