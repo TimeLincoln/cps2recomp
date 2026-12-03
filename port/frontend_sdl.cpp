@@ -536,13 +536,13 @@ int RunWindowed(Port &port) {
     auto toggleMenu = [&]() {
         if (port.net) {
             // (online: the game goes on for both players; Esc gives up a wait, and in a match opens the match's own menu
-            // over it, or asks whether to leave when there is nothing to choose: Port::OpenOnlineMenu)
+            // over it, pressed twice, or asks whether to leave when there is nothing to choose: Port::OpenOnlineMenu)
             if (port.connecting && !port.net->Arcade()) {
                 port.LeaveOnline();
             } else if (port.menu.IsOpen() || port.leaving) {
                 port.menu.Close();
                 port.leaving = false;
-            } else {
+            } else if (port.MenuAsked()) {
                 port.OpenOnlineMenu();
             }
             return;
@@ -813,8 +813,10 @@ int RunWindowed(Port &port) {
                         port.zoom.Press(ev.key.scancode == SDL_SCANCODE_E ? 1 : 0);
                     }
                 } else if (recomp::sdl::MenuKey(ev.key.scancode, !KeyBound(SDL_SCANCODE_TAB))) {
-                    // (AC_BACK: a phone's Back)
-                    toggleMenu();
+                    // (AC_BACK: a phone's Back; online, held down is not pressed again: Port::MenuAsked)
+                    if (!port.net || !ev.key.repeat) {
+                        toggleMenu();
+                    }
                 } else if (KeyBound(ev.key.scancode)) {
                     // (a key the player has given to the game does only that)
                 } else if (port.net && ev.key.scancode == SDL_SCANCODE_T && !ev.key.repeat) {

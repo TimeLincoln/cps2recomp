@@ -85,8 +85,9 @@ sooner). The shoot-'em-ups have their own Slowdown row, the same choice with Non
   taken as the line starts, and the lines' as the CPS-A's frame signal comes: 20 lines before the picture, line 258. On a CPS-1
   they interrupt nothing. Only Champion Edition's and Hyper Fighting's chip has them there: the chips before it
   have none (World Warrior, Final Fight, Ghouls'n Ghosts), and the QSound boards' keys put all three at 3E. No game
-  here reads them; a test ROM does. From simulating Coin-Op Collection's netlist of the chip (DL-0921), made from its die; no code of it
-  is here.
+  here reads them; a test ROM does. From simulating Coin-Op Collection's netlist of the chip
+  ([DL-0921](https://github.com/Coin-OpCollection/Development-Modules/tree/develop/asic/capcom_dl0921), CC BY-NC 4.0), made from its
+  die; no code of it is here.
 
 What the port's own code does in place of the game's (the readable rewrites, `runtime/lift.h`) takes the time its
 original takes without the board's waits; and a rewrite that calls into the game's code runs it to the end at once.

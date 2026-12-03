@@ -7,6 +7,13 @@
   button pressed a moment before its direction lost it (a throw, a low kick). That frame is now run again with what comes
   before the board would have read the controls, and shown in place of the first. The first press still shows at once.
   With Early frame off, nothing changes.
+- **Online, the menu opens on the second press**: the first press of Esc (or the gamepad's menu button) in a match says
+  "Press again for the menu", so one by mistake no longer opens it. One press still closes it.
+- **The chat's text is small unless you choose Normal** (Chat text, on the launcher's Online page; a choice made before
+  is to be made again).
+- **Spectators and the chat**: **Hide chat from spectators** keeps the chat to the players in matches you host, and
+  **Mute spectators** hides what spectators write (in matches you host, from everyone). On the launcher's Online page and the
+  match's menu, off unless chosen.
 - **Online names are smaller**: the names, score and win streak along the top of an online match are in the small letters
   of the network readout, on a line 7 pixels high (12 before), and a streak with no room beside the names is right under
   them, no longer down in the life bars. The network readout and the FPS counter move up with them.

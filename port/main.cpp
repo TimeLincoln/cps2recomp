@@ -881,10 +881,15 @@ void RegisterPortFeatures() {
                                   "for the match. Choose Unlisted match to share the code privately. This row again stops hosting.",
                                   nullptr});
     // (names: shown unless hidden, whatever the preset, so a switch that hides them)
-    TheGame().features.push_back({"online_chat_size", "Online", "Chat text",
+    TheGame().features.push_back({"online_chat_letters", "Online", "Chat text",
                                   "The size of the chat's letters on the picture. Small fits about half as much again on a line; "
                                   "a line too long for the picture goes on to the next either way.",
-                                  0, {"Normal", "Small"}});
+                                  0, {"Small", "Normal"}});
+    // (each player's own, and the host's for the match: Netplay::SpectatorChat)
+    TheGame().features.push_back({"online_chat_private", "Online", "Hide chat from spectators",
+                                  "In matches you host, spectators don't get the chat: only the players see it.", 0});
+    TheGame().features.push_back({"online_mute_spectators", "Online", "Mute spectators",
+                                  "Spectators' chat isn't shown on your screen. In matches you host, nobody gets it.", 0});
     TheGame().features.push_back({"online_hide_names", "Online", "Hide names",
                                   "During an online match, each player's name is along the top of the picture (the name each gave "
                                   "on the launcher's Online page), with a win streak of two or more: this hides them.",
@@ -2171,6 +2176,9 @@ void Port::Overlays(uint32_t *px, int W, int H, std::vector<SDL_Rect> *panels, b
         if (!cameIn) {
             said += status("PRESS START TO JOIN", said, OverlayOpacity(), true);
         }
+        if (tick < menuAskUntil) {
+            said += status(recomp::Tr("PRESS AGAIN FOR THE MENU"), said, HudOpacity{220, 255});
+        }
         if (net->Set().Winner() >= 0) {
             const std::string result = std::string(tag::Chosen() == tag::kOff ? "PLAYER " : "TEAM ") + std::to_string(net->Set().Winner() + 1) + " WINS THE FT" +
                                        std::to_string(net->Set().Target()) + " SET";
@@ -2371,7 +2379,7 @@ void Port::Overlays(uint32_t *px, int W, int H, std::vector<SDL_Rect> *panels, b
         if (bottomInset) y = std::min(y, static_cast<float>(H - 11 - bottomInset - said));
         // (the letters: the usual, or the small ones, Chat text; a line too long for the picture, 4:3 above all, goes on
         // to the next at a word, its first part highest: they are drawn going up)
-        const bool small = FeatureValue("online_chat_size") == 1;
+        const bool small = FeatureValue("online_chat_letters") == 0;
         const float step = small ? 9 : 12, chatRoom = static_cast<float>(W) - 26;
         const auto widthOf = [&](const std::string &text) {
             return small ? recomp::text::SmallTextWidth(text.c_str(), 1) : recomp::text::TextWidth(text.c_str(), 1);
@@ -4126,6 +4134,7 @@ void Port::Say() {
 }
 
 void Port::HearChat() {
+    net->SpectatorChat(!FeatureOn("online_chat_private"), !FeatureOn("online_mute_spectators"));
     for (const auto &[machine, line] : net->TakeHeard()) {
         if (machine < 0) { // (a spectator's: its name and the line, as said)
             fprintf(stderr, "online: chat: %s\n", line.c_str());
@@ -4520,8 +4529,18 @@ void Port::OnlineEvent(int player, int side, const std::string &text, uint64_t e
     }
 }
 
+bool Port::MenuAsked() {
+    if (!net || connecting || net->Watching() || tick < menuAskUntil) {
+        menuAskUntil = 0; // (waiting or watching there is no menu, only the question whether to leave)
+        return true;
+    }
+    menuAskUntil = tick + 120;
+    return false;
+}
+
 void Port::OpenOnlineMenu() {
     leaving = false;
+    menuAskUntil = 0;
     if (!net || connecting || net->Watching()) {
         // (watching, or a host waiting: no match to choose for, only Esc's question: Confirm leaves, Back stays)
         leaving = true;
@@ -4702,7 +4721,14 @@ void Port::OpenOnlineMenu() {
     for (const char *key : {"online_stats", "online_ping", "online_link_rtt", "online_delay", "online_wait_input"}) {
         if (const Feature *feature = FindFeature(key)) row(*feature, "Network stats", OnlineRow::Own, 0);
     }
-    // (online_hide_names, online_hide_streak, online_chat_size: the launcher's Online page alone)
+    // (the spectators' chat: who is sent it is the host's to say; whether it shows, each player's)
+    for (const char *key : {"online_chat_private", "online_mute_spectators"}) {
+        const bool hosts = !strcmp(key, "online_chat_private");
+        if (const Feature *feature = FindFeature(key); feature && (host ? net->Spectators() : !hosts)) {
+            row(*feature, Menu::kOnlinePage, OnlineRow::Own, 0);
+        }
+    }
+    // (online_hide_names, online_hide_streak, online_chat_letters: the launcher's Online page alone)
     // The rules the host selected before the match, shown only where they are in play: a rule that is off, or one that only
     // matters inside another that is off, is nothing to see (and nothing either player can change here)
     const bool tagOn = FindFeature(tag::kFeature) && FeatureSetting(tag::kFeature) != 0;
@@ -5585,7 +5611,8 @@ std::string LauncherFeatureList() {
         "window_size", "display_drawn", "display_vsync", "overlay_opacity",                //  the window and how it is drawn
         "crt_output", "crt_display",                                                 // the arcade monitor's mode
         "online_first_to", "online_unlisted", "online_host_delay", "online_people",   // set before hosting
-        "online_hide_names", "online_hide_streak", "online_chat_size", // how a match shows (port/menu.cpp: launcher only)
+        "online_chat_private", "online_mute_spectators",              // the spectators' chat (and the match's menu)
+        "online_hide_names", "online_hide_streak", "online_chat_letters", // how a match shows (port/menu.cpp: launcher only)
         "online_ping", "online_stats", "online_link_rtt", "online_delay", "online_wait_input",  // the match's readouts (and its own menu)
         // (set once: the in-game menu leaves them to the launcher, port/menu.cpp's InGameMenu)
         "socd", "slowdown", "hidden_characters", "skip_intro", "export_svg", "video_size", "video_replay", "scene_clip_length",

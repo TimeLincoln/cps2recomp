@@ -522,6 +522,10 @@ struct Port {
     // stats, leaving (OnlineCommand: onlineActions). Watching, or a host waiting, Esc asks only whether to leave
     // (`leaving`, answered by LeaveQuestion)
     void OpenOnlineMenu();
+    // The menu's key or button pressed in a match: whether to open the menu. The first press only says to press again
+    // (pressed by mistake, the menu would take the controls, and the host's can pause the game for both); one within two seconds does
+    bool MenuAsked();
+    uint64_t menuAskUntil = 0; // (a tick: 0, not asked)
     void OnlineCommand(size_t index);
     void LeaveQuestion(unsigned pressed);
     // Both players back to the character choice (a match of two, a fighting game): each asks ("reselect=1", or 0 to take it
