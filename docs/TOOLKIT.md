@@ -196,8 +196,9 @@ other_set = mvscj | Marvel Vs. Capcom: Clash of Super Heroes (Japan 980123) | mv
 region_at = 001078
 ```
 
-One line a set: its name, MAME's name for it, its program files and its key; the graphics, the sound and the samples
-are the game's own set's. `machine/romset.cpp` reads the set the player chose (the zip or folder named for one of
+One line a set: its name, MAME's name for it, its program files and its key (a CPS-1's is empty); the graphics, the
+sound and the samples are the game's own set's. A set with graphics of its own has them as a fifth part (Hyper Fighting's
+Japanese title), and its program's byte-wide chips are joined in pairs, `even:crc+odd:crc` (Final Fight's Japanese board). `machine/romset.cpp` reads the set the player chose (the zip or folder named for one of
 them comes first; then the game's own; then the others), and `RomSet::set` says which. With `region_at`, the
 translated code has the game's own set's region in it, so the port hooks the instruction after it and gives the
 variable the value the program has there as it runs (`port/main.cpp`, `RegisterRegion`). Online, two sets of the game

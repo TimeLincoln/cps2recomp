@@ -125,15 +125,16 @@ struct RomList {
     // One of `others` by name, which is then the only set taken (--patched; empty: whichever is found)
     std::string only;
     // Other sets of the same game the port plays as well (game.cfg's other_set: another region, whose program
-    // is the same code, with the region in the header or in one instruction): their own program files and key,
-    // the rest the set's. Read when the set's own program is not there.
+    // is the same code, with the region in the header or in one instruction): their own program files and key, and
+    // their graphics where those are not the set's (`graphics` empty: they are); the rest the set's. Read when the
+    // set's own program is not there.
     struct Other {
         std::string set, name;
-        std::vector<RomFile> program, key;
-        // A patched set (a community patch applied to the game's own set: game.cfg's patched_set): what it changes
-        // besides its program, each list empty where it is the game's own
+        std::vector<RomFile> program, key, graphics;
+        // A patched set (a community patch applied to the game's own set: games/<id>/patched): what else it changes, each
+        // list empty where it is the game's own
         bool patched = false;
-        std::vector<RomFile> graphics, soundProgram, samples;
+        std::vector<RomFile> soundProgram, samples;
     };
     std::vector<Other> others;
     // Where the first graphics file sits in the graphics space (a list that starts "@800000": boards with
@@ -141,10 +142,9 @@ struct RomList {
     size_t graphicsBase = 0;
     Board board;
 };
-// (board, cpsB: game.cfg's `board` and `cps_b`, or ""; others: its other_set, "set | name | program | key" with
-// " || " between two; a patched set has three parts more, "| graphics | sound_program | samples", each empty
-// where it is the set's own; a patched set has three
-// more parts, "| graphics | sound_program | samples", each empty for the set's own)
+// (board, cpsB: game.cfg's `board` and `cps_b`, or ""; others: its other_set, "set | name | program | key", or
+// with "| graphics" after it, " || " between two; a patched set has "| graphics | sound_program | samples", each empty
+// where it is the game's own)
 RomList ParseRomList(const char *program, const char *graphics, const char *soundProgram, const char *samples,
                      const char *key, const char *set = "", const char *parent = "", const char *board = "", const char *cpsB = "",
                      const char *others = "");
@@ -158,7 +158,7 @@ RomList ParseRomList(const char *program, const char *graphics, const char *soun
 // False with a message if a file is missing or is not the one expected.
 bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::string &error, const std::string &wanted = "");
 // Which of the list's sets (its own first, then its others) LoadRomSet could read from `path` as `wanted`: those whose
-// program files and key are there. The files they share are not looked at.
+// program files and key are there, and the graphics where the sets' differ. The files they share are not looked at.
 std::vector<std::string> SetsThere(const std::string &path, const RomList &list);
 // The same for a set named without its ending ("sfa2u" beside the game: sfa2u.zip, else sfa2u.7z). `error` is the
 // first one's when none could be read.
