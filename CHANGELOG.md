@@ -2,11 +2,15 @@
 
 ## Unreleased
 
-- **Early frame: what you press together is read together.** With Game → Early frame on, the first press started a frame by
-  itself and the rest was read a frame later. Moves of several buttons (Zangief's lariat) hardly ever came out, and a
-  button pressed a moment before its direction lost it (a throw, a low kick). That frame is now run again with what comes
-  before the board would have read the controls, and shown in place of the first. The first press still shows at once.
-  With Early frame off, nothing changes. It is marked **(experimental)** in the menu and the launcher.
+## 2.2.0
+
+**Match replays, side art, less input lag, and the CPS-1 games timed to a real board.** Every fighting game now keeps
+your matches, with a viewer to study them and take over from any frame. Side art fills the room beside the picture with
+the game's own art or a blurred copy of the game. Run-ahead has an Auto setting and never goes past the game's own lag,
+the controls are read later on every system, and Early frame (experimental) shows a press sooner still. The CPS-1 games
+run at the speed measured on a real board. Online names and chat are smaller, and spectators' chat can be hidden or muted.
+**Online, both players need this version.**
+
 - **Online, the menu opens on the second press**: the first press of Esc (or the gamepad's menu button) in a match says
   "Press again for the menu", so one by mistake no longer opens it. One press still closes it.
 - **The chat's text is small unless you choose Normal** (Chat text, on the launcher's Online page; a choice made before
@@ -77,11 +81,13 @@
   dizzy mashed out of) could make it 1 frame, and run-ahead then ran none. Each try is also split over two frames.
 - **Training: Health refills on by default.** A training session's health comes back after a moment without a hit
   (the Enhanced preset, a new install's), unless you turn it off: Training → Health refills. A setting already chosen is kept.
-- **Early frame: less input lag than the board's next frame.** Game → Early frame (off by default): a press or a
-  release starts the game's next frame at once, instead of waiting for the board's next one. The frames after it keep
+- **Early frame (experimental): less input lag than the board's next frame.** Game → Early frame (off by default, and
+  marked experimental in the menu and the launcher): a press or a release starts the game's next frame at once, instead of waiting for the board's next one. The frames after it keep
   the board's pace, so the game's speed is the same. Measured in a window at 120 Hz with VSync off: 17 ms from a press
   to the screen without it, 10.5 ms with it, and the slowest press 19 ms instead of 30. With VSync off only;
   online, each player's own, where the input delay is 0.
+  What is pressed together is read together: a button or direction that follows the first press before the board would
+  have read the controls is added to that frame, which is run again and shown in place of the first.
 - **The frame delay on macOS, Linux and the Steam Deck, and in a window.** With VSync on, the controls are read as
   late before each refresh as the frame still makes it, on every computer now, not only Windows full screen. In a
   window the picture is handed over a little earlier, for the system's compositor.
