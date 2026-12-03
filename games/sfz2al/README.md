@@ -190,8 +190,9 @@ supported.
 [Street Fighter Alpha 2 EX](https://arcadepatches.com/sfa2-ex/) by Steve Gordon (strygo) goes on from Gold: a console mode
 with a title menu (Versus, Survival, Dramatic Battle and its own Training among it), Cammy with a place of her own on the
 character screen, and every hidden character there from the start. Its kit makes it as Gold's does, from the same set and
-disc: show the launcher the `sfa2ex.zip` in `out/hbmame`, with `sfz2al.zip` beside it. Version rc5, USA, with the 8 MB
-samples is the one supported.
+disc: show the launcher the `sfa2ex.zip` in `out/hbmame`, with `sfz2al.zip` beside it. To have the console mode, open the game's
+own test menu (F2, or from the in-game menu) and set GAME MODE to CONSOLE on its EX page. Version rc5, USA, with the
+8 MB samples is the one supported.
 
 ## Building from source
 
