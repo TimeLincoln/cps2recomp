@@ -312,7 +312,7 @@ std::vector<MatchReplay::Entry> MatchReplay::List(const std::string &folder) {
         const size_t rounds = data.rounds.size();
         entry.title = std::string(stamp) + "  " + Length(data.frames) + (data.label.empty() ? "" : "  " + data.label) +
                       (rounds ? "  " + std::to_string(rounds) + (rounds == 1 ? " round" : " rounds") : "");
-        entry.playable = data.game == GAME_ID && data.version == BuildVersion() && data.stateVersion == Port::StateVersion();
+        entry.playable = data.game == PlayedId() && data.version == BuildVersion() && data.stateVersion == Port::StateVersion();
         if (!entry.playable) {
             entry.detail = "Kept by version " + data.version + ": only the version that kept a match can play it again.";
         } else {
@@ -352,7 +352,7 @@ void Port::MatchBegin(const std::vector<uint8_t> *from) {
         fprintf(stderr, "replay: a match begins (%s)\n", online ? "online" : "offline");
     }
     r.made = {};
-    r.made.game = GAME_ID;
+    r.made.game = PlayedId();
     r.made.version = BuildVersion();
     r.made.stateVersion = StateVersion();
     r.made.when = static_cast<int64_t>(std::time(nullptr));
@@ -647,7 +647,7 @@ bool Port::MatchPlay(const std::string &path, std::string &error) {
     if (!MatchReplay::Read(path, data, false, error)) {
         return false;
     }
-    if (data.game != GAME_ID || data.version != BuildVersion() || data.stateVersion != StateVersion()) {
+    if (data.game != PlayedId() || data.version != BuildVersion() || data.stateVersion != StateVersion()) {
         error = "Kept by version " + data.version + ": only the version that kept a match can play it again.";
         return false;
     }

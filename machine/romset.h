@@ -92,6 +92,8 @@ struct RomSet {
     // set's own)
     std::string set, name;
 
+    bool patched = false; // a patched set of the game (RomList::Other::patched)
+
     uint32_t key[2] = {};     // the board's 64-bit key
     uint32_t encryptedEnd = 0; // program below this address is enciphered
 
@@ -119,6 +121,8 @@ struct RomList {
     // The set's name in ROM collections, and its parent set's (collections often keep the files a set
     // shares with its parent only in the parent's zip)
     std::string set, parent;
+    // One of `others` by name, which is then the only set taken (--patched; empty: whichever is found)
+    std::string only;
     // Other sets of the same game the port plays as well (game.cfg's other_set: another region, whose program
     // is the same code, with the region in the header or in one instruction): their own program files and key, and
     // their graphics where those are not the set's (`graphics` empty: they are); the rest the set's. Read when the
@@ -126,6 +130,10 @@ struct RomList {
     struct Other {
         std::string set, name;
         std::vector<RomFile> program, key, graphics;
+        // A patched set (a community patch applied to the game's own set: games/<id>/patched): what else it changes, each
+        // list empty where it is the game's own
+        bool patched = false;
+        std::vector<RomFile> soundProgram, samples;
     };
     std::vector<Other> others;
     // Where the first graphics file sits in the graphics space (a list that starts "@800000": boards with
@@ -134,7 +142,8 @@ struct RomList {
     Board board;
 };
 // (board, cpsB: game.cfg's `board` and `cps_b`, or ""; others: its other_set, "set | name | program | key", or
-// with "| graphics" after it, " || " between two)
+// with "| graphics" after it, " || " between two; a patched set has "| graphics | sound_program | samples", each empty
+// where it is the game's own)
 RomList ParseRomList(const char *program, const char *graphics, const char *soundProgram, const char *samples,
                      const char *key, const char *set = "", const char *parent = "", const char *board = "", const char *cpsB = "",
                      const char *others = "");
