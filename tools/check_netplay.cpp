@@ -1372,6 +1372,32 @@ struct NetplayTest {
         Require(watch.links[0].unheard.size() == 1 && watch.links[0].unheard[0].from == Netplay::kSpectator &&
                     watch.links[0].unheard[0].name == "Watcher",
                 "viewer's chat line not queued to the host as a spectator's");
+        // (the host's choices: the chat kept from the spectators, and theirs from everyone, the one who writes told once)
+        host.viewers[0].name = "Watcher";
+        const auto writes = [&](uint32_t number) {
+            Writer chat(kChat);
+            chat.U32(number); chat.U8(Netplay::kSpectator); chat.Text("a word"); chat.Text("Watcher");
+            host.WatchPacket(chat.out.data(), chat.out.size(), host.viewers[0].address);
+        };
+        host.links[0].unheard.clear();
+        writes(0);
+        Require(host.TakeHeard().size() == 1 && host.links[0].unheard.size() == 1, "spectator's line did not reach the players");
+        host.SpectatorChat(true, false);
+        writes(1);
+        writes(2);
+        Require(host.TakeHeard().empty() && host.links[0].unheard.size() == 1 && host.viewers[0].heardUpTo == 3,
+                "muted spectator's line reached the players, or was not acknowledged");
+        Require(host.viewers[0].unheard.size() == 1 && host.viewers[0].unheard[0].from == host.local,
+                "muted spectator not told once");
+        host.viewers[0].unheard.clear();
+        host.SpectatorChat(false, true);
+        host.Say("players only");
+        Require(host.links[0].unheard.size() == 2 && host.viewers[0].unheard.empty(), "hidden chat reached a spectator");
+        host.SpectatorChat(true, true);
+        host.Say("for all");
+        Require(host.links[0].unheard.size() == 3 && host.viewers[0].unheard.size() == 1, "chat did not reach a spectator again");
+        host.links[0].unheard.clear();
+        host.viewers[0].unheard.clear();
         Writer controls(kControls);
         watch.Take(watch.links[0], controls.out.data(), controls.out.size());
         Require(watch.upTo == std::array<uint64_t, 4>{}, "viewer consumed a player input packet");
