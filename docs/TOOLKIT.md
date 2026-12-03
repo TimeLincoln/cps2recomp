@@ -238,7 +238,7 @@ memories where the 68000 sees them (F18000, F1E000); the video (`video/video.*`)
 and draws the objects as one of the four layers, where the layer control puts them, with the scroll screen just below
 them keeping its high pens (each tile's group picks one of the four priority masks) in front of them; the ROM set has
 no program cipher, no graphics shuffle and its samples as bytes. The board timing has the CPS-1's own rules (its PAL's
-waits, the object table's DMA: [TIMING.md](TIMING.md)).
+waits, the object table's DMA, the QSound board's answers: [TIMING.md](TIMING.md)).
 
 The sound CPU of these boards deciphers its program as it reads it (Kabuki: opcodes one way, other reads another,
 both by address), and no ROM set carries the key. `machine/kabuki.*` works it out from the program itself when the

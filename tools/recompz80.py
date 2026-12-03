@@ -167,7 +167,7 @@ def emit_routine(out, head, members, blocks, mem):
                     out.append("    }")
                 continue
             out.append("    {")
-            out.append("        c.refresh += %d;" % insn.refresh)
+            out.append("        c.OpcodeFetches(%d);" % insn.refresh)
             for line in insn.lines:
                 out.append("        " + line)
             flow = insn.flow

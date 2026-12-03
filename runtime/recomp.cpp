@@ -661,7 +661,8 @@ void M68K::RunChecked(uint64_t until) {
         uint32_t d[8], a[8], otherSP, pc;
         bool c, v, z, n, x, supervisor, trace, stopped;
         uint8_t mask;
-        uint64_t cycles;
+        uint64_t cycles, soundBusAt;
+        uint32_t soundBusPlace;
         bool operator==(const Regs &) const = default;
     };
     auto save = [&]() {
@@ -674,6 +675,7 @@ void M68K::RunChecked(uint64_t until) {
         r.supervisor = supervisor, r.trace = trace, r.stopped = stopped;
         r.mask = interruptMask;
         r.cycles = cycles;
+        r.soundBusAt = soundBusAt, r.soundBusPlace = soundBusPlace;
         return r;
     };
     auto load = [&](const Regs &r) {
@@ -685,6 +687,7 @@ void M68K::RunChecked(uint64_t until) {
         supervisor = r.supervisor, trace = r.trace, stopped = r.stopped;
         interruptMask = r.mask;
         cycles = r.cycles;
+        soundBusAt = r.soundBusAt, soundBusPlace = r.soundBusPlace;
     };
     for (;;) {
         if (TakeInterrupt()) {

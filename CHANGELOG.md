@@ -2,13 +2,24 @@
 
 ## Unreleased
 
+- **Online names are smaller**: the names, score and win streak along the top of an online match are in the small letters
+  of the network readout, on a line 7 pixels high (12 before), and a streak with no room beside the names is right under
+  them, no longer down in the life bars. The network readout and the FPS counter move up with them.
+  The online lines at the bottom (the match code, waiting for a challenger or the other player, the ping and delay, Press
+  Start to join) are in the same small letters, closer together.
+- **The launcher's tiles can show the games' title screens**: Filter & Sort > Pictures > **Title screen** puts each game's
+  title (made with its side art) on its tile in place of its last screen; a game whose title has not been made keeps the
+  picture it had. Last screen is as before.
 - **The CPS-1 games' timing, matched to a real board.** Coin-Op Collection published what a real 12 MHz CPS-1 board's
   processor gets done in a frame, and the port is now held to it: all 37 of their test loops are within 0.1% of the board's (0.017%
   on average; 2.95% before, 8.6% at worst). Hyper Fighting's speed on its twelve stages is the board's within about 0.1% on average, by their stage test
   played on the game (0.47% slow before). In all the CPS-1 games: the Street Fighter II ones, Final Fight, Ghouls'n Ghosts,
-  Cadillacs and Dinosaurs and The Punisher (the last two's QSound memory is still too fast). CPS-2 games are
-  unchanged. The numbers, before and after, and how to repeat them: docs/ARCADE_ACCURACY.md. Matches kept in
+  Cadillacs and Dinosaurs and The Punisher. The last two's QSound board is matched too, to a Cadillacs and Dinosaurs
+  board: the ten test loops on it are 0.3% off on average (37% before), and its sound processor runs at the board's speed.
+  CPS-2 games are unchanged. The numbers, before and after, and how to repeat them: docs/ARCADE_ACCURACY.md. Matches kept in
   Replays before this can't be played any more, and both players online need this version.
+- **Ball battle online: no longer stops with "The two games came apart" as it starts.** It could when Widescreen and the
+  Ball battle page's own Widescreen were set differently.
 - **Side art: Blurred game, in every game.** Display > Side art > Blurred game fills the room beside the picture in a wide
   window with the game's own picture as it plays, enlarged, blurred and dimmed, with no pictures to make. Drawn by the
   graphics card, under a shader too, with nothing read back. **Side art blur** sets how blurred: Medium, Light or Heavy.

@@ -93,11 +93,27 @@ public:
         return address < unwaitedLow || address >= unwaitedHigh;
     }
     void BusWait(uint32_t address) {
-        if (busWait && WaitedFor(address)) {
+        if (!busWait) {
+            return;
+        }
+        if (WaitedFor(address)) {
             cycles += busWait;
             waitsCounted += busWait;
+        } else if (soundBus) {
+            SoundBusWait(address);
         }
     }
+    // A CPS-1's QSound board (its D-board) answers F00000-FEFFFF in its own time: the memory it shares with its Z80
+    // when that Z80 has given the bus up, at the end of a machine cycle; the rest of it at an edge of 4 MHz
+    // (docs/TIMING.md, "The QSound board"). No Z80 is asked: one is kept here that goes round the sound program's idle
+    // loop, so that what the 68000 waits is the same however the sound is made (soundBusAt, in 1024ths of a clock: when
+    // it last got its bus back, or the place in the loop it was at then, soundBusPlace, went by).
+    // `accessAt`: when the instruction being done started, and the accesses to this board it has made since ended. Every
+    // way of running the code sets it alike (ExecuteOne; translated code, tools/recomp.py --sound-bus).
+    bool soundBus = false;
+    uint64_t accessAt = 0, soundBusAt = 0;
+    uint32_t soundBusPlace = 0;
+    void SoundBusWait(uint32_t address);
     uint64_t waitsCounted = 0; // (CPS2RECOMP_BUS_LOG: the waits since the last frame)
     // While one lives: reads with no waits counted, for the reads the game's sources make outside the program's own run
     // (the training session's boxes, readouts and dummy: fight/session.cpp). Counted, they would move the game's
@@ -145,6 +161,7 @@ public:
             }
         }
         fetchedWords = 0;
+        accessAt = cycles;
         if (callLog) {
             // (CPS2RECOMP_CALL_LOG: each jsr and bsr the interpreter runs, where from and where to)
             const uint16_t op = bus.Fetch16(start);
