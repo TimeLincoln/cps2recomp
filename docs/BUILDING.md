@@ -11,6 +11,7 @@ the build tells you which one is missing or different.
 | --- | --- | --- |
 | [Street Fighter II: The World Warrior](../games/sf2/README.md) | `sf2` | `sf2` (World 910522) |
 | [Street Fighter II: Champion Edition](../games/sf2ce/README.md) | `sf2ce` | `sf2ce` (World 920513) |
+| [Street Fighter II: Champion Edition (Japan)](../games/sf2cej/README.md) | `sf2cej` | `sf2cejb` (Japan 920513) |
 | [Street Fighter II: Hyper Fighting](../games/sf2hf/README.md) | `sf2hf` | `sf2hf` (World 921209) |
 | [Street Fighter II: Hyper Fighting CSL Edition](../games/sf2hf_csl/README.md) | `sf2hf_csl` | `sf2hf_csl` (Corner Store Legends Edition) |
 | [Street Fighter II: Hyper Fighting CSL Remix Edition](../games/sf2hf_cslr/README.md) | `sf2hf_cslr` | `sf2hf_cslr` (CSL Remix Edition) |
