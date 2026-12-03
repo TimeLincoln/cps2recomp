@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Street Fighter II: Champion Edition from Japan's ROM set** (`games/sf2cej`, `sf2cejb`), with everything the World
+  release has. Its program is laid out differently, so it is a port of its own: in Champion Edition's tile, in the
+  **Version** list.
 - **Hyper Fighting and Final Fight from Japan's ROM sets**: `sf2hfj` (*Street Fighter II′ Turbo*, with the Japanese board's
   versus on 1 credit on the Board page) and `ffightj` (the Japanese story and introduction).
 - **An unpacked ROM set's files are found by their checksums** too, whatever they are called, as a zip's are.
