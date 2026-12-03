@@ -29,6 +29,8 @@ cp "$LIBRA/librashader.dylib" "$APP/Contents/Frameworks/"
 cp -R "$LIBRA/shaders" "$APP/Contents/Resources/"
 # (the launcher's Tools: the scene diorama, tools/diorama)
 cp "$ROOT/tools/diorama/diorama.html" "$APP/Contents/Resources/"
+# (small tools that are not the launcher's, opened by hand)
+cp -R "$ROOT/utils" "$APP/Contents/Resources/"
 cp "$ROOT/assets/icon/icon.icns" "$APP/Contents/Resources/" # (Info.plist's CFBundleIconFile)
 cp "$LIBRA/librashader-LICENSE.md" "$APP/Contents/Resources/licenses/librashader-MPL-2.0.txt"
 cp "$LIBRA/librashader-LICENSE-GPL.md" "$APP/Contents/Resources/licenses/librashader-GPL-3.0.txt"
