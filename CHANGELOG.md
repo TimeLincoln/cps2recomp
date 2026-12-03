@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Hyper Fighting and Final Fight from Japan's ROM sets**: `sf2hfj` (*Street Fighter II′ Turbo*, with the Japanese board's
+  versus on 1 credit on the Board page) and `ffightj` (the Japanese story and introduction).
+- **An unpacked ROM set's files are found by their checksums** too, whatever they are called, as a zip's are.
 - **Choose the region in the launcher**: with several regions' ROM sets of a game (Marvel vs. Capcom's Europe and Japan,
   say), in one zip or side by side, its page has a **Region** list.
 - **Online: fewer matches that connect only when the other player hosts.** A player joining a host on a strict network now
