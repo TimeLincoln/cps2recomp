@@ -2231,6 +2231,8 @@ void RegisterPlayer() {
     AddRewrite(At(0x02149A), "PlayerFighting", PlayerFighting, kFreeFlags, 80);
     AddRewrite(At(0x022AEA), "QuickRecovery", QuickRecovery, kFreeFlags, 100);
     AddRewrite(At(0x022DD4), "HeldInThrow", HeldInThrow, kFreeFlags, 400);
+    // (Alpha 2 Gold has both of its tables elsewhere, longer: Cammy is in them)
+    RewriteWhen(At(0x022DD4), [](M68K &c) { return !c.patched; });
     AddRewrite(At(0x022F1E), "ControlEight", ControlEight, kFreeFlags, 40);
     AddRewrite(At(0x021732), "Standing", Standing, kFreeFlags, 200);
     AddRewrite(At(0x021880), "Crouching", Crouching, kFreeFlags, 200);
