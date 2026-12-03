@@ -65,12 +65,18 @@ void ModesFrame(Machine &machine) {
     beat::Frame(machine);
 }
 
+void ViewerState(Archive &ar); // viewer.cpp
+
 void ModesState(Archive &ar) {
     beat::State(ar);
+    ViewerState(ar);
 }
+
+void DescribeViewer(beat::Description &d); // viewer.cpp
 
 void RegisterModes() {
     beat::Description d;
+    DescribeViewer(d);
     d.shows = {"The story and the title", "The demonstrations only", "The ranking only"};
     d.showsWords = "What attract mode plays: everything the board does, or only the story and the title, only the demonstration "
                    "fights, or only the ranking, over and over.";

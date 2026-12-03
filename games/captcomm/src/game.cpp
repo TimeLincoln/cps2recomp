@@ -24,6 +24,7 @@ void TitleFrame(Machine &machine);
 void RegisterTitle();
 void RegisterMusic(Game &g);
 void RegisterWide();
+void ViewerGameBegins(M68K &c);
 void WideFrame(Machine &machine);
 
 namespace {
@@ -34,6 +35,10 @@ namespace {
 
     // A game is set up (not a demonstration): begun at the stage chosen
     bool OnGameBegins(M68K &c) {
+        if (Ram8(kRealGame) != 0 && beat::StageViewer()) {
+            ViewerGameBegins(c);
+            return false;
+        }
         if (Ram8(kRealGame) == 0 || ChoicesLeftOut()) {
             return false;
         }
