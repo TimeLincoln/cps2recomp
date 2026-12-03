@@ -69,6 +69,10 @@ the table at 005454. Places are in 64ths of a pixel, heights counted up from the
 - **Sound**: the song table is at 0x9006 after a word of their number (0xDE), as Capcom's. Music found by playing
   (music.cpp names them): 0E the title, 03 the choice, 04-08 stages 1-5, 02 a boss, 0C the last boss, 09 a stage
   cleared. The demonstrations play no music; the continue has none either.
+- **Voices** (2026-12-03): the sets of every region have the same samples and sound program. The characters' voices are
+  asked for through 0A6E3C and 0A7D20, which return at once unless the region (the word at FF23A2, from the header) is 0,
+  Japan. Found by comparing `progearj`'s program, deciphered, with ours, then by the ladder movie with FF23A2 held at 0:
+  the choice of pilot and gunner then has lines in Japanese that the USA run has not.
 
 ## What the port adds
 
@@ -77,7 +81,7 @@ the title or a game), start at stage (00E9C2: the stage put in as Start is taken
 are started and the take-off ended, as a change of stage does, since a game begun past stage 1 has no take-off), the
 cheats (invincibility by clearing the hit at 0393DC and going on unhurt; infinite bombs by skipping the subtraction at
 0396FA; infinite ships kept at two while a stage is played), the Board page (choices put in the variables before every
-frame, the board's own as the test menu opens, so it copies and saves them), the music's names, and the shoot-'em-up
+frame, the board's own as the test menu opens, so it copies and saves them), the music's names, Japanese voices (the two routines past their test of the region), and the shoot-'em-up
 modes of the toolkit's `shmup/` (practice and its aids, the shot's power set at its start and read out (ship+20), score attack, caravan, boss rush, the stage viewer with all
 three scroll screens, attract mode). The aids read the enemies' bodies at the hit test (a hook at 04DF7A that only
 looks, kept for drawing only), since the game clears that list before a frame ends.

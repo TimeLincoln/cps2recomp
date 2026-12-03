@@ -129,6 +129,15 @@ constexpr uint16_t kShipStartX = 0x0C00;
 // 0396FA: `subq.w #1,0x22(a6)`, a bomb taken as it goes off
 constexpr uint32_t kBombTaken = 0x0396FA;
 
+// --- the voices ---
+
+// The region (word, from the program's header at 0000C2: 0 Japan, 2 USA), read all through for the words and pictures.
+// Every region's set has the same samples and sound program, but the two routines the characters' voices are asked for
+// with return at once outside Japan: 0A6E3C (sound D1) tests it first and goes on at 0A6E46, and 0A7D20 (a sequence of
+// sounds, D0) tests it for those below 98 and goes on at 0A7D30. Japan's program has the same two (0A5B3E, 0A6A22).
+constexpr uint32_t kVoice = 0x0A6E3C, kVoicePlays = 0x0A6E46;
+constexpr uint32_t kVoiceSequence = 0x0A7D20, kVoiceSequencePlays = 0x0A7D30;
+
 // The enemies' bodies: 0x50 records of 0x20 bytes from FF5C50 (07CD84 clears them up to FF6650), as many in use as FF38E4
 // and FF38E6 together (04DFC4); in use when bit 15 of the first word is set, and hitting when bit 14 is too; +02 up, +04
 // across, and the box as a ship's: +10 up, +12 down, +14 right, +16 left of the middle (all in 64ths). The hit test
