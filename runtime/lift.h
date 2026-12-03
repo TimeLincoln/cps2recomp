@@ -43,6 +43,9 @@ void AddHook(uint32_t address, const char *name, HookFn fn);
 // the translator by a file (tools/recomp.py --watches), not found in the sources. It is any instruction's, not only a
 // block's first.
 void AddWatch(uint32_t address, const char *name, HookFn fn);
+// For translated code, at an instruction a patched set of the game has changed (game.cfg's patched_at): the interpreter
+// runs it and what follows it in its block
+void RunPatched(M68K &c, uint32_t address);
 // For the run loop and translated code: runs the hook at the address, if there is one
 bool RunHook(M68K &c, uint32_t address);
 bool HasHook(uint32_t address);

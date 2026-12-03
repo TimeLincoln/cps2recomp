@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Vampire Savior's English Restoration** (by Steve Gordon, strygo), a mod of Vampire Savior in the launcher: the
+  Japanese game with every win quote, ending and line of dialogue in English. Make it from your own `vsavj` set with the
+  kit at [arcadepatches.com](https://arcadepatches.com/vsav-restoration/) and show the launcher `vsavru.zip`, with
+  `vsavj.zip` beside it. Training, the modes, widescreen and online play work as in Vampire Savior; online, both players
+  need the same one of the two.
+
 ## 2.2.0
 
 **Match replays, side art, less input lag, and the CPS-1 games timed to a real board.** Every fighting game now keeps

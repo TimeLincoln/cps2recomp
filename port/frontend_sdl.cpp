@@ -280,6 +280,9 @@ int RunWindowed(Port &port) {
 #else
     const char *title = GAME_NAME;
 #endif
+    if (port.roms.patched) {
+        title = PlayedName().c_str();
+    }
     // (the picture's shape: the board's 384 x 224 shown 4:3 unless the Display page says otherwise, and as
     // much wider as the widest picture the game's sources may ask for; 4:3 for a picture that fills it)
     const int columns = TheGame().widestPicture ? std::clamp(TheGame().widestPicture(), +Video::kWidth, +Video::kMaxWidth) : Video::kWidth;

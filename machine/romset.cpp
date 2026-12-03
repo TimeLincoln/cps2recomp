@@ -307,8 +307,17 @@ RomList ParseRomList(const char *program, const char *graphics, const char *soun
             parts.push_back(part);
             from = bar + 1;
         }
-        if (parts.size() == 4 && !parts[0].empty()) {
-            list.others.push_back({parts[0], parts[1], ParseFiles(parts[2].c_str()), ParseFiles(parts[3].c_str())});
+        if ((parts.size() == 4 || parts.size() == 7) && !parts[0].empty()) {
+            RomList::Other other;
+            other.set = parts[0], other.name = parts[1];
+            other.program = ParseFiles(parts[2].c_str()), other.key = ParseFiles(parts[3].c_str());
+            if (parts.size() == 7) {
+                other.patched = true;
+                other.graphics = ParseFiles(parts[4].c_str());
+                other.soundProgram = ParseFiles(parts[5].c_str());
+                other.samples = ParseFiles(parts[6].c_str());
+            }
+            list.others.push_back(std::move(other));
         }
         at = end + 4;
     }
@@ -415,19 +424,31 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
             order.push_back(&other);
         }
     }
-    auto take = [&](const RomList::Other &other) {
-        std::string why;
+    const RomList::Other *taken = nullptr;
+    auto take = [&](const RomList::Other &other, std::string &why) {
         if (!readProgram(other.program, other.key, why)) {
             return false;
         }
         set.set = other.set;
         set.name = other.name;
+        set.patched = other.patched;
+        taken = &other;
         return true;
     };
     set.set = list.set;
-    if (order.empty() || order[0]->set != chosen || !take(*order[0])) {
+    std::string ignored;
+    if (!list.only.empty()) { // (that one, whatever else is beside it)
+        const auto only = std::find_if(order.begin(), order.end(), [&](const RomList::Other *other) { return other->set == list.only; });
+        if (only == order.end()) {
+            error = "this game has no set " + list.only;
+            return false;
+        }
+        if (!take(**only, error)) {
+            return false;
+        }
+    } else if (order.empty() || order[0]->set != chosen || !take(*order[0], ignored)) {
         if (!readProgram(list.program, list.key, error)) {
-            if (std::none_of(order.begin(), order.end(), [&](const RomList::Other *other) { return take(*other); })) {
+            if (std::none_of(order.begin(), order.end(), [&](const RomList::Other *other) { return take(*other, ignored); })) {
                 return false; // (what was missing of the set's own)
             }
             error.clear();
@@ -454,10 +475,11 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
 
     // Graphics: four files side by side make 64-bit words, two bytes from each; or eight joined files, one byte from
     // each
+    const std::vector<RomFile> &graphics = taken && !taken->graphics.empty() ? taken->graphics : list.graphics;
     set.graphics.assign(list.graphicsBase, 0);
-    for (size_t group = 0; group < list.graphics.size();) {
-        if (!list.graphics[group].parts.empty()) {
-            const std::vector<RomFile> &parts = list.graphics[group].parts;
+    for (size_t group = 0; group < graphics.size();) {
+        if (!graphics[group].parts.empty()) {
+            const std::vector<RomFile> &parts = graphics[group].parts;
             if (parts.size() != 8) {
                 error = "game.cfg: the graphics join files only in eights";
                 return false;
@@ -482,18 +504,18 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
             group++;
             continue;
         }
-        if (group + 3 >= list.graphics.size()) {
+        if (group + 3 >= graphics.size()) {
             break; // (as before: a group of four not finished is left out)
         }
         for (size_t n = 1; n < 4; n++) {
-            if (!list.graphics[group + n].parts.empty()) {
+            if (!graphics[group + n].parts.empty()) {
                 error = "game.cfg: eight joined graphics files in the middle of a group of four";
                 return false;
             }
         }
         std::vector<uint8_t> files[4];
         for (int n = 0; n < 4; n++) {
-            if (!ReadFile(folder, list.graphics[group + n], files[n], error)) {
+            if (!ReadFile(folder, graphics[group + n], files[n], error)) {
                 return false;
             }
             if (files[n].size() != files[0].size()) {
@@ -522,7 +544,7 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
     }
 
     set.soundProgram.clear();
-    for (const RomFile &file : list.soundProgram) {
+    for (const RomFile &file : taken && !taken->soundProgram.empty() ? taken->soundProgram : list.soundProgram) {
         if (!ReadFile(folder, file, data, error)) {
             return false;
         }
@@ -546,7 +568,7 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
 
     // Samples: on a CPS-2, 16-bit words low byte first, like the program; on a CPS-1, bytes as they are
     set.samples.clear();
-    for (const RomFile &file : list.samples) {
+    for (const RomFile &file : taken && !taken->samples.empty() ? taken->samples : list.samples) {
         if (!ReadFile(folder, file, data, error)) {
             return false;
         }

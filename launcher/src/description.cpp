@@ -67,9 +67,14 @@ struct GameInfo {
     // When it came out, for the Library's sorts (game.cfg's released: YYYY-MM or YYYY-MM-DD; ""): the date in its
     // set's name, "(USA 940520)", where it has none
     const char* released;
+    // Its program, beside the launcher: the game's own, or for a patched set (games/<id>/patched) the game's it is a patch of
+    const char* exe;
+    // A mod's maker and its page, where its patch is had ("": none; launcher::CollectionGame::mod_author, mod_url)
+    const char *mod_author, *mod_url;
 };
 #ifdef LAUNCHER_COLLECTION
 const GameInfo* game_of_set(const char* set);
+std::string patched_set_of(const GameInfo& game);
 // When a game came out (GameInfo::released): game.cfg's, else the board's date in its set's name ("(Japan 970519)":
 // 1997-05-19); nullptr: neither
 const char* released_of(const GameInfo& game) {
@@ -446,9 +451,18 @@ launcher::Description describe_game(const GameInfo& game) {
     // What the game is started with: the player's ROM set (read only) and their saves folder
     const std::string extra = game.extra_set ? game.extra_set : "";
     const std::string guests = game.guests ? game.guests : "";
-    d.arguments = [switches, extra, guests](const launcher::Launch& launch) {
+    // (which of the game's sets its row is for, so that another beside it is not taken: a patched set's only that one,
+    // and its game's none of them)
+    std::string patched;
+#ifdef LAUNCHER_COLLECTION
+    patched = patched_set_of(game);
+#endif
+    d.arguments = [switches, extra, guests, patched](const launcher::Launch& launch) {
         std::vector<std::string> args = {"--rom", launch.file, "--eeprom", (launch.folder / "saves" / "eeprom.bin").u8string(),
                                          "--settings", (launch.folder / "settings.ini").u8string()};
+        if (!patched.empty()) {
+            args.insert(args.end(), {"--patched", patched});
+        }
 #ifdef LAUNCHER_COLLECTION
         if (const GameInfo* other = extra.empty() || !launch.file_of ? nullptr : game_of_set(extra.c_str())) {
             const std::string file = launch.file_of(other->id);
@@ -564,6 +578,18 @@ const GameInfo* game_of_id(const std::string& id) {
     }
     return nullptr;
 }
+// What a game's program is told with --patched: a patched set's name, "none" for a game that has some, "" for the rest
+std::string patched_set_of(const GameInfo& game) {
+    if (std::string(game.exe) != game.id) {
+        return game.rom_set;
+    }
+    for (const GameInfo& one : kGames) {
+        if (std::string(one.exe) == game.id && std::string(one.id) != game.id) {
+            return "none";
+        }
+    }
+    return "";
+}
 // The collection's game whose ROM set this is
 const GameInfo* game_of_set(const char* set) {
     for (const GameInfo& game : kGames) {
@@ -597,10 +623,12 @@ const launcher::Collection& launcher::describe_collection() {
         c.find_detail = "Finds each game's ROM set in a folder of them, by the set's name (sfa2u.zip or sfa2u.7z, say).";
 #endif
         for (const GameInfo& game : kGames) {
-            c.games.push_back({game.id, game.name, game.id, "", describe_game(game), *game.series ? game.series : nullptr, nullptr, nullptr,
+            c.games.push_back({game.id, game.name, game.exe, "", describe_game(game), *game.series ? game.series : nullptr, nullptr, nullptr,
                                nullptr, *game.mod_of ? game.mod_of : nullptr});
             c.games.back().genre = *game.genre ? game.genre : nullptr;
             c.games.back().released = released_of(game);
+            c.games.back().mod_author = *game.mod_author ? game.mod_author : nullptr;
+            c.games.back().mod_url = *game.mod_url ? game.mod_url : nullptr;
         }
         // (the Library's links, above its filters: the community's and the source's)
         c.repo_url = "https://github.com/tmcleroy/cps2recomp";
