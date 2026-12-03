@@ -21,6 +21,7 @@ no name for yet by number.
 - [Street Fighter Alpha 2](#street-fighter-alpha-2) (59)
 - [Street Fighter Alpha 3](#street-fighter-alpha-3) (44)
 - [Street Fighter II Champion Edition](#street-fighter-ii-champion-edition) (29)
+- [Street Fighter II Champion Edition Japan](#street-fighter-ii-champion-edition-japan) (29)
 - [Street Fighter II Hyper Fighting](#street-fighter-ii-hyper-fighting) (29)
 - [Street Fighter II The World Warrior](#street-fighter-ii-the-world-warrior) (29)
 - [Street Fighter Zero 2 Alpha](#street-fighter-zero-2-alpha) (59)
@@ -504,6 +505,10 @@ no name for yet by number.
 | `versus` | `0F` | Versus screen (played once) |
 | `winner` | `10` | A match won (played once) |
 | `bonus` | `0D` | A bonus stage |
+
+## Street Fighter II Champion Edition Japan
+
+The same songs as [Street Fighter II Champion Edition](#street-fighter-ii-champion-edition).
 
 ## Street Fighter II Hyper Fighting
 
