@@ -642,9 +642,9 @@ void RegisterPortFeatures() {
                                   "A press or a release starts the game's next frame at once, instead of waiting for the "
                                   "board's next one: up to a frame (8 ms on average) taken off the input lag, beside what "
                                   "run-ahead takes. The frames after it keep the board's pace, so the game's speed is the "
-                                  "same; the picture before the press is shown for less than a frame. Buttons pressed together "
-                                  "are read together, as on the board. Online too, each "
-                                  "player's own: the other player just has the press sooner. With VSync off only (with it "
+                                  "same; the picture before the press is shown for less than a frame. What is pressed together, "
+                                  "buttons and directions, is read together, as on the board. Online too, each "
+                                  "player's own, where the input delay is 0. With VSync off only (with it "
                                   "on, the frame still waits for the screen).",
                                   0});
     // (rewind, practice_point: Port::RewindTick, PracticeSet; docs/PRACTICE.md)
@@ -5180,7 +5180,7 @@ void Port::RunFrame() {
     }
     uint16_t pressed[Machine::kMaxPlayers]; // (for run-ahead's frames)
     memcpy(pressed, machine->players, sizeof(pressed));
-    // (Early frame: kept to be run again, where a press of a button started it)
+    // (Early frame: kept to be run again, where a press started it)
     uint16_t whole[Machine::kMaxPlayers]; // (--early-test: the controls it is run again with)
     memcpy(whole, pressed, sizeof(whole));
     bool keepEarly = early.started;
@@ -5188,19 +5188,16 @@ void Port::RunFrame() {
     memcpy(early.before, early.read, sizeof(early.before));
     if (opt.earlyTest) {
         for (int p = 0; p < Machine::kMaxPlayers; p++) {
-            const unsigned fresh = pressed[p] & ~early.before[p] & kEarlyButtons;
-            if (fresh & (fresh - 1)) {
-                pressed[p] &= static_cast<uint16_t>(~(fresh & (fresh - 1))); // (the first of them alone)
-                keepEarly = true;
-            }
+            // (what the frame's press had first: one of its buttons alone, its buttons without its direction, or the other way)
+            const uint16_t changed = pressed[p] ^ early.before[p];
+            const uint16_t buttons = changed & kEarlyButtons, directions = changed & kEarlyDirections;
+            const uint16_t later = !buttons ? 0 : !directions ? buttons & (buttons - 1) : (frame + p) % 2 ? directions : buttons;
+            pressed[p] ^= later;
+            keepEarly = keepEarly || later;
         }
     }
     memcpy(early.read, pressed, sizeof(early.read));
-    bool button = false;
-    for (int p = 0; p < Machine::kMaxPlayers; p++) {
-        button = button || ((early.before[p] ^ early.read[p]) & kEarlyButtons);
-    }
-    keepEarly = keepEarly && button && EarlyMay();
+    keepEarly = keepEarly && EarlyMay();
     if (opt.earlyTest && !keepEarly) {
         memcpy(pressed, whole, sizeof(pressed));
         memcpy(early.read, whole, sizeof(early.read));
@@ -5450,7 +5447,7 @@ void Port::Finish() {
     }
     autoAhead.Report(stderr);
     if (early.again) {
-        fprintf(stderr, "early frame: %llu frames run again for buttons pressed together\n", static_cast<unsigned long long>(early.again));
+        fprintf(stderr, "early frame: %llu frames run again for what was pressed together\n", static_cast<unsigned long long>(early.again));
     }
     if (opt.rollbackTest) {
         const RollbackTest &t = rollbackTest;
@@ -5662,7 +5659,7 @@ void Usage() {
             "  --auto SEED[:FROM[:N]] made-up input (from frame FROM; for N players, 2 unless said)\n"
             "  --rollback-test SEED   each frame run as online play's rollback would: the other players' controls late\n"
             "                         and guessed, and the frames guessed wrong run again (--hash-log must not change)\n"
-            "  --early-test           each press of several buttons first run with one of them, then again with all, as Early\n"
+            "  --early-test           what is pressed together first run with a part of it, then again with all, as Early\n"
             "                         frame does (--hash-log must not change)\n"
             "  --watch CODE          watch a running match without controlling any player\n"
             "  --net-spectators      hosting: allow spectators (off by default)\n"

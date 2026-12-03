@@ -2,10 +2,11 @@
 
 ## Unreleased
 
-- **Early frame: buttons pressed together are read together.** With Game → Early frame on, the first button of a press
-  started a frame by itself and the others were read a frame later, so moves of two or three buttons at once (Zangief's
-  lariat) hardly ever came out. That frame is now run again with the buttons that come before the board would have read
-  them, and shown in place of the first. The first button still shows at once. With Early frame off, nothing changes.
+- **Early frame: what you press together is read together.** With Game → Early frame on, the first press started a frame by
+  itself and the rest was read a frame later. Moves of several buttons (Zangief's lariat) hardly ever came out, and a
+  button pressed a moment before its direction lost it (a throw, a low kick). That frame is now run again with what comes
+  before the board would have read the controls, and shown in place of the first. The first press still shows at once.
+  With Early frame off, nothing changes.
 - **The launcher's tiles can show the games' title screens**: Filter & Sort > Pictures > **Title screen** puts each game's
   title (made with its side art) on its tile in place of its last screen; a game whose title has not been made keeps the
   picture it had. Last screen is as before.
@@ -66,8 +67,8 @@
 - **Early frame: less input lag than the board's next frame.** Game → Early frame (off by default): a press or a
   release starts the game's next frame at once, instead of waiting for the board's next one. The frames after it keep
   the board's pace, so the game's speed is the same. Measured in a window at 120 Hz with VSync off: 17 ms from a press
-  to the screen without it, 10.5 ms with it, and the slowest press 19 ms instead of 30. Online too, each player's own
-  (the other player gets the press sooner); with VSync off only.
+  to the screen without it, 10.5 ms with it, and the slowest press 19 ms instead of 30. With VSync off only;
+  online, each player's own, where the input delay is 0.
 - **The frame delay on macOS, Linux and the Steam Deck, and in a window.** With VSync on, the controls are read as
   late before each refresh as the frame still makes it, on every computer now, not only Windows full screen. In a
   window the picture is handed over a little earlier, for the system's compositor.

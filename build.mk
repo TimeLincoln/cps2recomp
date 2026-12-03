@@ -67,7 +67,7 @@ TRACKED := games/$(GAME)/entries.txt
 # (this tree's lists into the repository's)
 KEEP_ENTRIES = $(CR)/tools/merge_entries.sh $(TRACKED) $(ENTRIES) && $(CR)/tools/merge_entries.sh $(TRACKED).z80 $(ENTRIES).z80
 
-.PHONY: all configure port gen run record explore check check-blocks check-sound check-rewrites check-rollback check-rewind check-run-ahead check-early check-online check-common launcher app clean
+.PHONY: all configure port gen run record explore check check-blocks check-sound check-rewrites check-rollback check-rewind check-run-ahead check-early check-early-moves check-online check-common launcher app clean
 # (on macOS the app bundle too, which is what the player opens: a bundle left from an older build hides what
 # changed since)
 ifeq ($(shell uname -s)$(NO_APP),Darwin)
@@ -173,6 +173,11 @@ check-run-ahead: port
 # Early frame's frames run again come out as if the buttons had come together (tools/check_early.sh)
 check-early: port
 	@$(CR)/tools/check_early.sh $(FRAMES)
+
+# Super Turbo's moves, pressed as fingers do, come out with Early frame as on the board (tools/check_early_moves.py)
+check-early-moves: port
+	@$(MAKE) -C $(CR) check-early-frame
+	@$(CR)/tools/check_early_moves.py $(ARGS)
 
 # Online play between copies of the game on this machine (two; FOUR=1 or MACHINES=3 or 4 for a match of four), over a
 # bad connection made up (tools/check_online.sh)

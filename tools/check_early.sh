@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 cps2recomp contributors. Part of cps2recomp.
 #
-# Early frame's frames run again (port/early_frame.h, Port::EarlyAmend) come out as if the buttons had come together:
-# made-up play is run straight, and again with --early-test, where each press of several buttons is first run with one of
-# them alone and then again with all. Every frame's state hash must be the same; with rewind, the practice point's and the
+# Early frame's frames run again (port/early_frame.h, Port::EarlyAmend) come out as if it had all come together:
+# made-up play is run straight, and again with --early-test, where what is pressed together (buttons, or a button and a
+# direction) is first run with a part of it and then again with all. Every frame's state hash must be the same; with rewind, the practice point's and the
 # match replays' keeping on too.
 #
 #   GAME=<id> check_early.sh [FRAMES]   (make GAME=<id> check-early: from the repository's top, after `make`)
@@ -38,7 +38,7 @@ compare() { # what, straight, run again
 }
 run early-straight
 run early-again --early-test
-compare "buttons a moment apart" early-straight early-again
+compare "presses a moment apart" early-straight early-again
 run early-kept-again --early-test --features rewind,run_ahead=1
 compare "... with rewind and run-ahead" early-straight early-kept-again
 exit $status

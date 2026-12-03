@@ -65,8 +65,9 @@
 # Its packets are later than the others' (90 ms, give or take 30), so that the mode's first frames are run again: FRAME in a
 # fight (3000: Alpha 3's) with the match's Widescreen not the Ball battle's own (as here) is where settings the mode
 # changes, kept outside the save state, bring the two games apart.
-# EARLY=1: each machine's presses of several buttons are first run with one of them, then again with all, before they are
+# EARLY=1: what is pressed together on each machine is first run with a part of it, then again with all, before they are
 # sent, as Early frame does (--early-test); each machine must have done so. With NET_DELAY=0 the host runs its frames again.
+# FRAMES long enough to reach a fight (6000 for Super Turbo: none is run again in its first 3000).
 # SEATS=FRAME:LAYOUT (a match of four, or of two): the host changes the seats at FRAME (issue #448: --net-command
 # FRAME:seats=LAYOUT, e.g. 1200:1.0.3.2 swaps the sides at four machines, 1200:1.0 at two); every machine must make it, the same frame, and the logs and the
 # replay of the host's record still be the same.

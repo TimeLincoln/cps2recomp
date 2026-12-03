@@ -116,7 +116,7 @@ check-auto-ahead:
 		-o build/checks/run-ahead-settings
 	@build/checks/run-ahead-settings
 
-# Early frame: which presses a frame is run again with: no game data
+# Early frame: common moves' presses read as the board reads them, at every place in its frame: no game data
 check-early-frame:
 	@mkdir -p build/checks
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -Wall -Wextra -Werror -Wno-unused-parameter tools/check_early_frame.cpp -o build/checks/early-frame

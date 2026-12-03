@@ -325,9 +325,10 @@ and how many.
   everyone. A guess the frames ahead got wrong is put right on the next frame, as any rollback is. The **Input lag
   readout** (Display page) adds up what a press takes to show: the game's own frames, your delay, less run-ahead,
   and the port's time to the screen.
-- **Early frame** (Game page, each player's own): a press starts this machine's next frame at once instead of at
-  the board's next, so it is sent sooner too, but for a button's: that is sent when the board would have read it, since the buttons pressed
-  with it are still added to the frame until then (docs/FEATURES.md).
+- **Early frame** (Game page, each player's own): a press starts this machine's next frame at once instead of at the
+  board's next. It is sent when the board would have read it, since what is pressed with it is added to the frame until then
+  (docs/FEATURES.md), so nothing changes for the other player. It helps with an input delay of 0; with one, a press shows
+  when it would without it.
 - **Leaving a match**: Esc, or the gamepad's menu button, opens the in-game menu over the game (which goes on): its
   first page's **Leave the match** leaves. Watching, Esc asks **Stop watching?**: Confirm leaves, Back stays.
 - **Off during a match**: the cheats (on both sides, for a fair match), the in-game menu's other pages, save states, pause, the speed, the training mode and the

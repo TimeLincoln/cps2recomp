@@ -621,7 +621,7 @@ int RunWindowed(Port &port) {
         return held;
     };
     uint64_t controlsRead = 0, controlsBefore = 0; // (the last frame's, and the frame's before it)
-    bool again = false; // (the last frame to be run again with the buttons that came just after its first: early_frame.h)
+    bool again = false, settles = false; // (the last frame to be run again with what came just after its press: early_frame.h; and for the last time)
     uint64_t earlyFrames = 0; // (how many frames a press started early: the log, as the game ends)
     bool running = true;
     // The CRT picture (the menu's command: recomp-common's crt_picture.h): a test grid in place of the game, which
@@ -1381,8 +1381,9 @@ int RunWindowed(Port &port) {
         const bool ran = redone ? port.EarlyAgain() : port.Tick();
         if (redone && ran) {
             controlsRead = EarlyAmendedAll(controlsBefore, controlsRead, controlsHeld());
-        } else if (redone) {
-            port.EarlySettle(); // (nothing to run again for after all: not looked at again)
+        }
+        if (redone && (!ran || settles)) {
+            port.EarlySettle(); // (nothing to run again for after all; or the board has read the controls by now)
         }
         if (sampleOnline) {
             if (ran) onlinePads.Accepted();
@@ -1547,31 +1548,25 @@ int RunWindowed(Port &port) {
                     !(port.net && port.net->Watching())) {
                     // (Early frame: started as soon as the controls change, but never before the frame before was due,
                     // so it is at most a frame early, and the frames after it keep the board's clock. Until then a
-                    // frame a button started is run again with the buttons that come after it: early_frame.h)
+                    // frame so started is run again with what comes after it: early_frame.h)
                     const uint64_t earliest = nextFrame - static_cast<uint64_t>(kFrameNs);
-                    bool looked = false; // (the first look counts after that too: what came while the frame was run and shown)
                     for (uint64_t at = now; at < start; at = SDL_GetTicksNS()) {
-                        if (at >= earliest || port.early.pending) {
+                        const bool due = at >= earliest;
+                        if (due || port.early.pending) {
                             SDL_PumpEvents(); // (the keys' and the gamepads' state brought up to now; their events wait for the loop)
-                            const uint64_t held = controlsHeld();
-                            if (port.early.pending && (at < earliest || !looked)) {
-                                again = EarlyAmendedAll(controlsBefore, controlsRead, held) != controlsRead;
-                                if (again) {
-                                    break;
-                                }
+                            const EarlyStep step = EarlyLook(controlsBefore, controlsRead, controlsHeld(), port.early.pending, due, port.EarlyMay());
+                            if (step == EarlyStep::Again) {
+                                again = true;
+                                settles = due;
+                                break;
                             }
-                            looked = true;
-                            if (at >= earliest) {
-                                if (port.early.pending) {
-                                    port.EarlySettle();
-                                }
-                                // (a button's change starts a frame only where it can be run again for the others)
-                                const uint64_t changed = held ^ controlsRead;
-                                if (changed && (port.EarlyMay() || !(changed & (kEarlyButtons * 0x0001000100010001ull)))) {
-                                    earlyFrames++;
-                                    port.early.started = true;
-                                    break;
-                                }
+                            if (due && port.early.pending) {
+                                port.EarlySettle();
+                            }
+                            if (step == EarlyStep::Start) {
+                                earlyFrames++;
+                                port.early.started = true;
+                                break;
                             }
                         }
                         const uint64_t left = start - at;
