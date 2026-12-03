@@ -33,6 +33,7 @@ everything that one has, and works as its page says: training mode, the hit boxe
 stage viewer, attract mode, start at stage, the custom soundtrack, the cheats, the Board page, slowdown as the board's,
 and online play.
 
+- **The characters speak**, as the Japanese board has it (the USA release has that as a switch).
 - **Online**, both players need this version: the USA and Asian boards' program is another one.
 - **The port's own menus** are in English, and name the pilots and gunners as the USA release does.
 - Your ROM set is only ever read. Settings, save states and the board's settings memory go in your own user folder,

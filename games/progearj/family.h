@@ -21,8 +21,15 @@ inline constexpr Place kPlaceList[] = {
     {0x0393E4, 0x0393E4}, // as above: a ship unhurt by hand
     {0x0396FA, 0x0396FA}, // as above: a bomb taken by hand
     {0x04DF7A, 0x04DFA0}, // as above: the hit test of a ship by hand
+    {0x0A6E3C, 0x000000}, // none: the Japanese game speaks as it is by hand
+    {0x0A6E46, 0x000000}, // none: the Japanese game speaks as it is by hand
+    {0x0A7D20, 0x000000}, // none: the Japanese game speaks as it is by hand
+    {0x0A7D30, 0x000000}, // none: the Japanese game speaks as it is by hand
     // places: end
 };
 inline constexpr auto kPlaces = std::to_array(kPlaceList);
+
+// The characters' voices are left out of the game (the USA and Asian releases'; the sources' "Japanese voices" puts them back)
+inline constexpr bool kVoicesLeftOut = false;
 
 } // namespace cps2recomp::progear::family

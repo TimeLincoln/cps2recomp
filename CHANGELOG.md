@@ -25,6 +25,10 @@
   router, and the relay's, are kept open.
 - **A new version is said in a pink banner under the launcher's tabs**, on every page, with Update and What's new, in place of
   the Update drawer opening by itself in the Library.
+- **Progear: Japanese voices.** A switch on the Game page: the characters speak, as in the Japanese version. The voices are
+  in every version's ROMs, and the USA and Asian versions leave them out. Off unless chosen; online, the host's choice.
+- **The list of every game's songs** (docs/SONGS.md), for a custom soundtrack, now has Cyberbots, Dimahoo, Final Fight,
+  Progear and the two CSL editions of Hyper Fighting.
 
 ## 2.2.0
 

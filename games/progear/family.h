@@ -15,4 +15,7 @@ struct Place {
 };
 inline constexpr std::array<Place, 0> kPlaces = {};
 
+// The characters' voices are left out of the game (the USA and Asian releases'; the sources' "Japanese voices" puts them back)
+inline constexpr bool kVoicesLeftOut = true;
+
 } // namespace cps2recomp::progear::family
