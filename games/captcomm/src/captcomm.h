@@ -42,6 +42,7 @@ constexpr uint32_t kLives = 0xE8;          // byte (0170DA takes one)
 constexpr uint16_t kFullHealth = 0x48;
 
 // Hooks
+constexpr uint32_t kShowRuns = 0x002D06;   // the attract show runs its part, every frame
 constexpr uint32_t kGameBegins = 0x005216; // a game (or a demonstration) is set up: D0 is its stage, kStage and kArea are set
 
 // The attract show's parts (the table at 002D12)

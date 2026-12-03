@@ -5,6 +5,7 @@
 // parts, and score attack.
 #include "beat.h"
 #include "captcomm.h"
+#include "lift.h"
 #include "machine.h"
 
 #include <cstdint>
@@ -21,14 +22,20 @@ namespace {
         return show == kShowStory ? part == kShowTitle : show == kShowDemonstrations ? part == kShowDemos || part == kShowFour : part == kShowRanking;
     }
 
-    // Attract mode with only some of the show's parts: one not wanted is passed as it begins, before it has set anything up
-    void AttractFrame() {
+    // 002D06: the show is about to run its part. Attract mode with only some of them: one not wanted is passed before it
+    // has set anything up (the notice, 2, is the Japanese board's: here it goes straight on to the title in the same frame)
+    bool ShowRuns(M68K &) {
         const int show = beat::AttractShow();
-        const uint16_t part = Ram16(kShow);
-        if (show == kShowAll || Ram16(kShowStep) != 0 || part < kShowTitle || part >= kShowEnds || Wanted(part, show)) {
-            return;
+        uint16_t part = Ram16(kShow);
+        if (!beat::AttractMode() || beat::Starting() || show == kShowAll || Ram16(kShowStep) != 0 || part < kShowNotice) {
+            return false;
         }
-        SetRam16(kShow, static_cast<uint16_t>(part + 2));
+        part = part == kShowNotice ? kShowTitle : part;
+        while (part < kShowEnds && !Wanted(part, show)) {
+            part += 2;
+        }
+        SetRam16(kShow, part);
+        return false;
     }
 
     uint32_t FromBcd(uint32_t bcd) {
@@ -56,9 +63,6 @@ void ModesBeforeFrame(Machine &machine) {
 
 void ModesFrame(Machine &machine) {
     beat::Frame(machine);
-    if (beat::AttractMode() && !beat::Starting()) {
-        AttractFrame();
-    }
 }
 
 void ModesState(Archive &ar) {
@@ -77,6 +81,7 @@ void RegisterModes() {
     d.inGame = [] { return Ram8(kRealGame) != 0 && Ram16(kStep) >= 2; };
     d.score = [] { return FromBcd(Ram32(Player(0) + kScore)); };
     beat::Register(d);
+    AddHook(kShowRuns, "ShowRuns", ShowRuns);
 }
 
 } // namespace cps2recomp
