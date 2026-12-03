@@ -2340,6 +2340,7 @@ void Netplay::Pump() {
 }
 
 bool Netplay::Ready(uint64_t frame) {
+    SendHeld();
     Pump();
     WatchService();
     uint8_t packet[2048];
@@ -2526,7 +2527,29 @@ void Netplay::Run(Port &port, uint64_t at, bool drawing) {
     }
 }
 
-void Netplay::Frame(Port &port, const uint16_t *controls) {
+// (nothing of the frame has been sent, and none is confirmed before the next runs: it is this machine's alone still)
+void Netplay::Amend(Port &port, const uint16_t *controls) {
+    if (!holding) {
+        return;
+    }
+    for (int person = 0; person < roster[local].people; person++) {
+        inputs[local][(current + delay) % kInputs][person] = controls[person];
+    }
+    if (delay == 0) {
+        port.PutBackState(kept[current % kKept].state);
+        Run(port, current, true);
+    }
+}
+
+void Netplay::SendHeld() {
+    if (holding) {
+        holding = false;
+        upTo[local]++;
+        SendInputs(NowMs());
+    }
+}
+
+void Netplay::Frame(Port &port, const uint16_t *controls, bool hold) {
     if (settings.watching) {
         current = port.frame;
         const WatchInput &f = watchInputs[port.frame % kWatchFrames];
@@ -2559,7 +2582,8 @@ void Netplay::Frame(Port &port, const uint16_t *controls) {
     for (int person = 0; person < roster[local].people; person++) {
         inputs[local][(frame + delay) % kInputs][person] = controls[person];
     }
-    upTo[local] = frame + delay + 1;
+    holding = hold;
+    upTo[local] = frame + delay + (hold ? 0 : 1);
     if (needed != 2) {
         // (a match of more than two sends only the host's seat changes: a joining machine's "hello" was queued in the
         // handshake, before the match knew its players, and the others would refuse the packet that carried it)

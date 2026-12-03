@@ -69,8 +69,23 @@ unchanged, only the frame a press lands in comes sooner. The picture before it i
 - Saves the wait for the board's next read of the controls, 0 to 16.7 ms (8 on average). Measured with the lag probe
   (ssf2t's input display, ScreenCaptureKit's display times, 120 Hz in a window, VSync off): 16.5 and 17.4 ms mean
   without it, 10.1 and 10.7 ms with it, 60 presses each.
-- Online it is each player's own (`Netplay::Shared`, like run-ahead): the frame that runs early takes the controls
-  then and sends them, so the other machine has them sooner. Nothing in the protocol changes.
+- **What is pressed together is read together** (`port/early_frame.h`, `Port::EarlyAmend`). Three buttons of a lariat, or a
+  punch and the direction it goes with, land a few milliseconds apart, and the frame the first of them starts has it alone.
+  So that frame is kept: what comes before the board would have read the controls puts it back and runs it again with all
+  of it, and its picture is shown in place of the first. A frame with a button's change in it has the buttons and directions
+  the board would have read; the first press still shows at once. The frame's sound is the first run's. A direction
+  after a direction, with no button, is not added: each has its own frame, so a motion is never shortened. Where a frame
+  can't be run again (rapid fire, and where run-ahead stays off), no frame starts early.
+- Online it is each player's own (`Netplay::Shared`, like run-ahead). An early frame's controls are sent once the board would
+  have read them, when nothing can be added any more, so the other machine has them when it would without Early frame.
+  Nothing in the protocol changes. With an input delay the frame that uses them is later anyway: Early frame helps online
+  only at delay 0.
+- Checks: `make check-early-frame` plays common moves' presses and made-up ones through the window's decisions on a made-up
+  clock, at every place in the board's frame, against the board's read (no game data). `make GAME=ssf2t check-early-moves` plays
+  such presses in Super Turbo, where its memory says which move came out: lariats, a fireball, a throw, a cancel, a link. Both
+  also run the rules Early frame had before, which must fail. `make GAME=<id> check-early`: a frame run again leaves the
+  same state as one run once; `EARLY=1 NET_DELAY=0 make GAME=<id> check-online FRAMES=6000`:
+  online too.
 - With VSync on it does nothing (the frame would still wait for the screen's refresh), nor in a movie, the auto play or
   watching a match. The log says how many frames started early when the game ends.
 

@@ -643,8 +643,9 @@ void RegisterPortFeatures() {
                                   "A press or a release starts the game's next frame at once, instead of waiting for the "
                                   "board's next one: up to a frame (8 ms on average) taken off the input lag, beside what "
                                   "run-ahead takes. The frames after it keep the board's pace, so the game's speed is the "
-                                  "same; the picture before the press is shown for less than a frame. Online too, each "
-                                  "player's own: the other player just has the press sooner. With VSync off only (with it "
+                                  "same; the picture before the press is shown for less than a frame. What is pressed together, "
+                                  "buttons and directions, is read together, as on the board. Online too, each "
+                                  "player's own, where the input delay is 0. With VSync off only (with it "
                                   "on, the frame still waits for the screen).",
                                   0});
     // (rewind, practice_point: Port::RewindTick, PracticeSet; docs/PRACTICE.md)
@@ -1620,6 +1621,7 @@ void Port::MenuAct(Menu::Action action) {
 }
 
 void Port::RunCommand(size_t index) {
+    EarlySettle(); // (what it does to the game is not to be put back)
     const auto &commands = TheGame().commands;
     if (index < commands.size() && !strcmp(commands[index].name, "online_host")) {
         HostFromMenu();
@@ -1669,6 +1671,7 @@ void Port::RunCommand(size_t index) {
 }
 
 void Port::Key(char key, unsigned n) {
+    EarlySettle();
     if (net && key == 'k' && n == kKeyRestart && session::InSession() && !net->Watching()) {
         // (online, in a training session: Start over for both, at the place this player's stick chooses)
         const int side = net->Player(net->Local(), 0);
@@ -3355,6 +3358,7 @@ bool Port::SaveState(const std::string &path, std::string &error) {
 }
 
 bool Port::LoadState(const std::string &path, std::string &error) {
+    EarlySettle();
     std::vector<uint8_t> data;
     if (!ReadFile(path, data)) {
         error = "cannot read " + path;
@@ -3624,6 +3628,77 @@ void Port::Step(const uint16_t *players) {
     }
     boardTime.ns += NowNs() - boardFrom; // (run-ahead's Auto: every frame run, a rollback's too: AutoAheadFrame)
     boardTime.count++;
+}
+
+// Early frame (early_frame.h, Port::Early). Not where run-ahead may not be (other machines' states there are not kept), nor
+// with controls that are not the player's as held
+bool Port::EarlyMay() const {
+    return RunsAheadMay() && !FeatureValue("rapid_fire") && !practice.replaying && !matches.playing && !opt.rollbackTest;
+}
+
+bool Port::EarlyAmend(const uint16_t *held) {
+    if (!early.pending) {
+        return false;
+    }
+    uint16_t players[Machine::kMaxPlayers];
+    for (int p = 0; p < Machine::kMaxPlayers; p++) {
+        players[p] = EarlyAmended(early.before[p], early.read[p], held[p]);
+    }
+    if (!memcmp(players, early.read, sizeof(players))) {
+        return false;
+    }
+    memcpy(early.read, players, sizeof(players));
+    early.again++;
+    const size_t sound = machine->audio.size(); // (the frame's has been made, and heard)
+    if (net) {
+        net->Amend(*this, players);
+        machine->audio.resize(sound);
+        return true;
+    }
+    const uint64_t at = frame - 1;
+    if (!opt.movieRecord.empty()) {
+        std::copy(std::begin(players), std::end(players), recMovie.changes[at].begin());
+        memcpy(lastRecorded, players, sizeof(players));
+    }
+    if (practice.attempt.size() > early.attempt) {
+        memcpy(practice.attempt.back().players, players, sizeof(players));
+    }
+    if (!replay.inputs.empty()) {
+        memcpy(replay.inputs.back().players, players, sizeof(players));
+    }
+    rewind.ring.SetNewestInput(at, players);
+    PutBackState(early.state);
+    Step(players);
+    machine->audio.resize(sound);
+    MatchAmend(players);
+    return true;
+}
+
+bool Port::EarlyAgain() {
+    if (!EarlyAmend(pad)) {
+        return false;
+    }
+    if (uint16_t shown[Machine::kMaxPlayers]; net) {
+        if (net->ShownFrame(shown)) {
+            memcpy(machine->players, shown, sizeof(shown));
+            RunAhead();
+        }
+    } else {
+        memcpy(machine->players, early.read, sizeof(early.read));
+        RunAhead();
+    }
+    // (not the next frame's work: run-ahead's Auto)
+    boardTime.seenNs = boardTime.ns;
+    boardTime.seenCount = boardTime.count;
+    aheadRan = 0;
+    return true;
+}
+
+void Port::EarlySettle() {
+    early.pending = false;
+    if (net) {
+        net->SendHeld();
+    }
 }
 
 // --rollback-test (port.h, RollbackTest): the frame run with the others' controls guessed where they have not
@@ -5138,6 +5213,28 @@ void Port::RunFrame() {
     }
     uint16_t pressed[Machine::kMaxPlayers]; // (for run-ahead's frames)
     memcpy(pressed, machine->players, sizeof(pressed));
+    // (Early frame: kept to be run again, where a press started it)
+    uint16_t whole[Machine::kMaxPlayers]; // (--early-test: the controls it is run again with)
+    memcpy(whole, pressed, sizeof(whole));
+    bool keepEarly = early.started;
+    early.started = early.pending = false;
+    memcpy(early.before, early.read, sizeof(early.before));
+    if (opt.earlyTest) {
+        for (int p = 0; p < Machine::kMaxPlayers; p++) {
+            // (what the frame's press had first: one of its buttons alone, its buttons without its direction, or the other way)
+            const uint16_t changed = pressed[p] ^ early.before[p];
+            const uint16_t buttons = changed & kEarlyButtons, directions = changed & kEarlyDirections;
+            const uint16_t later = !buttons ? 0 : !directions ? buttons & (buttons - 1) : (frame + p) % 2 ? directions : buttons;
+            pressed[p] ^= later;
+            keepEarly = keepEarly || later;
+        }
+    }
+    memcpy(early.read, pressed, sizeof(early.read));
+    keepEarly = keepEarly && EarlyMay();
+    if (opt.earlyTest && !keepEarly) {
+        memcpy(pressed, whole, sizeof(pressed));
+        memcpy(early.read, whole, sizeof(early.read));
+    }
 
     std::string path, error;
     if (!net && AtFrame(opt.stateLoad, frame, path) && !LoadState(path, error)) {
@@ -5147,7 +5244,7 @@ void Port::RunFrame() {
         Step(pressed); // (--net-arcade: the host playing while it waits)
         cameIn = cameIn || (pressed[0] & kStart);
     } else if (net) {
-        net->Frame(*this, pressed); // (this machine's player plays with player 1's controls; a second with player 2's)
+        net->Frame(*this, pressed, keepEarly); // (this machine's player plays with player 1's controls; a second with player 2's)
         for (int person = 0; person < net->People(net->Local()); person++) {
             cameIn = cameIn || (pressed[person] & kStart);
         }
@@ -5164,16 +5261,26 @@ void Port::RunFrame() {
     } else if (opt.rollbackTest) {
         RollbackFrame(pressed);
     } else {
+        early.attempt = practice.attempt.size();
         if (!matches.playing) {
             PracticeInput(pressed); // (the practice point's replay, and its attempt's controls: port.h, Practice)
         }
         MatchBefore(pressed);   // (match replays': the match kept, or the replay's controls: match_replay.h)
         ReplayKeep(pressed);    // (the instant replay's: the state now and then, the controls every frame)
         RewindKeep(pressed);    // (rewind's: a state every few frames)
+        if (keepEarly) {
+            KeepState(early.state);
+        }
         Step(pressed);
         MatchAfter();
     }
     frame++;
+    early.pending = keepEarly && !SpareRan();
+    if (opt.earlyTest && early.pending) {
+        EarlyAmend(whole);
+        early.pending = false;
+        memcpy(pressed, whole, sizeof(pressed));
+    }
     if (!opt.layerLog.empty()) {
         // FROM:ADDR:FILE (ADDR in hex, a word of work RAM: the camera's place). For every frame from FROM on, the frame's
         // number (4 bytes), the word (2), the picture's width (2), then Video::LayerLine for each scroll screen's lines
@@ -5372,6 +5479,9 @@ void Port::Finish() {
         fclose(hashFile);
     }
     autoAhead.Report(stderr);
+    if (early.again) {
+        fprintf(stderr, "early frame: %llu frames run again for what was pressed together\n", static_cast<unsigned long long>(early.again));
+    }
     if (opt.rollbackTest) {
         const RollbackTest &t = rollbackTest;
         const auto ms = [](double total, uint64_t count) { return count ? 1000 * total / count : 0.0; };
@@ -5583,6 +5693,8 @@ void Usage() {
             "  --auto SEED[:FROM[:N]] made-up input (from frame FROM; for N players, 2 unless said)\n"
             "  --rollback-test SEED   each frame run as online play's rollback would: the other players' controls late\n"
             "                         and guessed, and the frames guessed wrong run again (--hash-log must not change)\n"
+            "  --early-test           what is pressed together first run with a part of it, then again with all, as Early\n"
+            "                         frame does (--hash-log must not change)\n"
             "  --watch CODE          watch a running match without controlling any player\n"
             "  --net-spectators      hosting: allow spectators (off by default)\n"
             "  --host [PORT]          online play: wait for the other players (on UDP port PORT, 7845 unless said);\n"
@@ -5759,6 +5871,8 @@ bool ParseArgs(int argc, char **argv, port::Options &o) {
             o.autoFrom = colon == std::string::npos ? 0 : strtoull(v.c_str() + colon + 1, nullptr, 10);
             const size_t second = colon == std::string::npos ? colon : v.find(':', colon + 1);
             o.autoPlayers = second == std::string::npos ? 2 : atoi(v.c_str() + second + 1);
+        } else if (a == "--early-test") {
+            o.earlyTest = true;
         } else if (a == "--rollback-test") {
             o.rollbackTest = strtoull(next(), nullptr, 10) | 1;
         } else if (a == "--host") {

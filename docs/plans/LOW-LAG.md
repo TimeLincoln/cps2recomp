@@ -78,7 +78,8 @@ earlier than the refresh, by a time the refreshes don't say.
 The board reads the controls once a frame, so a press waits up to 16.7 ms (8 on average) for the next read, on the
 board and in the port alike; run-ahead can't take that wait away. **Early frame** (Game page, off by default) starts
 the next frame as soon as a press or a release comes, at most a frame early, the frames after it on the board's clock
-(docs/FEATURES.md). Online it needs no change to the protocol: the early frame's controls are sent as it runs.
+(docs/FEATURES.md). What is pressed with it before the board's own read is added to the frame, which is run again, so moves
+come out as on the board. Online it needs no change to the protocol: the early frame's controls are sent when the board would have read them.
 Measured on the Mac (ssf2t, 120 Hz window, VSync off, press to the compositor's display time): 16.5 / 17.4 ms without
 it, 10.1 / 10.7 ms with it. The same measurement found VSync off lower than VSync on at 120 Hz in a window
 (18.6 / 23.3 against 26.1 / 27.0 ms): the frame delay had no room (work + margin + lead over a 8.3 ms refresh).

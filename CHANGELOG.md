@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Early frame: what you press together is read together.** With Game → Early frame on, the first press started a frame by
+  itself and the rest was read a frame later. Moves of several buttons (Zangief's lariat) hardly ever came out, and a
+  button pressed a moment before its direction lost it (a throw, a low kick). That frame is now run again with what comes
+  before the board would have read the controls, and shown in place of the first. The first press still shows at once.
+  With Early frame off, nothing changes.
 - **Online, the menu opens on the second press**: the first press of Esc (or the gamepad's menu button) in a match says
   "Press again for the menu", so one by mistake no longer opens it. One press still closes it.
 - **The chat's text is small unless you choose Normal** (Chat text, on the launcher's Online page; a choice made before
@@ -75,8 +80,8 @@
 - **Early frame: less input lag than the board's next frame.** Game → Early frame (off by default): a press or a
   release starts the game's next frame at once, instead of waiting for the board's next one. The frames after it keep
   the board's pace, so the game's speed is the same. Measured in a window at 120 Hz with VSync off: 17 ms from a press
-  to the screen without it, 10.5 ms with it, and the slowest press 19 ms instead of 30. Online too, each player's own
-  (the other player gets the press sooner); with VSync off only.
+  to the screen without it, 10.5 ms with it, and the slowest press 19 ms instead of 30. With VSync off only;
+  online, each player's own, where the input delay is 0.
 - **The frame delay on macOS, Linux and the Steam Deck, and in a window.** With VSync on, the controls are read as
   late before each refresh as the frame still makes it, on every computer now, not only Windows full screen. In a
   window the picture is handed over a little earlier, for the system's compositor.

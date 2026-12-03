@@ -43,7 +43,7 @@ check-widescreen: port
 else
 
 .PHONY: check audit example smoke check-common check-socd clean games collection collection-app android
-check: audit check-common check-cps1-bus check-first-to check-fighter-sets check-movie check-socd check-auto-ahead smoke
+check: audit check-common check-cps1-bus check-first-to check-fighter-sets check-movie check-socd check-auto-ahead check-early-frame smoke
 
 .PHONY: check-first-to
 check-first-to:
@@ -93,7 +93,7 @@ clean:
 endif
 
 .PHONY: check-netplay check-online-service check-crossfever-reset
-.PHONY: check-movie check-gamepad-slots check-auto-ahead
+.PHONY: check-movie check-gamepad-slots check-auto-ahead check-early-frame
 check-movie:
 	@mkdir -p build/checks
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -Wall -Wextra -Werror -Wno-unused-parameter -Imachine -Ivideo -Isound \
@@ -115,6 +115,12 @@ check-auto-ahead:
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -Wall -Wextra -Werror tools/check_run_ahead_settings.cpp recomp-common/settings.cpp \
 		-o build/checks/run-ahead-settings
 	@build/checks/run-ahead-settings
+
+# Early frame: common moves' presses read as the board reads them, at every place in its frame: no game data
+check-early-frame:
+	@mkdir -p build/checks
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -Wall -Wextra -Werror -Wno-unused-parameter tools/check_early_frame.cpp -o build/checks/early-frame
+	@build/checks/early-frame
 
 check-gamepad-slots:
 	@mkdir -p build/checks
