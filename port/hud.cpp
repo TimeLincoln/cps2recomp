@@ -15,18 +15,34 @@ namespace port {
 
 static constexpr uint32_t kPanelColour = 0xFF1E1614u;
 
+std::string SmallHudName(const std::string &name) {
+    // U+00C0 to U+00FF, as the capital each is drawn as
+    static constexpr char kPlain[] = "AAAAAAACEEEEIIIIDNOOOOOXOUUUUYPSAAAAAAACEEEEIIIIDNOOOOO/OUUUUYPY";
+    static_assert(sizeof(kPlain) == 64 + 1);
+    std::string plain;
+    for (size_t at = 0, bytes = 0; at < name.size(); at += bytes) {
+        const uint32_t c = recomp::text::Decode(name.data() + at, name.size() - at, bytes);
+        if (c >= 0xC0 && c <= 0xFF) {
+            plain += kPlain[c - 0xC0];
+        } else {
+            plain.append(name, at, bytes);
+        }
+    }
+    return plain;
+}
+
 int FitHudNames(std::vector<std::pair<std::string, bool>> &labels, int streak, int pixels) {
     using namespace recomp::text;
     const int count = static_cast<int>(labels.size());
     if (!count) return 0;
-    const int cells = std::max(0, pixels / kCharWidth);
+    const int cells = std::max(0, pixels / kSmallCharWidth);
     const auto length = [&](int i) {
         const auto &s = labels[i].first;
         return static_cast<int>(Count(s.data(), s.size()));
     };
     int used = 2 * (count - 1);
     for (int i = 0; i < count; ++i) used += length(i);
-    if (used <= cells) return 2 * kCharWidth;
+    if (used <= cells) return 2 * kSmallCharWidth;
 
     const int names = count - (streak > 0);
     int left = cells - (count - 1); // one font cell between labels
@@ -47,7 +63,7 @@ int FitHudNames(std::vector<std::pair<std::string, bool>> &labels, int streak, i
         s.resize(Bytes(s.data(), s.size(), static_cast<size_t>(cap)));
         if (!s.empty() && s.back() == ' ') s.pop_back();
     }
-    return kCharWidth;
+    return kSmallCharWidth;
 }
 
 std::vector<HudPanel> HudPanels(int width, int height) {

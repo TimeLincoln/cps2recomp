@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Online names are smaller**: the names, score and win streak along the top of an online match are in the small letters
+  of the network readout, on a line 7 pixels high (12 before), and a streak with no room beside the names is right under
+  them, no longer down in the life bars. The network readout and the FPS counter move up with them.
 - **The launcher's tiles can show the games' title screens**: Filter & Sort > Pictures > **Title screen** puts each game's
   title (made with its side art) on its tile in place of its last screen; a game whose title has not been made keeps the
   picture it had. Last screen is as before.

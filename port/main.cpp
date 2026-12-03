@@ -2208,18 +2208,19 @@ void Port::Overlays(uint32_t *px, int W, int H, std::vector<SDL_Rect> *panels, b
     }
     // (the FPS counter's line at the top right: below what online draws there, the names and the network readout)
     float fpsY = 2;
+    constexpr int kNamesHeight = 7; // (the names' line: the small letters, clear of the life bars under it)
     // (online: each player's name along the top, on their side, and a win streak of two or more)
     if (net && !connecting) {
-        fpsY = 15;
+        fpsY = kNamesHeight + 1;
         const recomp::text::Canvas canvas{px, W, H};
         auto under = [&](int side, float y, const std::string &text, recomp::text::Color colour) {
-            const float width = recomp::text::TextWidth(text.c_str(), 1);
+            const float width = recomp::text::SmallTextWidth(text.c_str(), 1) - 1;
             const float x = side == 0 ? 10.0f : W - 10.0f - width;
-            canvas.Fill(x - 3, y - 2, width + 6, 12, {20, 22, 30, onlineOpacity.panel});
+            canvas.Fill(x - 3, y, width + 6, kNamesHeight, {20, 22, 30, onlineOpacity.panel});
             colour.a = onlineOpacity.ink;
-            canvas.Text(x, y, 1, 0, colour, text.c_str());
+            canvas.SmallText(x, y + 1, 1, colour, text.c_str());
             if (panels) {
-                panels->push_back({static_cast<int>(x) - 3, static_cast<int>(y) - 2, static_cast<int>(width) + 7, 12});
+                panels->push_back({static_cast<int>(x) - 3, static_cast<int>(y), static_cast<int>(width) + 7, kNamesHeight});
             }
         };
         // Each teammate keeps their player number; first-to scores remain team scores.
@@ -2231,17 +2232,17 @@ void Port::Overlays(uint32_t *px, int W, int H, std::vector<SDL_Rect> *panels, b
         if (strip) {
             // Keep the score centred even when the players' names have different lengths.
             constexpr float size = 1;
-            // Whole font dots stay sharp; compact padding keeps the strip clear of the life bars.
+            // Whole font dots stay sharp; the small letters keep the strip clear of the life bars.
             auto smallText = [&](float x, const std::string &text, recomp::text::Color colour) {
                 colour.a = onlineOpacity.ink;
-                canvas.Text(std::floor(x), 2, size, 0, colour, text.c_str());
+                canvas.SmallText(std::floor(x), 1, size, colour, text.c_str());
             };
             const std::string left = std::to_string(net->Set().Score(0));
             const std::string format = net->Set().Target() ? "FT" + std::to_string(net->Set().Target()) : "-";
             const std::string right = std::to_string(net->Set().Score(1));
-            const float leftWidth = recomp::text::TextWidth(left.c_str(), size);
-            const float formatWidth = recomp::text::TextWidth(format.c_str(), size);
-            const float rightWidth = recomp::text::TextWidth(right.c_str(), size);
+            const float leftWidth = recomp::text::SmallTextWidth(left.c_str(), size);
+            const float formatWidth = recomp::text::SmallTextWidth(format.c_str(), size);
+            const float rightWidth = recomp::text::SmallTextWidth(right.c_str(), size);
             const float centre = (W - formatWidth) / 2.0f;
             const float leftAt = centre - 6 - leftWidth;
             const float rightAt = centre + formatWidth + 6;
@@ -2250,12 +2251,12 @@ void Port::Overlays(uint32_t *px, int W, int H, std::vector<SDL_Rect> *panels, b
             float nameX[2] = {};
             if (!teams && !hidden) {
                 for (int side = 0; side < 2; ++side) {
-                    names[side] = net->Name(side);
+                    names[side] = SmallHudName(net->Name(side));
                     if (names[side].empty()) names[side] = "Player " + std::to_string(side + 1);
                     const float space = side == 0 ? leftAt - 12 : W - rightAt - rightWidth - 12;
                     names[side].resize(recomp::text::Bytes(names[side].data(), names[side].size(),
-                            static_cast<size_t>(std::max(0.0f, space) / recomp::text::kCharWidth)));
-                    const float width = recomp::text::TextWidth(names[side].c_str(), size);
+                            static_cast<size_t>(std::max(0.0f, space) / recomp::text::kSmallCharWidth)));
+                    const float width = recomp::text::SmallTextWidth(names[side].c_str(), size);
                     nameX[side] = side == 0 ? leftAt - 9 - width : rightAt + rightWidth + 9;
                     stripLeft = std::min(stripLeft, nameX[side]);
                     stripRight = std::max(stripRight, nameX[side] + width);
@@ -2265,14 +2266,14 @@ void Port::Overlays(uint32_t *px, int W, int H, std::vector<SDL_Rect> *panels, b
             const int x1 = std::min(W, static_cast<int>(std::ceil(stripRight)) + 3);
             room[0] = x0;
             room[1] = W - x1;
-            canvas.Fill(x0, 0, x1 - x0, 11, {20, 22, 30, onlineOpacity.panel});
+            canvas.Fill(x0, 0, x1 - x0, kNamesHeight, {20, 22, 30, onlineOpacity.panel});
             smallText(leftAt, left, {0, 220, 220, 255});
             smallText(centre, format, {255, 210, 80, 255});
             smallText(rightAt, right, {0, 220, 220, 255});
             for (int side = 0; side < 2; ++side) {
                 if (!names[side].empty()) smallText(nameX[side], names[side], {255, 255, 255, 255});
             }
-            if (panels) panels->push_back({x0, 0, x1 - x0, 11});
+            if (panels) panels->push_back({x0, 0, x1 - x0, kNamesHeight});
         }
         // (each side's names, where the score's strip hasn't them, and its win streak: one line a side along the top)
         for (int side = 0; side < 2 && !hidden; side++) {
@@ -2284,7 +2285,7 @@ void Port::Overlays(uint32_t *px, int W, int H, std::vector<SDL_Rect> *panels, b
                 if (ScreenSide(player) != side || net->MachineOf(player) < 0) {
                     continue;
                 }
-                const std::string name = net->Name(player);
+                const std::string name = SmallHudName(net->Name(player));
                 named = named || !name.empty();
                 if (teams) {
                     lines.push_back({"P" + std::to_string(player + 1) + (name.empty() ? "" : " " + name), point < 0 || point == player});
@@ -2302,19 +2303,21 @@ void Port::Overlays(uint32_t *px, int W, int H, std::vector<SDL_Rect> *panels, b
             const size_t originalSize = lines.size();
             const float gap = static_cast<float>(FitHudNames(lines, showStreak ? streak[side] : 0, room[side] - 14));
             const bool streakBelow = lines.size() < originalSize;
-            if (streakBelow) under(side, 14, "W" + std::to_string(streak[side]), {255, 210, 80, 255});
+            if (streakBelow) {
+                under(side, kNamesHeight, "W" + std::to_string(streak[side]), {255, 210, 80, 255});
+                if (side == 1) fpsY = 2 * kNamesHeight + 1;
+            }
             float width = 0;
             for (size_t n = 0; n < lines.size(); n++) {
-                width += (n ? gap : 0) + recomp::text::TextWidth(lines[n].first.c_str(), 1);
+                width += (n ? gap : 0) + recomp::text::SmallTextWidth(lines[n].first.c_str(), 1);
             }
             if (lines.empty()) {
                 continue;
             }
             float x = side == 0 ? 10.0f : W - 10.0f - width;
-            const float top = 2.0f;
-            canvas.Fill(x - 3, top - 2, width + 6, 12, {20, 22, 30, onlineOpacity.panel});
+            canvas.Fill(x - 3, 0, width + 6, kNamesHeight, {20, 22, 30, onlineOpacity.panel});
             if (panels) {
-                panels->push_back({static_cast<int>(x) - 3, static_cast<int>(top) - 2, static_cast<int>(width) + 7, 12});
+                panels->push_back({static_cast<int>(x) - 3, 0, static_cast<int>(width) + 7, kNamesHeight});
             }
             for (size_t n = 0; n < lines.size(); n++) {
                 const bool isStreak = showStreak && !streakBelow && n + 1 == lines.size();
@@ -2322,8 +2325,8 @@ void Port::Overlays(uint32_t *px, int W, int H, std::vector<SDL_Rect> *panels, b
                                                    : lines[n].second ? recomp::text::Color{255, 255, 255, 255}
                                                                      : recomp::text::Color{150, 150, 160, 255};
                 colour.a = onlineOpacity.ink;
-                canvas.Text(x, top, 1, 0, colour, lines[n].first.c_str());
-                x += recomp::text::TextWidth(lines[n].first.c_str(), 1) + gap;
+                canvas.SmallText(x, 1, 1, colour, lines[n].first.c_str());
+                x += recomp::text::SmallTextWidth(lines[n].first.c_str(), 1) + gap;
             }
         }
         // The network readout (online_stats), at the top right under the score's strip, in the small letters: the ping and
@@ -2344,7 +2347,7 @@ void Port::Overlays(uint32_t *px, int W, int H, std::vector<SDL_Rect> *panels, b
             int count = 0, most = 0;
             net->Rollbacks(count, most);
             lines.push_back("ROLLBACK " + std::to_string(most) + "F  " + std::to_string(count) + "/S");
-            float y = strip ? 12.0f : 1.0f;
+            float y = strip || !hidden ? fpsY : 1.0f;
             for (const std::string &text : lines) {
                 const float width = recomp::text::SmallTextWidth(text.c_str(), 1) - 1;
                 const float x = W - 3 - width;
