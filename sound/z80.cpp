@@ -425,7 +425,7 @@ unsigned Z80::Step() {
     if (halted) {
         return 4;
     }
-    refresh++;
+    OpcodeFetched();
     Execute(FetchOpcode(), 0);
     return m_cycles;
 }
@@ -433,7 +433,7 @@ unsigned Z80::Step() {
 void Z80::Interpret(uint16_t address) {
     pc = address;
     m_cycles = 0;
-    refresh++;
+    OpcodeFetched();
     Execute(FetchOpcode(), 0);
     cycles += m_cycles;
 }
@@ -641,13 +641,13 @@ void Z80::Execute(uint8_t op, unsigned prefix) {
             break;
         }
         case 1:
-            refresh++;
+            OpcodeFetched();
             m_cycles += 4;
             Execute(FetchOpcode(), 1);
             break;
         case 2: ExecuteED(); break;
         default:
-            refresh++;
+            OpcodeFetched();
             m_cycles += 4;
             Execute(FetchOpcode(), 2);
             break;
@@ -668,7 +668,9 @@ void Z80::ExecuteCB(unsigned prefix) {
         address = static_cast<uint16_t>(Index(prefix) + static_cast<int8_t>(Fetch()));
     }
     const uint8_t op = prefix ? Fetch() : FetchOpcode(); // (after an index prefix and its displacement: an operand's read)
-    refresh++;
+    if (!prefix) {
+        OpcodeFetched();
+    }
     const unsigned x = op >> 6, y = (op >> 3) & 7, z = op & 7;
     const bool memory = prefix || z == 6;
     if (!prefix && z == 6) {
@@ -694,7 +696,7 @@ void Z80::ExecuteCB(unsigned prefix) {
 
 void Z80::ExecuteED() {
     const uint8_t op = FetchOpcode();
-    refresh++;
+    OpcodeFetched();
     const unsigned x = op >> 6, y = (op >> 3) & 7, z = op & 7;
     m_cycles += 8;
     if (x == 1) {

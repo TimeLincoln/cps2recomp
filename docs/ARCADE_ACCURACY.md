@@ -168,6 +168,41 @@ handover of the bus a clock where it is about six. The rules now: [TIMING.md](TI
 `make check-cps1-bus` repeats it (no game data, about 20 seconds) and fails past 0.1%; `tools/check_cps1_bus.sh --table`
 prints the table.
 
+### Cadillacs and Dinosaurs' board, before and after
+
+They ran the same kind of test on a Cadillacs and Dinosaurs board, the CPS-1 with QSound: 24 of the loops above, and ten on its
+QSound board. "Before" is main on 2026-12-02, with the rules above already in.
+
+**The 24 A-board loops** were a prediction: nothing was fitted to this board. They come out 0.019% from it on average and
+0.061% at worst.
+
+**The QSound board's ten**, the memory its Z80 shares (with 0 to 7 nops after each read, and written) and the players' controls:
+
+| Probe | Board | 2.0.0, as published | Before | After | After, against the board |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| QSOUND READ | 629.11 | +83.75% | +78.76% | 629.06 | **-0.01%** |
+| QS RD +1 | 516.80 | +49.43% | +45.37% | 516.35 | **-0.09%** |
+| QS RD +2 | 443.60 | +30.71% | +27.15% | 445.04 | **+0.32%** |
+| QS RD +3 | 341.78 | +35.80% | +32.11% | 340.10 | **-0.49%** |
+| QS RD +4 | 287.18 | +34.74% | +31.08% | 284.30 | **-1.00%** |
+| QS RD +5 | 270.41 | +22.69% | +19.35% | 271.31 | **+0.33%** |
+| QS RD +6 | 241.10 | +20.43% | +17.16% | 241.71 | **+0.25%** |
+| QS RD +7 | 215.74 | +19.66% | +16.40% | 215.15 | **-0.27%** |
+| QSOUND WRITE | 629.09 | +83.76% | +78.76% | 629.06 | **-0.00%** |
+| D-BOARD READ | 874.70 | +32.16% | +28.57% | 874.67 | **-0.00%** |
+
+| | Before | After |
+| --- | ---: | ---: |
+| Average distance from the board | 37.47% | **0.28%** |
+| The worst probe | 78.76% | **1.00%** |
+
+These are a fit, unlike the 24: three delays, to these ten numbers (the model and what it rests on: [TIMING.md](TIMING.md), "The QSound board"). It takes
+the Z80 to be in its idle loop, as the numbers say it was in their test; while the sound program is busy, one access can be a few clocks off.
+
+**What it does to the game: next to nothing.** The ten loops do nothing but use this board. Cadillacs and Dinosaurs uses it 9.9 times
+a frame (9,000 frames, its attract mode and play with made-up controls), and the waits come to 34 of a frame's 201,216 clocks:
+0.017%.
+
 ### Hyper Fighting's speed on each stage, before and after
 
 Hyper Fighting does an extra tick of the game for every 117 times its frame task comes round in spare time (with no
@@ -224,9 +259,7 @@ To repeat it: `make GAME=sf2hf NO_APP=1 port`, then `tools/reference/stage_speed
   numbers give, but how theirs spend them is partly a guess, and NOP SEQ 16K's 4.42 is too coarse to say more than 0.1%.
 - **A 10 MHz board** (World Warrior, Final Fight, Ghouls'n Ghosts) is not measured by anyone: the rules
   are in time and are carried over.
-- **The QSound side of a CPS-1.5** (Cadillacs, The Punisher): its shared memory is still 20 to 84% too fast for the 68000,
-  and one I/O read 32%, by their Cadillacs board ([#50](https://github.com/tmcleroy/cps2recomp/issues/50)). The rest of it has the rules above.
-- **Reading the CPS-B's line counters** on a CPS-1 gives FFFF here.
+- **The CPS-B's raster counters** are checked against the chip's netlist, simulated with made-up line and frame signals, and not a board.
 - **The comparisons with jtcps1 below** were made with the rules before this, which were jtcps1's. Where the two differ the
   port now follows the board, so it is further from jtcps1 than those numbers say. They have not been measured again.
 
@@ -440,8 +473,8 @@ In rough order. Each step makes the next one's results mean more.
    can't settle: slowdown lengths in known scenes (a frame-counted video of a board, for example), the 93C46's busy
    time, and the DL-1827's wait in corner cases.
 10. **The CPS-1 with QSound (Cadillacs and Dinosaurs, The Punisher).** ([#50](https://github.com/tmcleroy/cps2recomp/issues/50)) It has the CPS-1's rules
-    (its PAL's waits outside F00000-FEFFFF, the CPS-1's DMA), but not the wait for the QSound side's shared memory,
-    and was not compared with its reference (jtcps15). The classic CPS-1's few slowdown frames the core has and the
+    (its PAL's waits outside F00000-FEFFFF, the CPS-1's DMA) and the QSound board's own answers, within 0.3% of a board's on
+    average (2026-12-02). A game played beside its reference (jtcps15) is still to be done. The classic CPS-1's few slowdown frames the core has and the
     port doesn't (three in 2,826 frames of Hyper Fighting's attract mode) are to be found too.
 11. **Frame rate and latency on the player's screen.** ([#51](https://github.com/tmcleroy/cps2recomp/issues/51)) The game runs at the board's 59.637 Hz, paced by a timer.
     On a 60 Hz display that means a repeated frame about every 2.75 seconds. Use variable refresh where the display

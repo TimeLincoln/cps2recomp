@@ -606,7 +606,7 @@ struct NetplayTest {
                     const int budget = width / 2 - scorePixels - 14;
                     const int gap = FitHudNames(row, wins, budget);
                     int drawn = (static_cast<int>(row.size()) - 1) * gap;
-                    for (const auto &part : row) drawn += static_cast<int>(TextWidth(part.first.c_str(), 1));
+                    for (const auto &part : row) drawn += static_cast<int>(SmallTextWidth(part.first.c_str(), 1));
                     Require(drawn <= budget, "top name panel covers the other team or the first-to score");
                     for (size_t i = 0; i < names.size(); ++i) {
                         const auto &original = names[i].first;
@@ -621,8 +621,10 @@ struct NetplayTest {
         }
         Labels shortNames{{"P1 AB", true}, {"P3 CD", false}, {"STREAK 2", true}};
         const auto original = shortNames;
-        Require(FitHudNames(shortNames, 2, 180) == 2 * kCharWidth && shortNames == original,
+        Require(FitHudNames(shortNames, 2, 180) == 2 * kSmallCharWidth && shortNames == original,
                 "a short row lost its original labels or spacing");
+        Require(SmallHudName("Zoé Ñandú ß 7") == "ZoE NandU S 7",
+                "an accented letter was lost in the small letters");
     }
 
     static void WindowStallInputs() {

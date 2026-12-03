@@ -74,6 +74,7 @@ struct Probe {
     double board;        // laps a frame, the board's
     double published;    // v2.0.0's, in percent of the board's, as Coin-Op Collection measured it
     enum Loop { Sixteen, Sequence, Jump, Walk, Multiply, WorkRam } loop = Sixteen;
+    int nops = 0; // after each of the sixteen
 };
 
 // The loops that are not sixteen of `op`, by the clocks and bus accesses that MAME's and jtcps1's columns give them:
@@ -127,10 +128,51 @@ const Probe kProbes[] = {
     {"MULT FETCHES", 4, 0x800140, 0x02, 0, 834.31, 2.80, Probe::Multiply},
 };
 
-double Laps(const Probe &probe, bool timing) {
+// Cadillacs and Dinosaurs' test, on a board of it (World 930201: the same 12 MHz A-board with another PAL, and the QSound
+// board, the 92636D): the A-board's loops again, and the QSound board's. QSOUND READ is the memory its Z80 shares; QS RD +n
+// the same with n nops after each read, so that the reads come at other places of the Z80's machine cycles (published
+// for v2.0.0, they come out at 161 + 80n clocks a lap with no wait for it at all); D-BOARD READ the players' controls.
+const Probe kQSoundProbes[] = {
+    {"NOP ROM", kNop, 0, 0x02, 0, 1866.55, 2.80},
+    {"NOP SEQ 16K", kNop, 0, 0x02, 0, 4.42, 2.71, Probe::Sequence},
+    {"JUMP MISS", kNop, 0, 0x02, 0, 7237.81, 2.86, Probe::Jump},
+    {"NOP WRAM", kNop, 0, 0x02, 0, 1866.55, 2.80, Probe::WorkRam},
+    {"ROM READ", kReadW, 0x1000, 0x02, 0, 1023.00, 2.79},
+    {"ROM WALK 64K", 0x3018, 0x1000, 0x02, 0, 882.91, 2.83, Probe::Walk},
+    {"WRAM READ", kReadW, 0xFF8000, 0x02, 0, 1023.00, 2.79},
+    {"WRAM WRITE", kWriteW, 0xFF8000, 0x02, 0, 1023.00, -5.73},
+    {"WRAM READ.L", kReadL, 0xFF8000, 0x02, 0, 704.80, 2.75},
+    {"WRAM WRITE.L", kWriteL, 0xFF8000, 0x02, 0, 704.82, -8.63},
+    {"GFX READ", kReadW, 0x92F000, 0x02, 0, 1023.00, 2.79},
+    {"GFX WRITE", kWriteW, 0x92F000, 0x02, 0, 1023.00, -5.73},
+    {"CPSA WRITE", kWriteW, 0x800118, 0x02, 0, 1023.00, 2.79},
+    {"CPSB READ", kReadW, 0x800150, 0x02, 0, 1023.00, 2.79},
+    {"CPSB WRITE", kWriteW, 0x80017A, 0x02, 0, 1023.00, 2.79},
+    {"IO READ", kReadW, 0x800000, 0x02, 0, 1023.00, 2.79},
+    {"LATCH WRITE", kWriteW, 0x800180, 0x02, 0, 1023.00, 2.79},
+    {"LATCH2 WRITE", kWriteW, 0x800188, 0x02, 0, 1023.00, 2.79},
+    {"NOP VC0E", kNop, 0, 0x0E, 0, 1814.86, 2.39},
+    {"NOP VC0F", kNop, 0, 0x0F, 0, 1806.65, 2.13},
+    {"NOP VC3F", kNop, 0, 0x3F, 0, 1806.66, 2.13},
+    {"PAL DMA", kNop, 0, 0x02, 1, 1771.89, 2.91},
+    {"OBJ DMA", kNop, 0, 0x02, 2, 1866.32, 0.69},
+    {"GFX RD VC0F", kReadW, 0x92F000, 0x0F, 0, 991.05, 2.03},
+    {"QSOUND READ", kReadW, 0xF18000, 0x02, 0, 629.11, 83.75},
+    {"QS RD +1", kReadW, 0xF18000, 0x02, 0, 516.80, 49.43, Probe::Sixteen, 1},
+    {"QS RD +2", kReadW, 0xF18000, 0x02, 0, 443.60, 30.71, Probe::Sixteen, 2},
+    {"QS RD +3", kReadW, 0xF18000, 0x02, 0, 341.78, 35.80, Probe::Sixteen, 3},
+    {"QS RD +4", kReadW, 0xF18000, 0x02, 0, 287.18, 34.74, Probe::Sixteen, 4},
+    {"QS RD +5", kReadW, 0xF18000, 0x02, 0, 270.41, 22.69, Probe::Sixteen, 5},
+    {"QS RD +6", kReadW, 0xF18000, 0x02, 0, 241.10, 20.43, Probe::Sixteen, 6},
+    {"QS RD +7", kReadW, 0xF18000, 0x02, 0, 215.74, 19.66, Probe::Sixteen, 7},
+    {"QSOUND WRITE", kWriteW, 0xF18000, 0x02, 0, 629.09, 83.76},
+    {"D-BOARD READ", kReadW, 0xF1C000, 0x02, 0, 874.70, 32.16},
+};
+
+double Laps(const Probe &probe, bool timing, bool qsound) {
     RomSet roms;
     roms.board.cps1 = true;
-    roms.board.qsound = false;
+    roms.board.qsound = qsound;
     roms.board.cpuClock = 12;
     roms.graphics.assign(0x10000, 0xFF);
     roms.soundProgram.assign(0x10000, 0);
@@ -199,6 +241,9 @@ double Laps(const Probe &probe, bool timing) {
     } else {
         for (int n = 0; n < (probe.loop == Probe::Sequence ? 8192 : 16); n++) {
             p.Word(probe.op);
+            for (int nops = 0; nops < probe.nops; nops++) {
+                p.Word(kNop);
+            }
         }
         if (probe.loop == Probe::Walk) {
             p.Word(0x307C); // movea.w #1000,a0
@@ -250,41 +295,106 @@ double Laps(const Probe &probe, bool timing) {
     return static_cast<double>(laps) / kFrames;
 }
 
+// A CPS-1's raster counters (a CPS-B-21 with no key) as a program reads them, against what Coin-Op Collection's netlist of
+// the die reads at the same place (simulated 2026-12-02; docs/TIMING.md): a word at the start of a line from a machine
+// run line by line. False with what differs.
+bool Counters() {
+    RomSet roms;
+    roms.board.cps1 = true;
+    roms.board.qsound = false;
+    roms.graphics.assign(0x10000, 0xFF);
+    roms.soundProgram.assign(0x10000, 0);
+    roms.soundProgram[0] = 0x18;
+    roms.soundProgram[1] = 0xFE;
+    roms.samples.assign(0x40000, 0);
+    // (the program keeps the two line counters at each vertical blank, and how far down they and the column's go between
+    // two reads 1,000 nops and a bit apart)
+    Program p;
+    p.MoveWordTo(0x0064, 0x800150);
+    p.MoveWordTo(0x80C8, 0x800152);
+    p.MoveWordTo(0x0100, 0x80014E);
+    p.Word(0x46FC); // move #$2000,sr
+    p.Word(0x2000);
+    p.Word(0x60FE); // bra itself
+    p.at = 0x2000;
+    for (uint32_t n = 0; n < 3; n++) {
+        p.Word(0x33F9); // move.w (80014E + 2n).l,(FF0000 + 2n).l
+        p.Long(0x80014E + n * 2);
+        p.Long(0xFF0000 + n * 2);
+    }
+    p.Word(0x4E73);
+    p.Put(0, 0xFFFF00);
+    p.Put(4, 0x400);
+    for (uint32_t vector = 25; vector < 32; vector++) {
+        p.Put(vector * 4, 0x2000);
+    }
+    roms.program = roms.opcodes = p.bytes;
+    Machine machine(roms);
+    machine.SetBoardTiming(true);
+    machine.ownPicture = false;
+    for (int n = 0; n < 5; n++) {
+        machine.RunFrame();
+        machine.audio.clear();
+    }
+    auto word = [&](int n) { return machine.ram[n * 2] << 8 | machine.ram[n * 2 + 1]; };
+    // (vertical blanking starts 244 lines after the chip's frame signal, where the counters are what was written)
+    const int lines[2] = {(0x64 - 244) & 0x1FF, (0xC8 - 244) & 0x1FF};
+    // (the column's: the interrupt and the first read are 60 to 110 of the 68000's clocks, and the DMA's none here)
+    const int along = (0x100 - word(0)) & 0x1FF;
+    const bool good = word(1) == lines[0] && word(2) == lines[1] && along >= 35 && along <= 75;
+    printf("raster counters at vertical blanking: %03X and %03X (the chip's %03X and %03X), %d of 512 along the line%s\n", word(1), word(2),
+           lines[0], lines[1], along, good ? "" : ": WRONG");
+    return good;
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
-    double limit = 1e9;
+    double limit = 1e9, soundLimit = 1e9; // (the second: for the QSound board's ten)
     bool table = false;
     for (int n = 1; n < argc; n++) {
         if (!strcmp(argv[n], "--limit") && n + 1 < argc) {
             limit = atof(argv[++n]);
+        } else if (!strcmp(argv[n], "--sound-limit") && n + 1 < argc) {
+            soundLimit = atof(argv[++n]);
         } else if (!strcmp(argv[n], "--table")) {
             table = true;
         }
     }
-    double sum = 0, worst = 0, off = 0;
-    int within1 = 0, within01 = 0;
-    const int count = static_cast<int>(sizeof(kProbes) / sizeof(kProbes[0]));
-    printf(table ? "| Probe | Board | Port | Port against the board | v2.0.0, as published |\n| --- | ---: | ---: | ---: | ---: |\n"
-                 : "%-14s %9s %9s %9s %9s\n",
-           "probe", "board", "port", "%", "v2.0.0 %");
-    for (const Probe &probe : kProbes) {
-        const double laps = std::round(Laps(probe, true) * 100) / 100; // (as theirs are given)
-        const double percent = (laps / probe.board - 1) * 100;
-        printf(table ? "| %s | %.2f | %.2f | %+.2f%% | %+.2f%% |\n" : "%-14s %9.2f %9.2f %+9.3f %+9.2f\n", probe.name, probe.board, laps,
-               percent, probe.published);
-        sum += std::fabs(percent);
-        worst = std::max(worst, std::fabs(percent));
-        off = std::max(off, std::fabs(percent - probe.published));
-        within1 += std::fabs(percent) <= 1;
-        within01 += std::fabs(percent) <= 0.1;
+    bool failed = false;
+    auto run = [&](const char *title, const Probe *probes, int count, bool qsound, double most) {
+        printf(table ? "\n%s\n\n| Probe | Board | Port | Port against the board | v2.0.0, as published |\n| --- | ---: | ---: | ---: | ---: |\n"
+                     : "\n%s\n",
+               title);
+        double sum = 0, worst = 0, off = 0;
+        int within1 = 0, within01 = 0;
+        for (int n = 0; n < count; n++) {
+            const Probe &probe = probes[n];
+            const double laps = std::round(Laps(probe, true, qsound) * 100) / 100; // (as theirs are given)
+            const double percent = (laps / probe.board - 1) * 100;
+            printf(table ? "| %s | %.2f | %.2f | %+.2f%% | %+.2f%% |\n" : "%-14s board %9.2f  port %9.2f  %+8.3f%%  (v2.0.0 %+.2f%%)\n", probe.name,
+                   probe.board, laps, percent, probe.published);
+            sum += std::fabs(percent);
+            worst = std::max(worst, std::fabs(percent));
+            off = std::max(off, std::fabs(percent - probe.published));
+            within1 += std::fabs(percent) <= 1;
+            within01 += std::fabs(percent) <= 0.1;
+        }
+        printf("\n%d probes: %.3f%% from the board on average, %.3f%% at worst; %d within 1%%, %d within 0.1%%\n", count, sum / count, worst,
+               within1, within01);
+        printf("(largest difference from v2.0.0's published results: %.3f points)\n", off);
+        if (worst > most) {
+            printf("FAILED: further from the board than %.2f%%\n", most);
+            failed = true;
+        }
+    };
+    constexpr int kSound = 10, kAll = static_cast<int>(sizeof(kQSoundProbes) / sizeof(kQSoundProbes[0]));
+    run("A CPS-1 (Hyper Fighting's)", kProbes, static_cast<int>(sizeof(kProbes) / sizeof(kProbes[0])), false, limit);
+    run("A CPS-1 with QSound (Cadillacs and Dinosaurs'), the A-board", kQSoundProbes, kAll - kSound, true, limit);
+    run("... and its QSound board", kQSoundProbes + kAll - kSound, kSound, true, soundLimit);
+    printf("\n");
+    if (!Counters()) {
+        failed = true;
     }
-    printf("\n%d probes: %.3f%% from the board on average, %.3f%% at worst; %d within 1%%, %d within 0.1%%\n", count, sum / count, worst,
-           within1, within01);
-    printf("(largest difference from v2.0.0's published results: %.3f points)\n", off);
-    if (worst > limit) {
-        printf("FAILED: further from the board than %.2f%%\n", limit);
-        return 1;
-    }
-    return 0;
+    return failed ? 1 : 0;
 }

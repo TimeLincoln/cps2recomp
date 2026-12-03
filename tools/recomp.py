@@ -17,6 +17,7 @@ Output: native_NNN.cpp (the routines), native_decl.h, native_table.cpp (which bl
 
 import argparse
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -216,7 +217,7 @@ def directly(insn, mem, nxt):
         return ["c.pc = 0x%Xu;" % nxt, "c.MoveToSR(0x%04X);" % value, "c.cycles += 16 + c.busWait;"]
     return None
 
-def emit_routine(out, head, members, blocks, mem, hooks=(), watches=()):
+def emit_routine(out, head, members, blocks, mem, hooks=(), watches=(), sound_bus=False):
     def label(addr):
         return "L_%06X" % addr
 
@@ -253,6 +254,14 @@ def emit_routine(out, head, members, blocks, mem, hooks=(), watches=()):
             out.append("    // %06X: %-22s %s" % (insn.addr, insn.text, words))
             if insn.addr in watches and not insn.interp:
                 out.append("    WATCH(0x%Xu)" % insn.addr)  # (one the interpreter does tells it itself)
+            lines = [] if insn.interp else insn.emit(wanted[n])
+            if sound_bus and any(re.search(r"\b[RW](8|16|32)\(c,", line) for line in lines):
+                # (a CPS-1 with QSound, whose sound board's answer depends on when it is asked: the time the instruction
+                # starts at, as the interpreter has it, M68K::accessAt)
+                if fetched:
+                    out.append("    c.cycles += c.busWait * %du;" % fetched)
+                    fetched = 0
+                out.append("    c.accessAt = c.cycles;")
             if not (insn.interp and not directly(insn, mem, nxt)):
                 jumps = insn.flow in ("branch", "call", "jump", "calli", "return")
                 fetched += insn.length // 2 + (1 if jumps and insn.length == 2 else 0)
@@ -276,7 +285,6 @@ def emit_routine(out, head, members, blocks, mem, hooks=(), watches=()):
                     out.append("        return;")
                     out.append("    }")
                 continue
-            lines = insn.emit(wanted[n])
             if insn.flow == "cond":
                 out.append("    if (%s) {" % insn.cond)
                 out.append("        c.cycles += %d;" % insn.taken)
@@ -355,6 +363,8 @@ def main():
     ap.add_argument("--places", default=None,
                     help="for sources shared with another game: the list of where the places they name as At(0x...) are in "
                          "this one (a game's family.h: {0x..., 0x...} pairs)")
+    ap.add_argument("--sound-bus", action="store_true",
+                    help="the board is a CPS-1 with QSound: keep the time each instruction that reads or writes memory starts at")
     args = ap.parse_args()
 
     mem = open(args.program, "rb").read()
@@ -371,7 +381,6 @@ def main():
     if folders:
         # AddHook(0x1234, ...), AddRewrite(kName, ...) or HookAt(0x1234), with "kName = 0x1234" somewhere in the sources;
         # a place may be At(0x1234): where that place of the game the sources were written for is in this one
-        import re
         places = {}
         if args.places and os.path.exists(args.places):
             # (the list is between the lines "places: begin" and "places: end"; none: the sources' own game)
@@ -457,7 +466,7 @@ def main():
     files = []
     current = list(header)
     for head, members in routines:
-        emit_routine(current, head, members, blocks, mem, set(hooks), watches)
+        emit_routine(current, head, members, blocks, mem, set(hooks), watches, args.sound_bus)
         if len(current) > FILE_LINES:
             files.append(current)
             current = list(header)

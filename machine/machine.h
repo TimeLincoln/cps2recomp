@@ -303,6 +303,12 @@ private:
     void DrawPanelApart(int row, uint32_t *out, const std::function<void(uint32_t *)> &draw);
     int LineCycles() const;
     const bool m_cps1;          // (RomSet::board)
+    // A CPS-1 whose chip has the raster counters where a program can read them: a CPS-B-21 with no key (Champion Edition's
+    // and Hyper Fighting's). The chips before it have none, and the keys of the QSound boards put them out of the way
+    // (all three at 3E). The only boards here with that chip are the 12 MHz ones with no QSound.
+    bool HasCps1Counters() const {
+        return m_cps1 && !m_roms.board.qsound && m_roms.board.cpuClock == 12 && m_roms.board.layerControl == 0x26;
+    }
     const int m_cyclesPerLine;  // the 68000's
     uint16_t ReadCps1(uint32_t address);
     void WriteCps1(uint32_t address, uint16_t value, uint16_t mask);

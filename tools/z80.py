@@ -144,7 +144,7 @@ def _decode(insn, mem, ops):
             address = "static_cast<uint16_t>(c.%s %s %d)" % (hl, "+" if d >= 0 else "-", abs(d))
             where = "(%s%s%d)" % (hl, "+" if d >= 0 else "-", abs(d))
         op2 = byte() if p else opbyte()
-        insn.refresh += 1
+        insn.refresh += 0 if p else 1  # (after an index prefix and its displacement: an operand's read)
         x, y, z = op2 >> 6, (op2 >> 3) & 7, op2 & 7
         memory = bool(p) or z == 6
         if not p and z == 6:

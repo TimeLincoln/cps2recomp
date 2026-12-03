@@ -52,7 +52,7 @@ check-first-to:
 # A CPS-1's bus timing against a real board's, as Coin-Op Collection measured it (docs/ARCADE_ACCURACY.md): no game data
 .PHONY: check-cps1-bus
 check-cps1-bus:
-	@tools/check_cps1_bus.sh --limit 0.1
+	@tools/check_cps1_bus.sh --limit 0.1 --sound-limit 1.1
 
 .PHONY: check-fighter-sets
 check-fighter-sets:

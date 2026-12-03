@@ -22,7 +22,9 @@ struct HudPanel {
 
 struct HudOpacity { uint8_t panel, ink; };
 
-// Fit one top strip. Returns its gap in pixels. A streak too wide to keep both owner labels moves to the next row.
+// A player's name for the small letters, which have no accents: each accented letter as its plain one
+std::string SmallHudName(const std::string &name);
+// Fit one top strip, in the small letters. Returns its gap in pixels. A streak too wide to keep both owner labels moves to the next row.
 int FitHudNames(std::vector<std::pair<std::string, bool>> &labels, int streak, int pixels);
 
 // The panels for a picture of this size
