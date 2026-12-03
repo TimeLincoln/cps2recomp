@@ -89,17 +89,26 @@ unchanged, only the frame a press lands in comes sooner. The picture before it i
 - With VSync on it does nothing (the frame would still wait for the screen's refresh), nor in a movie, the auto play or
   watching a match. The log says how many frames started early when the game ends.
 
-## Side art
+## Bezels and side art
 
-The Display page's **Side art** (a page of its own under Display) fills the room a 4:3 picture leaves in a wide window
-with the game's own illustrations, made from the player's ROM set by the launcher's Tools > Make side art, never while a
-game plays: `port/side_art.h`, `docs/SIDE_ART.md` (how a game gets some: `side_art_N` lines in its `game.cfg`). Its
-**Blurred game** needs no pictures and is in every game: the game's own picture as it plays, enlarged, blurred and
-dimmed on each side, drawn by the graphics card with nothing read back (`port/backdrop.h`, the same blur as Spelunkomp's
-and SF3comp's). A game with no pictures has Off and Blurred game alone. Not on Android.
+Both are on a page of their own under Display, **Bezels and side art**. **Bezels** (`port/bezel.h`, from sf3comp) fill
+the window beside a picture narrower than it: Off, Black, White, a pattern drawn by the program at the window's shape
+(Dusk, Carbon, Neon grid, Brushed metal), or Your own (the first .png or .bmp, by name, in `bezels/` beside the game's
+`settings.ini`, as large as covers the window, its middle in the middle). With one chosen the window opens 16:9, unless
+the picture shape is Fill. There are none where the picture is as wide as the window (widescreen) or on an arcade monitor.
+They are drawn under the picture, under a shader too.
+
+**Side art** fills the room a 4:3 picture leaves in a wide window with the game's own illustrations, made from the
+player's ROM set by the launcher's Tools > Make side art, never while a game plays: `port/side_art.h`,
+`docs/SIDE_ART.md` (how a game gets some: `side_art_N` lines in its `game.cfg`). Its **Blurred game** needs no pictures
+and is in every game: the game's own picture as it plays, enlarged, blurred and dimmed on each side, drawn by the
+graphics card with nothing read back (`port/backdrop.h`, the same blur as Spelunkomp's and SF3comp's). A game with no
+pictures has Off and Blurred game alone. Its pictures are painted over the bezel, where there is one; Blurred game takes
+the bezel's place. Side art is not on Android; bezels are.
 
 | Feature | Choices |
 | --- | --- |
+| Bezels | Off, Black, White, Dusk, Carbon, Neon grid, Brushed metal, Your own |
 | Side art | Off, On (one picture each side), Split (one picture's left half on the left, its right half on the right), Blurred game |
 | Side art blur | Medium, Light (half as blurred), Heavy (twice): for Blurred game |
 | Side art size | Fit (whole, over a blurred, darkened copy that fills the side), Fill (as large as fills the side) |
