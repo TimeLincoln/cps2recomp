@@ -52,8 +52,10 @@ its inputs, its settings memory and QSound.
     choose; up or right scrolls it faster, down or left back the way it came, and the shot button stops it.
   - **Attract mode**: the game's own show on a loop, with its sound on: all of it, or only the demonstrations.
 - **Start at stage**: a new game starts at the beginning of any of the five stages.
-- **Custom soundtrack**: your own music files in place of the board's music ([how](../../docs/SOUNDTRACK.md)); the
-  game names its pieces in `songs.txt`.
+- **Japanese voices** (the Game page): the characters speak, as in the Japanese version. The USA and Asian versions have
+  the voices in their ROMs but leave them out.
+- **Custom soundtrack**: your own music files in place of the board's music ([how](../../docs/SOUNDTRACK.md),
+  [its songs' names](../../docs/SONGS.md#progear)).
 - **Cheats**: infinite ships, infinite bombs, and invincibility for each player.
 - The board's operator settings on the Board page (difficulty, ships, extra ships, rapid fire, continue, demo sound),
   each as the board is set unless you choose; or the game's own test menu from the in-game menu.
