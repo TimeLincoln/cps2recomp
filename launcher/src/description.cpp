@@ -656,7 +656,7 @@ const launcher::Collection& launcher::describe_collection() {
                     "Open diorama", "diorama.html"},
                    // (side art, every game's at once: port/side_art.h; each game run unseen, --make-side-art-here)
                    {"Side art",
-                    "Makes every game's side art (its title, fighters and the like, for Display > Side art) from your ROM sets, "
+                    "Makes every game's side art (its title, fighters and the like, for Display > Bezels and side art) from your ROM sets, "
                     "two games at a time. A game whose pictures are made already, or that has none, is passed over. The titles can be "
                     "the Library's pictures too: Filter & Sort > Pictures > Title screen.",
                     "Make side art", nullptr, {"--make-side-art-here"}, 2, 2}};
