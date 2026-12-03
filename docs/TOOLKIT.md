@@ -212,6 +212,10 @@ past its end). Repeated `online_words` lines add up. Two sets that still come ap
 does; `JOIN_ROM=<set> make GAME=<id> check-online` plays one set against another, and bisecting which of the other
 set's words the joining side needs (the host's `--record` replayed on each) finds the missing ones.
 
+With several of a game's sets there (in one zip, or in zips or folders side by side), the launcher has a Region list of
+them (`SetsThere`, romset.h), and starts the game with `--rom-set NAME`. Without it the zip or folder chosen decides, as
+above; a set asked for that is no longer there is passed over. `make check-rom-sets` checks this on made-up sets.
+
 A set belongs in the list when its deciphered program is the game's own but for the header, data (tables the game
 reads) and the region's instruction: compare the two, word by word, deciphered and as on the chips (a word is the
 same if it is in either). Then run it: its warning screen says its region, the versus movie plays, and the game's

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Choose the region in the launcher**: with several regions' ROM sets of a game (Marvel vs. Capcom's Europe and Japan,
+  say), in one zip or side by side, its page has a **Region** list.
 - **Online: fewer matches that connect only when the other player hosts.** A player joining a host on a strict network now
   answers the address the host is really heard from. A host that has waited a while stays reachable: its port on the
   router, and the relay's, are kept open.

@@ -178,6 +178,23 @@ launcher::FileCheck check_rom_set(const GameInfo& game, const std::string& path)
     if (cps2recomp::LoadRomSet(path, list, set, message)) {
         check.result = launcher::FileCheck::Result::Good;
         check.message = set.name.empty() ? game.rom_name : set.name;
+        // (the regions there to choose from, by what their names have in brackets: "Japan 980123")
+        if (!list.others.empty()) {
+            for (const std::string& id : cps2recomp::SetsThere(path, list)) {
+                std::string full = game.rom_name;
+                for (const cps2recomp::RomList::Other& other : list.others) {
+                    if (other.set == id) {
+                        full = other.name;
+                    }
+                }
+                const size_t open = full.rfind('('), close = full.rfind(')');
+                const bool bracketed = open != std::string::npos && close != std::string::npos && close > open;
+                if (id == set.set) {
+                    check.version = check.versions.size();
+                }
+                check.versions.push_back({id, bracketed ? full.substr(open + 1, close - open - 1) : full, full});
+            }
+        }
         if (!extra_set_beside(game, path)) {
             const std::string extra = game.extra_set;
 #ifdef LAUNCHER_COLLECTION
@@ -437,6 +454,7 @@ launcher::Description describe_game(const GameInfo& game) {
     d.file_not_set_up = "The game isn't set up yet. Open the launcher (without --play) once to choose your ROM set.";
     d.file_filter = {"ROM set (zip or 7z)", "zip;7z"};
     d.file_key = "rom";
+    d.file_versions = "Region";
     d.check = [game](const std::string& path) { return check_rom_set(game, path); };
     d.find_nearby = [game](const std::filesystem::path& folder) { return rom_set_nearby(game, folder); };
     d.candidates = [game](const std::filesystem::path& folder) { return rom_set_candidates(game, folder); };
@@ -465,6 +483,10 @@ launcher::Description describe_game(const GameInfo& game) {
             }
         }
 #endif
+        if (!launch.file_version.empty()) {
+            args.push_back("--rom-set");
+            args.push_back(launch.file_version);
+        }
         if (launch.on("fullscreen")) {
             args.push_back("--fullscreen");
         }
