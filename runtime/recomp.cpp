@@ -221,7 +221,8 @@ namespace {
         const Regs before = save();
         memcpy(ramBefore.data(), c.ram, 0x10000);
         static std::vector<uint8_t> videoBefore, videoRewrite;
-        const bool video = (hook.free & kChecksVideo) && c.video;
+        // (a patched set may keep variables of its own in video RAM: Alpha 2 EX's training does)
+        const bool video = ((hook.free & kChecksVideo) || c.patched) && c.video;
         if (video) {
             videoBefore.assign(c.video, c.video + c.videoSize);
         }
