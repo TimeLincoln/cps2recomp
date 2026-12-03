@@ -69,6 +69,29 @@ int main(int argc, char **argv) {
     Same("one: there", There(in + "/one/gamej.zip", list), "gamej");
     Same("one: none wanted", Read(in + "/one/gamej.zip", list, ""), "gamej:J");
     Same("one: a name it doesn't know", Read(in + "/one/gamej.zip", list, "other"), "gamej:J");
+    Same("a folder's file by another name", Read(in + "/renamed/gamej", list, ""), "gamej:J");
     Same("nothing there", There(in + "/none.zip", list), "");
+
+    // A region with graphics of its own, its program on byte-wide chips and its graphics on eight of them
+    {
+        const std::string wide = "own.03 both.04";
+        const std::string graphics = "g0 g1 g2 g3";
+        const RomList own8 = ParseRomList(wide.c_str(), graphics.c_str(), "", "", "", "game", "", "cps1-classic", "",
+                                          "gamej | Game (Japan 1) | even.03+odd.03 both.04 | | j0+j1+j2+j3+j4+j5+j6+j7");
+        auto first = [&](const std::string &path, const char *wanted) {
+            RomSet set;
+            std::string error;
+            if (!LoadRomSet(path, own8, set, error, wanted)) {
+                return "error: " + error;
+            }
+            return set.set + ":" + std::string(set.program.begin(), set.program.begin() + 4) + ":" +
+                   std::string(set.graphics.begin(), set.graphics.begin() + 8);
+        };
+        Same("graphics: there", There(in + "/graphics/game", own8), "game gamej");
+        Same("graphics: the game's own", first(in + "/graphics/game", ""), "game:EEEE:00112233");
+        Same("graphics: Japan wanted", first(in + "/graphics/game", "gamej"), "gamej:xyxy:abcdefgh");
+        Same("graphics: Japan's chosen", first(in + "/graphics/gamej", ""), "gamej:xyxy:abcdefgh");
+        Same("graphics: Japan's without one of them", There(in + "/lacking/gamej", own8), "");
+    }
     return failures ? 1 : 0;
 }

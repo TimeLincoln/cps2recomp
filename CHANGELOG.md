@@ -2,14 +2,12 @@
 
 ## Unreleased
 
-- **Vampire Savior's English Restoration** (by Steve Gordon, strygo), a mod of Vampire Savior in the launcher: the
-  Japanese game with every win quote, ending and line of dialogue in English. Make it from your own `vsavj` set with the
-  kit at [arcadepatches.com](https://arcadepatches.com/vsav-restoration/) and show the launcher `vsavru.zip`, with
-  `vsavj.zip` beside it. Training, the modes, widescreen and online play work as in Vampire Savior; online, both players
-  need the same one of the two.
-- **Three more of strygo's English patches**, the same way: **Vampire Savior 2** (`vsav2s04.zip`, from `vsav2`), **Vampire
-  Hunter 2** as Night Warriors 2 (`vhunt2s01.zip`, from `vhunt2`), and **Street Fighter Zero 2 Alpha** with the Japanese
-  version's whole script (`sfz2alr.zip`, from `sfz2al`).
+- **Street Fighter II: Champion Edition from Japan's ROM set** (`games/sf2cej`, `sf2cejb`), with everything the World
+  release has. Its program is laid out differently, so it is a port of its own: in Champion Edition's tile, in the
+  **Version** list.
+- **Hyper Fighting and Final Fight from Japan's ROM sets**: `sf2hfj` (*Street Fighter II′ Turbo*, with the Japanese board's
+  versus on 1 credit on the Board page) and `ffightj` (the Japanese story and introduction).
+- **An unpacked ROM set's files are found by their checksums** too, whatever they are called, as a zip's are.
 - **Bezels** (Display > Bezels and side art; issue #519): something beside a 4:3 picture on a wider window or screen, in
   every game, off unless chosen. Black or White, four patterns the game draws itself (Dusk, Carbon, Neon grid, Brushed
   metal), or **Your own**: the first .png or .bmp in a `bezels` folder beside the game's settings. The window opens 16:9
@@ -27,6 +25,14 @@
   in every version's ROMs, and the USA and Asian versions leave them out. Off unless chosen; online, the host's choice.
 - **The list of every game's songs** (docs/SONGS.md), for a custom soundtrack, now has Cyberbots, Dimahoo, Final Fight,
   Progear and the two CSL editions of Hyper Fighting.
+- **Vampire Savior's English Restoration** (by Steve Gordon, strygo), a mod of Vampire Savior in the launcher: the
+  Japanese game with every win quote, ending and line of dialogue in English. Make it from your own `vsavj` set with the
+  kit at [arcadepatches.com](https://arcadepatches.com/vsav-restoration/) and show the launcher `vsavru.zip`, with
+  `vsavj.zip` beside it. Training, the modes, widescreen and online play work as in Vampire Savior; online, both players
+  need the same one of the two.
+- **Three more of strygo's English patches**, the same way: **Vampire Savior 2** (`vsav2s04.zip`, from `vsav2`), **Vampire
+  Hunter 2** as Night Warriors 2 (`vhunt2s01.zip`, from `vhunt2`), and **Street Fighter Zero 2 Alpha** with the Japanese
+  version's whole script (`sfz2alr.zip`, from `sfz2al`).
 
 ## 2.2.0
 

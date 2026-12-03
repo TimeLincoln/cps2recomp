@@ -56,8 +56,8 @@ and the rest work as on the [Super Turbo page](../ssf2t/README.md), with these d
 ## What you need
 
 - The ROM set `sf2ce` (*Street Fighter II′: Champion Edition*, World 920513): `sf2ce.zip` or a folder with its files.
-  A merged zip with its clones in it works too: the launcher finds each file by checksum. Other regions and revisions
-  are refused.
+  A merged zip with its clones in it works too: the launcher finds each file by checksum. Japan's
+  `sf2cejb` plays too, as [a version of its own](../sf2cej/README.md). Other regions and revisions are refused.
 - One of: macOS 13 or later; Linux x86_64 or SteamOS; Windows 10 or 11, 64-bit.
 - A gamepad or stick with six buttons is recommended.
 

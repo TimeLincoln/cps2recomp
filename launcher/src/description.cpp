@@ -71,6 +71,9 @@ struct GameInfo {
     const char* exe;
     // A mod's maker and its page, where its patch is had ("": none; launcher::CollectionGame::mod_author, mod_url)
     const char *mod_author, *mod_url;
+    // The game it is another version of (game.cfg's version_of: another region whose program is a port of its own; "":
+    // none). In that game's tile, in its Version list (launcher::CollectionGame::version_of)
+    const char* version_of;
 };
 #ifdef LAUNCHER_COLLECTION
 const GameInfo* game_of_set(const char* set);
@@ -264,7 +267,12 @@ std::vector<std::filesystem::path> rom_set_candidates(const GameInfo& game, cons
 std::vector<romcheck::Game> rom_games_of(const GameInfo* list, size_t count) {
     auto add = [](std::vector<romcheck::Need>& into, const std::vector<cps2recomp::RomFile>& from) {
         for (const cps2recomp::RomFile& file : from) {
-            into.push_back({file.name, file.crc});
+            for (const cps2recomp::RomFile& part : file.parts) {
+                into.push_back({part.name, part.crc});
+            }
+            if (file.parts.empty()) {
+                into.push_back({file.name, file.crc});
+            }
         }
     };
     std::vector<romcheck::Game> games;
@@ -291,7 +299,7 @@ std::vector<romcheck::Game> rom_games_of(const GameInfo* list, size_t count) {
             region.id = other.set;
             region.name = other.name;
             add(region.files, other.program);
-            add(region.files, roms.graphics);
+            add(region.files, other.graphics.empty() ? roms.graphics : other.graphics);
             add(region.files, roms.soundProgram);
             add(region.files, roms.samples);
             add(region.files, other.key);
@@ -651,6 +659,7 @@ const launcher::Collection& launcher::describe_collection() {
             c.games.back().released = released_of(game);
             c.games.back().mod_author = *game.mod_author ? game.mod_author : nullptr;
             c.games.back().mod_url = *game.mod_url ? game.mod_url : nullptr;
+            c.games.back().version_of = *game.version_of ? game.version_of : nullptr;
         }
         // (the Library's links, above its filters: the community's and the source's)
         c.repo_url = "https://github.com/tmcleroy/cps2recomp";
