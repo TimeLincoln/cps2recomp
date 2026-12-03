@@ -93,6 +93,7 @@ struct RomSet {
     std::string set, name;
 
     bool patched = false; // a patched set of the game (RomList::Other::patched)
+    bool patchedSound = false; // ... with a sound program of its own, which the translated one is not
 
     uint32_t key[2] = {};     // the board's 64-bit key
     uint32_t encryptedEnd = 0; // program below this address is enciphered
