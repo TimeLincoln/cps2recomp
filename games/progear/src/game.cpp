@@ -105,6 +105,22 @@ namespace {
         return false;
     }
 
+    // 0A6E3C and 0A7D20: a voice is asked for; with Japanese voices on, past the test of the region that leaves it out
+    bool Voice(M68K &c) {
+        if (FeatureOn("japanese_voices")) {
+            c.pc = kVoicePlays;
+            return true;
+        }
+        return false;
+    }
+    bool VoiceSequence(M68K &c) {
+        if (FeatureOn("japanese_voices")) {
+            c.pc = kVoiceSequencePlays;
+            return true;
+        }
+        return false;
+    }
+
     // 00E9C2: Start is taken on the title, the stage still 0; the stage's tables are read with it (and its double and
     // quadruple) when it begins, after the choice of pilot and gunner
     bool GameBegins(M68K &) {
@@ -183,6 +199,11 @@ void RegisterGame() {
                              "When the game starts, and when it is reset, goes straight to the title: the board's start, its warning and "
                              "the logos are run unseen.",
                              0});
+    // (on the Game page, not Sound: online, both machines' sound boards have to be asked for the same, so it is the host's)
+    game.features.push_back({"japanese_voices", "Game", "Japanese voices",
+                             "The characters speak, as in the Japanese version: their voices are in every version's ROMs, and the others "
+                             "leave them out.",
+                             0});
     game.features.push_back({"infinite_ships", "Cheats", "Infinite ships", "A player who loses a ship always has another."});
     game.features.push_back({"infinite_bombs", "Cheats", "Infinite bombs", "A bomb goes off without being used up."});
     game.features.push_back({"invincible", "Cheats", "Invincibility", "Player 1's ship is never hit."});
@@ -193,6 +214,8 @@ void RegisterGame() {
     AddHook(HookAt(kGameBegins), "GameBegins", GameBegins);
     AddHook(HookAt(kShipHitTaken), "ShipHit", ShipHit);
     AddHook(HookAt(kBombTaken), "BombTaken", BombTaken);
+    AddHook(HookAt(kVoice), "Voice", Voice);
+    AddHook(HookAt(kVoiceSequence), "VoiceSequence", VoiceSequence);
     game.beforeFrame = ModesBeforeFrame;
     game.frame = Frame;
     game.state = State;

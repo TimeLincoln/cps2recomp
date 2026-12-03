@@ -23,6 +23,17 @@ def folder(name, *inside):
     for one in inside:
         open(f"{root}/{name}/{one}", "wb").write(files[one])
 zipped("merged/game.zip", *files)
+for n in range(4):
+    files["g%d" % n] = b"%d" % n * 32
+for n in range(8):
+    files["j%d" % n] = b"abcdefgh"[n:n + 1] * 16
+files["even.03"], files["odd.03"] = b"x" * 32, b"y" * 32
+japan = ["even.03", "odd.03", "both.04"] + ["j%d" % n for n in range(8)]
+folder("graphics/game", "own.03", "both.04", "g0", "g1", "g2", "g3")
+folder("graphics/gamej", *japan)
+folder("lacking/gamej", *japan[:-1])
+folder("renamed/gamej", "japan.03", "both.04")
+os.rename(f"{root}/renamed/gamej/japan.03", f"{root}/renamed/gamej/another.name")
 zipped("split/game.zip", "own.03", "both.04")
 zipped("split/gamej.zip", "japan.03")
 folder("folders/game", "own.03", "both.04")

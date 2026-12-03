@@ -67,6 +67,9 @@ struct GameInfo {
     // When it came out, for the Library's sorts (game.cfg's released: YYYY-MM or YYYY-MM-DD; ""): the date in its
     // set's name, "(USA 940520)", where it has none
     const char* released;
+    // The game it is another version of (game.cfg's version_of: another region whose program is a port of its own; "":
+    // none). In that game's tile, in its Version list (launcher::CollectionGame::version_of)
+    const char* version_of;
 };
 #ifdef LAUNCHER_COLLECTION
 const GameInfo* game_of_set(const char* set);
@@ -259,7 +262,12 @@ std::vector<std::filesystem::path> rom_set_candidates(const GameInfo& game, cons
 std::vector<romcheck::Game> rom_games_of(const GameInfo* list, size_t count) {
     auto add = [](std::vector<romcheck::Need>& into, const std::vector<cps2recomp::RomFile>& from) {
         for (const cps2recomp::RomFile& file : from) {
-            into.push_back({file.name, file.crc});
+            for (const cps2recomp::RomFile& part : file.parts) {
+                into.push_back({part.name, part.crc});
+            }
+            if (file.parts.empty()) {
+                into.push_back({file.name, file.crc});
+            }
         }
     };
     std::vector<romcheck::Game> games;
@@ -286,7 +294,7 @@ std::vector<romcheck::Game> rom_games_of(const GameInfo* list, size_t count) {
             region.id = other.set;
             region.name = other.name;
             add(region.files, other.program);
-            add(region.files, roms.graphics);
+            add(region.files, other.graphics.empty() ? roms.graphics : other.graphics);
             add(region.files, roms.soundProgram);
             add(region.files, roms.samples);
             add(region.files, other.key);
@@ -623,6 +631,7 @@ const launcher::Collection& launcher::describe_collection() {
                                nullptr, *game.mod_of ? game.mod_of : nullptr});
             c.games.back().genre = *game.genre ? game.genre : nullptr;
             c.games.back().released = released_of(game);
+            c.games.back().version_of = *game.version_of ? game.version_of : nullptr;
         }
         // (the Library's links, above its filters: the community's and the source's)
         c.repo_url = "https://github.com/tmcleroy/cps2recomp";
@@ -651,7 +660,7 @@ const launcher::Collection& launcher::describe_collection() {
                     "Open diorama", "diorama.html"},
                    // (side art, every game's at once: port/side_art.h; each game run unseen, --make-side-art-here)
                    {"Side art",
-                    "Makes every game's side art (its title, fighters and the like, for Display > Side art) from your ROM sets, "
+                    "Makes every game's side art (its title, fighters and the like, for Display > Bezels and side art) from your ROM sets, "
                     "two games at a time. A game whose pictures are made already, or that has none, is passed over. The titles can be "
                     "the Library's pictures too: Filter & Sort > Pictures > Title screen.",
                     "Make side art", nullptr, {"--make-side-art-here"}, 2, 2}};

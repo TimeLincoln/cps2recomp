@@ -196,8 +196,9 @@ other_set = mvscj | Marvel Vs. Capcom: Clash of Super Heroes (Japan 980123) | mv
 region_at = 001078
 ```
 
-One line a set: its name, MAME's name for it, its program files and its key; the graphics, the sound and the samples
-are the game's own set's. `machine/romset.cpp` reads the set the player chose (the zip or folder named for one of
+One line a set: its name, MAME's name for it, its program files and its key (a CPS-1's is empty); the graphics, the
+sound and the samples are the game's own set's. A set with graphics of its own has them as a fifth part (Hyper Fighting's
+Japanese title), and its program's byte-wide chips are joined in pairs, `even:crc+odd:crc` (Final Fight's Japanese board). `machine/romset.cpp` reads the set the player chose (the zip or folder named for one of
 them comes first; then the game's own; then the others), and `RomSet::set` says which. With `region_at`, the
 translated code has the game's own set's region in it, so the port hooks the instruction after it and gives the
 variable the value the program has there as it runs (`port/main.cpp`, `RegisterRegion`). Online, two sets of the game
@@ -277,7 +278,15 @@ python3 tools/check_config_features.py --output work/config-feature-check
 
 Classic CPS-1 configuration additionally supports `cpu_clock = 10` or `12`, three hexadecimal `dip` bytes,
 `gfx_map`, `pairs=N` after the board as for `cps1`, `/be` for a program file of words high byte first, and graphics
-files joined with `+` (a group of byte-wide files side by side; a program's pairs are `pairs=N`, never `+`).
+files joined with `+` (a group of byte-wide files side by side). A program's byte-wide pairs may be joined with `+` too,
+even bytes + odd bytes, anywhere in the list: for a board whose pairs and files of words are mixed (Captain Commando's:
+`program = cce_23f.8f:… cc_22f.7f:… cc_24f.9e:…+cc_28f.9f:…`). `pairs=N` still says the first N pairs the short way; use one or the other.
+Two more things a board may say after its name, as hexadecimal offsets from 800100, commas between:
+
+- `mult=06,04,02,00`: the CPS-B chip's multiplier, where the board has it elsewhere than the chip's own 00,02,04,06: its
+  two factors, then the product's low and high words.
+- `in34=36,38`: the registers players 3 and 4 are read at, on a classic board with a four-player cabinet.
+
 The shared loader retains alternate-set selection. CPS-1 QSound boards retain their pre-existing DIP defaults.
 YM2151 and OKI state is saved for rollback; state version 10 follows version 9's guest board.
 
