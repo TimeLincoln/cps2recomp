@@ -7,6 +7,9 @@
   kit at [arcadepatches.com](https://arcadepatches.com/vsav-restoration/) and show the launcher `vsavru.zip`, with
   `vsavj.zip` beside it. Training, the modes, widescreen and online play work as in Vampire Savior; online, both players
   need the same one of the two.
+- **Three more of strygo's English patches**, the same way: **Vampire Savior 2** (`vsav2s04.zip`, from `vsav2`), **Vampire
+  Hunter 2** as Night Warriors 2 (`vhunt2s01.zip`, from `vhunt2`), and **Street Fighter Zero 2 Alpha** with the Japanese
+  version's whole script (`sfz2alr.zip`, from `sfz2al`).
 - **Choose the region in the launcher**: with several regions' ROM sets of a game (Marvel vs. Capcom's Europe and Japan,
   say), in one zip or side by side, its page has a **Region** list.
 - **Online: fewer matches that connect only when the other player hosts.** A player joining a host on a strict network now

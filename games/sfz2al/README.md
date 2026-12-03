@@ -19,7 +19,7 @@ has everything that one has.
 > played it by hand yet. Expect rough edges, and please [report what you find](#feedback-and-contributing).
 
 **No game files are included.** You need your own copy of the game: the arcade ROM set `sfz2al` (Asia, 960826)
-with its key file, from a board you own. **Only that version works.** This project cannot help you get one.
+with its key file, from a board you own. **Only that version works**, or its [English Restoration](#in-english). This project cannot help you get one.
 
 This project is not affiliated with, endorsed by, or sponsored by Capcom. *Street Fighter* is a trademark of Capcom
 Co., Ltd.
@@ -154,7 +154,7 @@ whose page has the [whole story](../sfa2/README.md#custom-colours); the folder i
 
 - The ROM set `sfz2al` (*Street Fighter Zero 2 Alpha*, Asia 960826): `sfz2al.zip` or a folder with the set's files,
   including `sfz2al.key`. The launcher checks every file by checksum and tells you which is missing or different.
-  Sets of other regions and revisions are refused: the port is made from this one version's program.
+  Sets of other regions and revisions are refused (but for the [English Restoration](#in-english)): the port is made from this one version's program.
 - One of: macOS 13 or later (Apple silicon or Intel); Linux x86_64 or SteamOS; Windows 10 or 11, 64-bit.
 - A gamepad or stick with six buttons is recommended.
 
@@ -164,6 +164,13 @@ Street Fighter Zero 2 Alpha comes with [CPS-2 Recomp](../../README.md#getting-st
 ROM set (drop `sfz2al.zip` or its folder on the window, or choose the folder you keep your sets in), then press
 **Play** beside Street Fighter Zero 2 Alpha. From a terminal, `cps2recomp-launcher --play sfz2al` starts it straight
 away; the game's own program (`sfz2al`, beside the launcher) runs by itself too: `sfz2al --help` lists what it takes.
+
+### In English
+
+The [English Restoration](https://arcadepatches.com/sfz2al-restoration/) by Steve Gordon (strygo) is the Japanese version's script in English: every story and ending page and all 452 win quotes, with Evil Ryu's own ending back. The patch is not included: get its kit
+there, make the set from your own `sfz2al.zip` as its readme says, and show the launcher the `sfz2alr.zip` it makes (in
+`out/hbmame`), with `sfz2al.zip` beside it. It is then in the launcher's Version list on this game, with everything this port
+adds. Version rc2 is the one supported.
 
 ## Building from source
 
