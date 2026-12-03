@@ -35,6 +35,12 @@ constexpr uint32_t kCredits = At(0xFF82E9);
 // Who is in: a byte, bit 0 player 1, bit 1 player 2 (RAM dumps before and after each Start: 0, 1, 3)
 constexpr uint32_t kPlayersIn = At(0xFF82F0);
 
+// Who has just joined or continued, a bit a player as above (set with kPlayersIn at 075868 in Hyper Fighting): the select
+// opens a cursor for them alone, and takes the byte back to nothing (00E316, its second step). A player kept from the
+// match before has kPicked still set, which is all that holds its cursor shut.
+constexpr uint32_t kJoined = At(0xFF8C5E);
+constexpr uint32_t kSelectOpens = At(0x00E316);
+
 // The game's own free play. The operator's coin mode (the test menu's System Configuration, Coin: 00 to 0E in twos
 // one coin for one to six credits and two to four coins a credit, 10 a coin to start and one to continue) is kept in
 // kCoinMode; the board's start (00823A, the record copied at 00831C) takes its two coin words from a table by it
@@ -142,6 +148,7 @@ constexpr uint32_t kSuperGauge = 0x2B4; // byte: the super combo gauge, 0x30 ful
 constexpr uint32_t kChosen = family::kChosen;  // byte: 1 once the player has chosen a character (RAM dumps as each chose; 00E93A)
 constexpr uint32_t kSide = family::kSide;    // byte: 0 player 1, 1 player 2
 constexpr uint32_t kPerson = family::kPerson;  // byte: 1 for a person, 0 the computer (RAM dumps of a one- and a two-player game)
+constexpr uint32_t kPicked = kPerson + 1;         // byte: 1 once the select is done with the player (00E74C)
 constexpr uint32_t kCharacter = family::kCharacter; // byte: who the player is (kCharacterNames; 0 also for Akuma, with kAkuma set)
 constexpr uint32_t kOpponent = family::kOpponent;  // word: the other player's record (FFxxxx: movea.w)
 constexpr uint32_t kColourChoice = family::kColourChoice; // byte: the set of colours (00E9B8 on: 0-5 the button that chose, light punch first;

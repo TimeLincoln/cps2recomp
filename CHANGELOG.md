@@ -9,6 +9,10 @@
   router, and the relay's, are kept open.
 - **A new version is said in a pink banner under the launcher's tabs**, on every page, with Update and What's new, in place of
   the Update drawer opening by itself in the Library.
+- **Street Fighter II games: Both players pick again** (Game page, off unless chosen). With two players, both choose a
+  character at every character select; on the board the winner keeps theirs. In all seven, World Warrior to Super Turbo.
+- **World Warrior: Mirror matches** (Game page, off unless chosen). Both players can choose the same character, player 2's
+  in other colours.
 
 ## 2.2.0
 

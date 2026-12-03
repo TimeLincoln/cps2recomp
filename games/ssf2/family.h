@@ -33,6 +33,7 @@ inline constexpr Place kPlaceList[] = {
     {0x008FFC, 0x008380}, // moved as the code before or after it, 1 on alike; as many at 00836E: check
     {0x00D69C, 0x00C11A}, // the same entry of a jump table, 9 on alike
     {0x00D714, 0x00C192}, // the same entry of a jump table, 2 on alike
+    {0x00E316, 0x00CBE2}, // the select opens: who has just joined is asked (addq.b #2; tst.b of the byte below) by hand
     {0x00E93A, 0x00CF70}, // an instruction, 2 on alike
     {0x00EA5C, 0x00D00C}, // an instruction, 3 on alike
     {0x00FCE2, 0x00DE98}, // an instruction, 6 on alike
@@ -103,6 +104,7 @@ inline constexpr Place kPlaceList[] = {
     {0xFF8C56, 0xFF8BD6}, // a variable the code names so (3/3)
     {0xFF8C58, 0xFF8BD8}, // a variable the code names so (3/3)
     {0xFF8C5A, 0xFF8BDA}, // a variable the code names so (3/3)
+    {0xFF8C5E, 0xFF8BDE}, // who has just joined, a bit a player (the select's start reads it) by hand
     {0xFF8DCE, 0xFF8CCE}, // a variable the code names so (23/23)
     {0xFF8DCF, 0xFF8CCF}, // a variable the code names so (2/2)
     {0xFF8DD2, 0xFF8CD2}, // a variable the code names so (38/41)
@@ -194,6 +196,8 @@ inline constexpr uint32_t kPlayerSize = 0x400;
 inline constexpr uint32_t kChosen = 0x284, kSide = 0x381, kPerson = 0x38E, kTagged = 0x390, kCharacter = 0x391,
                           kButtonsNow = 0x392, kButtonsBefore = 0x394, kOpponent = 0x39E, kOpponentCharacter = 0x3A2,
                           kColourChoice = 0x3B1;
+// (whether a player's record has a choice of colours, kColourChoice: it has)
+inline constexpr bool kOtherColours = true;
 // ... and what only some have: the second thing thrown (+2AE), being seen from where the other player is (+1F5), not
 // kept inside the picture (+19D), and the part of the record a round's start clears (to +380)
 inline constexpr uint32_t kThrownToo = 0x2AE, kSeenAsOther = 0x1F5, kNotKeptIn = 0x19D, kClearedTo = 0x380;
