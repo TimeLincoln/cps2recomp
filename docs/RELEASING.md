@@ -6,7 +6,7 @@ every platform by hand.
 
 ## What a release is
 
-Four archives and the Android app, their checksums the launcher's four manifests and the CSL patcher, as a GitHub release of a tag. Nothing else:
+Four archives and the Android app, their checksums, the launcher's four manifests and the CSL patcher, as a GitHub release of a tag. Nothing else:
 a player sees the four downloads.
 
 | File | For |
