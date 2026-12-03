@@ -931,6 +931,9 @@ uint16_t Machine::ReadCps1(uint32_t address) {
     }
     if (address >= 0xF00000 && address < 0xF10000) {
         const size_t at = (address - 0xF00000) / 2;
+        if (at < m_roms.soundRaw.size()) { // (enciphered, as the chip has it: romset.h)
+            return static_cast<uint16_t>(0xFF00 | m_roms.soundRaw[at]);
+        }
         return static_cast<uint16_t>(0xFF00 | (at < m_roms.soundProgram.size() ? m_roms.soundProgram[at] : 0xFF));
     }
     const Board &board = m_roms.board;
