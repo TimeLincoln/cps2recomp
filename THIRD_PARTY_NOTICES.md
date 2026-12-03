@@ -58,6 +58,20 @@ The arcade timing (`machine/machine.cpp`, `LineDma`; `machine/m68k.h`, `busWait`
 after Loic Petit's study of the DL-1827, and the CPS-A's DMA as jotego measured it. No code of it is here; the rules
 were written again from reading it and from simulating it, and checked against the simulation.
 
+The CPS-1's timing (`machine/machine.cpp`, `LineDmaCps1` and the raster counters; `machine/m68k.cpp`, `SoundBusWait`;
+`docs/TIMING.md`) was written here from what these people found out and published. None of their files or code is in this
+repository or in a release:
+
+- **Loïc "WydD" Petit**, [cps2-reverse](https://gitlab.com/loic.petit/cps2-reverse) (CC BY 4.0): what the CPS-A (DL-0311) fetches and
+  on which lines, from his trace of the chip's die and his notes on it.
+- **Coin-Op Collection** (atrac17), [Development-Modules](https://github.com/Coin-OpCollection/Development-Modules)
+  ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)): how the CPS-B-21's (DL-0921) raster counters behave, seen by simulating
+  their netlist of the chip outside this repository. And
+  [their measurements of real CPS-1 boards](https://www.patreon.com/atrac17/posts/coin-op-update-176878556), which the timing is checked
+  against (`tools/check_cps1_bus.cpp`, `docs/ARCADE_ACCURACY.md`).
+
+They have not endorsed this project, and mistakes in it are its own.
+
 ### wiiparty-recomp (GPL-3.0-or-later) and recomp-common (GPL-3.0)
 
 `recomp-common/` is a copy of [recomp-common](https://github.com/tmcleroy/recomp-common) (the

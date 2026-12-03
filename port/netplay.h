@@ -320,6 +320,13 @@ public:
     // was last asked, in order, each with the machine that said it
     static constexpr size_t kChatMost = 120; // (on a 4:3 picture two lines, three in the small letters; an older version shortens a longer one it is sent to 60)
     void Say(const std::string &text);
+    // Hosting: whether the spectators are sent the chat, and whether theirs reaches anyone (one who writes meanwhile is
+    // told once that it doesn't). At any other machine `speak` is its own screen's: spectators' lines not shown there
+    void SpectatorChat(bool hear, bool speak) {
+        viewersHear = hear;
+        viewersSpeak = speak;
+    }
+    bool Spectators() const { return settings.spectators; }
     std::vector<std::pair<int, std::string>> TakeHeard();
     void Command(const std::string &text);
     std::vector<std::pair<int, std::string>> TakeEvents();
@@ -369,8 +376,10 @@ private:
         std::deque<Line> unheard;
         uint32_t said = 0, heardUpTo = 0;
         uint64_t saidAt = 0;
+        bool toldMuted = false;
     };
     std::vector<Viewer> viewers;
+    bool viewersHear = true, viewersSpeak = true; // (SpectatorChat)
     std::vector<std::pair<std::string, NetAddress>> invitedViewers;
     std::array<WatchInput, kWatchFrames> watchInputs{};
     uint64_t watchStart = 0, watchUpTo = 0, watchSent = 0;

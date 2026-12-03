@@ -151,14 +151,15 @@ the game, a ROM set and the same version as the players, and can come in at any 
 a moment behind the players, from the host's game as all players' controls have it. An FT5 or FT10 set's score
 comes along too.
 
-A viewer's controls and chat never reach the match, and the players never wait for a viewer. Up to eight can watch; one
+A viewer's controls never reach the match, and the players never wait for a viewer. Up to eight can watch; one
 who falls too far behind is let go and can choose Watch again. Esc asks **Stop watching?**; leaving changes nothing for
 the players. A match that isn't in the lobby can't be watched by code. From a terminal: `--net-spectators` when hosting,
 `--watch CODE` to watch (or `--watch ADDRESS:PORT`, with `--net-service off`, on the same network).
 
 ## The match's menu
 
-Esc (or the gamepad's menu button) opens the in-game menu, small, over the game; it opens on its **Online match**
+Esc (or the gamepad's menu button), pressed twice within two seconds, opens the in-game menu, small, over the game (the
+first press only says **PRESS AGAIN FOR THE MENU**, so one by mistake changes nothing; one press closes it); it opens on its **Online match**
 page. The modes have a page each there, as on the Alternative modes page offline: **Ball battle**, **Tag team
 battle** and **Training mode**, each with its **Start** and its options. The host has them all the time; the other
 player has the page of the mode being played, while it is played. On the Online match page too: the host's **Back to
@@ -318,7 +319,10 @@ and how many.
   The last few lines show at the bottom left for a few seconds, and under them how to chat (as a match begins) and
   how to send or put away the line you're typing. Chat goes straight from one game to the other, as the
   controls do (through the host's to the others, with more machines): nothing of it passes through our service. While you type, the keyboard is the chat's, so a keyboard
-  player's fighter stands still; a gamepad still plays.
+  player's fighter stands still; a gamepad still plays. **Chat text** (Small unless chosen) is on the launcher's Online page.
+- **Spectators and the chat**: spectators see the chat and can write in it. **Hide chat from spectators** keeps it
+  to the players in matches you host; **Mute spectators** takes theirs off your screen, and in matches you host
+  nobody gets it (one who writes is told so). Both are off unless chosen, on the launcher's Online page and the match's menu.
 - **Run-ahead** (Off, Auto, 1 to 3 frames) works online, each player's own (Game page); Auto too, which counts the
   rollbacks' time among the frame's. It shows the frames after the one played with your
   controls as they are and the others' as guessed, then puts the game back, so the match itself is the same for
@@ -329,7 +333,7 @@ and how many.
   board's next. It is sent when the board would have read it, since what is pressed with it is added to the frame until then
   (docs/FEATURES.md), so nothing changes for the other player. It helps with an input delay of 0; with one, a press shows
   when it would without it.
-- **Leaving a match**: Esc, or the gamepad's menu button, opens the in-game menu over the game (which goes on): its
+- **Leaving a match**: Esc, or the gamepad's menu button, pressed twice, opens the in-game menu over the game (which goes on): its
   first page's **Leave the match** leaves. Watching, Esc asks **Stop watching?**: Confirm leaves, Back stays.
 - **Off during a match**: the cheats (on both sides, for a fair match), the in-game menu's other pages, save states, pause, the speed, the training mode and the
   other modes (endless battle, ring out, the viewers); in two-person matches, Ball battle and the tag team battle
