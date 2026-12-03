@@ -259,7 +259,12 @@ std::vector<std::filesystem::path> rom_set_candidates(const GameInfo& game, cons
 std::vector<romcheck::Game> rom_games_of(const GameInfo* list, size_t count) {
     auto add = [](std::vector<romcheck::Need>& into, const std::vector<cps2recomp::RomFile>& from) {
         for (const cps2recomp::RomFile& file : from) {
-            into.push_back({file.name, file.crc});
+            for (const cps2recomp::RomFile& part : file.parts) {
+                into.push_back({part.name, part.crc});
+            }
+            if (file.parts.empty()) {
+                into.push_back({file.name, file.crc});
+            }
         }
     };
     std::vector<romcheck::Game> games;
@@ -286,7 +291,7 @@ std::vector<romcheck::Game> rom_games_of(const GameInfo* list, size_t count) {
             region.id = other.set;
             region.name = other.name;
             add(region.files, other.program);
-            add(region.files, roms.graphics);
+            add(region.files, other.graphics.empty() ? roms.graphics : other.graphics);
             add(region.files, roms.soundProgram);
             add(region.files, roms.samples);
             add(region.files, other.key);
