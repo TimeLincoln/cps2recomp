@@ -60,10 +60,12 @@ code is not part of that source: it is made from the player's own ROM sets by th
    found: a tree that has not, translating from guesses, fails `check` and `check-blocks` for that alone. Put
    its lines in the pull request. Merge it.
 2. On `main`: `git tag -a vX.Y.Z -m "X.Y.Z"` and `git push origin vX.Y.Z`.
-3. `.github/workflows/release.yml` runs on tags `v*`: the audit, and the builds of `ci.yml` on GitHub's macOS,
-   Linux and Windows machines (every game's program with no translated code and the launcher, each started with
-   no display: the proof the tag compiles everywhere). It then makes a **draft** release whose notes are the
-   version's section of the changelog, with no files. A tag with `-beta` or `-rc` is marked pre-release.
+3. `.github/workflows/release.yml` runs on tags `v*`: the audit, then within a minute or so a **draft** release whose
+   notes are the version's section of the changelog, with no files. A tag with `-beta` or `-rc` is marked pre-release.
+   Beside it run the builds of `ci.yml` on GitHub's macOS, Linux and Windows machines (every game's program with no
+   translated code and the launcher, each started with no display: the proof the tag compiles everywhere), about 50
+   minutes. The draft does not wait for them, and neither need publishing: the pull request's CI has built the same
+   source, all but the Mac's, which only runs on `main` and on tags. If one fails after that, the fix is a new version.
 4. On a Mac with Docker and every ROM set, at the tag (the same source as the merged pull request, so its
    checks stand): `tools/release/all.sh`, which writes the four archives, the Android APK and `SHA256SUMS.txt` in `build/release/`
    (or split across two Macs with `TARGETS="macos android"` on one and `TARGETS="linux-x86_64 linux-arm64 windows"` on the other,
