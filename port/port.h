@@ -54,6 +54,7 @@ private:
 
 struct Options {
     std::string romPath = "rom";
+    std::string patchedSet; // --patched: the patched set to play, whatever else is beside it; "none": never one; "": any
     std::string romSet;        // --rom-set: which of the game's sets to play of those there (its own or an other_set; "": the one romPath gives)
     std::string extraRomPath;  // --rom2: the extra set (game.cfg's extra_set), if the game has one (default: beside --rom)
     std::map<std::string, std::string> guestRomPaths; // --guest ID=PATH: the sets of the games game.cfg's guests names (default: beside --rom)

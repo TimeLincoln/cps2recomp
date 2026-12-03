@@ -222,6 +222,32 @@ reads) and the region's instruction: compare the two, word by word, deciphered a
 same if it is in either). Then run it: its warning screen says its region, the versus movie plays, and the game's
 own set's `--hash-log` is what it was. Other revisions (other dates) move the code, and are other ports.
 
+## Patched sets
+
+A community patch of a game's own set (a translation, say) is played by that game's program too, with no second game
+compiled. Each is a file in the game's folder, `games/<id>/patched/<set>.cfg`, named for its set:
+[Vampire Savior's English Restoration](../games/vampire_savior/patched/vsavru.cfg) is the first. Like a `game.cfg` it
+has the set's name, its parent and its files' checksums, for only the lists the patch changes (the rest are the game's
+own), and who made it and where the patch is had (`mod_author`, `mod_url`). Nothing of the patch itself is here.
+
+`patched_at` lists the translated instructions the patch changes. The translator (`tools/recomp.py --patches`) puts a
+check before each: with a patched set the interpreter does the block from there to its end, as `--cpu blocks` would, and
+with the game's own set nothing else is different, the blocks and so the interrupts' places included. Code a patch adds
+in blank ROM is the interpreter's as well. `tools/patched_set.py GAME STOCK PATCHED` prints the checksums and the
+addresses from the two sets, and lists what else changed.
+
+Right for a patch that changes text, tables, graphics and a few instructions. One that moves the code or rewrites much of
+it is a game of its own (`games/sf2hf_csl`). To check one:
+
+- `--cpu native` and `--cpu blocks` must give the same `--hash-log` over the movies, on the patched set, and the game's own
+  set the same as before.
+- The rewrites are written from the game's own code: `ROM=<patched set> sh games/<id>/check_rewrites.sh` finds one that
+  does not do what the patched code does.
+
+The launcher lists it under the game as a mod with its own settings and saves, and says which set is to be played
+(`--patched NAME`, or `none` for the game's own row). Online and in match replays it is known by its set's name, and plays
+only with itself.
+
 ## A CPS-1 game
 
 The CPS-2 grew out of the CPS-1, and the toolkit runs CPS-1 games with QSound (the "CPS-1.5": Cadillacs and Dinosaurs
