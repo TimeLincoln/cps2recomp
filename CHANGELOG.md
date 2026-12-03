@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Online: fewer matches that connect only when the other player hosts.** A player joining a host on a strict network now
+  answers the address the host is really heard from. A host that has waited a while stays reachable: its port on the
+  router, and the relay's, are kept open.
+
 ## 2.2.0
 
 **Match replays, side art, less input lag, and the CPS-1 games timed to a real board.** Every fighting game now keeps
