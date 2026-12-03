@@ -88,6 +88,8 @@ public:
     int LocalPort() const { return raw.LocalPort(); }
     bool Six() const { return raw.Six(); }
     void Send(const NetAddress &to, const uint8_t *data, size_t size);
+    // ... through the relay, though the peer was not heard through it (nothing, when it can't be reached that way)
+    void SendRelayed(const NetAddress &to, const uint8_t *data, size_t size);
     int Receive(uint8_t *data, size_t size, NetAddress &from);
     // (the servers, as UdpSocket::Resolve gave them: the next tried when one says nothing for a moment (its port blocked,
     // say); the username and password; every packet through it, or not)
@@ -464,6 +466,21 @@ private:
     std::vector<uint32_t> polledGone; // departures in the outstanding poll; retained in gone until acknowledged
     int toldPlayers = 0, toldHere = 0; // (hosting: the match's players and the host's, as the service was told them)
     uint64_t punchedAt = 0;
+    uint64_t candidatesAt = 0; // (hosting: when the last of them was told)
+    static constexpr uint64_t kRelayAfter = 3000; // (ms the direct ways are given before the relay's is tried for them)
+    void Punch(uint64_t now);  // (hosting: packets to those who joined by the code, which open the way for their hellos)
+    // (joining by a code) the host's packet came from an address the service didn't say: a strict router gives each
+    // place it sends to a port of its own, so this is the port that reaches the host from here. The hello goes there too
+    static constexpr size_t kMostLearned = 8;
+    size_t learned = 0;
+    void Punched(const NetAddress &from);
+    // (hosting, waiting: a STUN server asked every 15 seconds, or the router forgets the port the others were told; and
+    // when the answer is another address, `moved`: the service is told it, with the same code)
+    static constexpr uint64_t kKeepOpen = 15000;
+    NetAddress seenBy; // (the server seenAs is from)
+    bool keeping = false, moved = false;
+    void AskStun(uint64_t now);
+    void KeepOpen(uint64_t now);
     bool Introduce(uint64_t now, std::string &error);
     bool TakeStun(const uint8_t *data, int size, const NetAddress &from);
     std::string Addresses() const; // (this side's, as JSON)

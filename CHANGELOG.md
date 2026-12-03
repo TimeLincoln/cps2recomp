@@ -7,6 +7,11 @@
   kit at [arcadepatches.com](https://arcadepatches.com/vsav-restoration/) and show the launcher `vsavru.zip`, with
   `vsavj.zip` beside it. Training, the modes, widescreen and online play work as in Vampire Savior; online, both players
   need the same one of the two.
+- **Online: fewer matches that connect only when the other player hosts.** A player joining a host on a strict network now
+  answers the address the host is really heard from. A host that has waited a while stays reachable: its port on the
+  router, and the relay's, are kept open.
+- **A new version is said in a pink banner under the launcher's tabs**, on every page, with Update and What's new, in place of
+  the Update drawer opening by itself in the Library.
 
 ## 2.2.0
 
