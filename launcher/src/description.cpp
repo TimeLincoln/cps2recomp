@@ -67,6 +67,9 @@ struct GameInfo {
     // When it came out, for the Library's sorts (game.cfg's released: YYYY-MM or YYYY-MM-DD; ""): the date in its
     // set's name, "(USA 940520)", where it has none
     const char* released;
+    // The game it is another version of (game.cfg's version_of: another region whose program is a port of its own; "":
+    // none). In that game's tile, in its Version list (launcher::CollectionGame::version_of)
+    const char* version_of;
 };
 #ifdef LAUNCHER_COLLECTION
 const GameInfo* game_of_set(const char* set);
@@ -628,6 +631,7 @@ const launcher::Collection& launcher::describe_collection() {
                                nullptr, *game.mod_of ? game.mod_of : nullptr});
             c.games.back().genre = *game.genre ? game.genre : nullptr;
             c.games.back().released = released_of(game);
+            c.games.back().version_of = *game.version_of ? game.version_of : nullptr;
         }
         // (the Library's links, above its filters: the community's and the source's)
         c.repo_url = "https://github.com/tmcleroy/cps2recomp";
