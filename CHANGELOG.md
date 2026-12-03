@@ -6,7 +6,7 @@
   itself and the rest was read a frame later. Moves of several buttons (Zangief's lariat) hardly ever came out, and a
   button pressed a moment before its direction lost it (a throw, a low kick). That frame is now run again with what comes
   before the board would have read the controls, and shown in place of the first. The first press still shows at once.
-  With Early frame off, nothing changes.
+  With Early frame off, nothing changes. It is marked **(experimental)** in the menu and the launcher.
 - **Online names are smaller**: the names, score and win streak along the top of an online match are in the small letters
   of the network readout, on a line 7 pixels high (12 before), and a streak with no room beside the names is right under
   them, no longer down in the life bars. The network readout and the FPS counter move up with them.
