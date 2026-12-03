@@ -1103,7 +1103,7 @@ bool Port::Init(std::string &error) {
         list.board.dip[2] = static_cast<uint8_t>(c);
     }
 #endif
-    if (!LoadRomSet(opt.romPath, list, roms, error)) {
+    if (!LoadRomSet(opt.romPath, list, roms, error, opt.romSet)) {
         return false;
     }
     if (!roms.name.empty()) {
@@ -5647,6 +5647,7 @@ void Usage() {
     fprintf(stderr,
             "%s\n"
             "  --rom PATH             the ROM set (%s): a folder with its files, or its zip or 7z\n"
+            "  --rom-set NAME         which of the game's sets to play (mvscj, say), when several regions' are there\n"
             "  --rom2 PATH            (a game that reads another set too) that set: a folder, zip or 7z (else\n"
             "                         beside --rom, by the set's name)\n"
             "  --guest ID=PATH        (a game that runs other games' boards beside it) the set of game ID: the same\n"
@@ -5767,11 +5768,13 @@ bool ParseArgs(int argc, char **argv, port::Options &o) {
     for (int i = 1; i < argc; i++) {
         const std::string a = argv[i];
         auto next = [&]() -> const char * { return i + 1 < argc ? argv[++i] : ""; };
-        if (a == "--rom" || a == "--rom2" || a == "--guest") {
+        if (a == "--rom" || a == "--rom-set" || a == "--rom2" || a == "--guest") {
             o.romArgs.insert(o.romArgs.end(), {a, i + 1 < argc ? argv[i + 1] : ""}); // (for Side art's run: side_art.h)
         }
         if (a == "--rom") {
             o.romPath = next();
+        } else if (a == "--rom-set") {
+            o.romSet = next();
         } else if (a == "--make-side-art") {
             o.sideArtOut = next();
         } else if (a == "--art-scan") {

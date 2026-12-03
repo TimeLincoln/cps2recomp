@@ -142,8 +142,13 @@ RomList ParseRomList(const char *program, const char *graphics, const char *soun
 // the parent's and the set's zips beside it, and a folder's files can be in such zips inside it). Files in
 // zips are found by checksum, whatever they are called. Nothing is written or changed. Where the set's own
 // program is not there, each of its others' is tried (RomSet::set says which was read).
+// `wanted` is the set the player chose of those (its own or one of its others'), or "": the one `path` gives. Its
+// program is looked for in that set's folder beside `path` too; when it is nowhere, the set is read as without it.
 // False with a message if a file is missing or is not the one expected.
-bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::string &error);
+bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::string &error, const std::string &wanted = "");
+// Which of the list's sets (its own first, then its others) LoadRomSet could read from `path` as `wanted`: those whose
+// program files and key are there. The files they share are not looked at.
+std::vector<std::string> SetsThere(const std::string &path, const RomList &list);
 // The same for a set named without its ending ("sfa2u" beside the game: sfa2u.zip, else sfa2u.7z). `error` is the
 // first one's when none could be read.
 bool LoadFromArchive(const std::string &name, const RomList &list, RomSet &set, std::string &error);

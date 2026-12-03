@@ -315,10 +315,9 @@ RomList ParseRomList(const char *program, const char *graphics, const char *soun
     return list;
 }
 
-bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::string &error) {
-    std::vector<uint8_t> data;
-    Places folder;
-    {
+namespace {
+    // Where the set's files are looked for, from the zip or folder chosen
+    bool OpenPlaces(const std::string &path, const RomList &list, Places &folder, std::string &error) {
         std::error_code missing;
         const std::filesystem::file_status info = std::filesystem::status(PathOf(path), missing);
         if (missing || !std::filesystem::exists(info)) {
@@ -355,7 +354,83 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
                 return false;
             }
         }
+        return true;
     }
+
+    // Where one of the list's sets may be beside the zip or folder chosen: its own folder, or its zip (beside a folder
+    // chosen; those beside a zip are looked in already)
+    Places PlacesBeside(const std::string &path, const std::string &name) {
+        Places places;
+        std::string folder = path;
+        while (!folder.empty() && (folder.back() == '/' || folder.back() == '\\')) {
+            folder.pop_back();
+        }
+        const size_t slash = folder.find_last_of("/\\");
+        folder = slash == std::string::npos ? "." : folder.substr(0, slash);
+        std::error_code missing;
+        for (const std::string &archive : recomp::ArchivePaths(folder, name)) {
+            recomp::Archive zip;
+            if (std::filesystem::exists(PathOf(archive), missing) && zip.Open(archive)) {
+                places.zips.push_back(std::move(zip));
+            }
+        }
+        if (std::filesystem::is_directory(PathOf(folder + "/" + name), missing)) {
+            places.folder = folder + "/" + name;
+        }
+        return places;
+    }
+} // namespace
+
+std::vector<std::string> SetsThere(const std::string &path, const RomList &list) {
+    std::vector<std::string> there;
+    Places places;
+    std::string error;
+    if (!OpenPlaces(path, list, places, error)) {
+        return there;
+    }
+    std::vector<uint8_t> data;
+    std::vector<uint32_t> found;
+    auto has = [&](const std::string &name, const std::vector<RomFile> &program, const std::vector<RomFile> &key) {
+        const Places beside = PlacesBeside(path, name);
+        auto file = [&](const RomFile &one) {
+            // (the regions share most of their program: a file found once is not unpacked again)
+            if (one.crc && std::find(found.begin(), found.end(), one.crc) != found.end()) {
+                return true;
+            }
+            if (ReadFile(places, one, data, error)) {
+                found.push_back(one.crc);
+                return true;
+            }
+            return ReadFile(beside, one, data, error);
+        };
+        // (the key first: a small file, and every region has its own)
+        return std::all_of(key.begin(), key.end(), file) && std::all_of(program.begin(), program.end(), file);
+    };
+    if (has(list.set, list.program, list.key)) {
+        there.push_back(list.set);
+    }
+    for (const RomList::Other &other : list.others) {
+        if (has(other.set, other.program, other.key)) {
+            there.push_back(other.set);
+        }
+    }
+    return there;
+}
+
+bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::string &error, const std::string &wanted) {
+    std::vector<uint8_t> data;
+    Places folder;
+    if (!OpenPlaces(path, list, folder, error)) {
+        return false;
+    }
+    Places beside; // (the set wanted: its own folder or zip)
+    if (!wanted.empty()) {
+        beside = PlacesBeside(path, wanted);
+    }
+    auto readFile = [&](const RomFile &file, std::string &why) {
+        std::string second;
+        return ReadFile(folder, file, data, why) || (!wanted.empty() && ReadFile(beside, file, data, second));
+    };
 
     // Program: the files hold each 16-bit word low byte first; the set's own, else one of its others' (the first
     // whose files are all there), with its key
@@ -366,7 +441,7 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
                 why = "game.cfg: the program's files are not joined with '+' (a pair of byte-wide files: board's pairs=N)";
                 return false;
             }
-            if (!ReadFile(folder, program[n], data, why)) {
+            if (!readFile(program[n], why)) {
                 return false;
             }
             if (static_cast<int>(n) < 2 * list.board.programPairs) {
@@ -391,7 +466,7 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
         if (list.board.cps1) {
             return true;
         }
-        if (key.empty() || !ReadFile(folder, key[0], data, why) || !DecodeKey(data, set)) {
+        if (key.empty() || !readFile(key[0], why) || !DecodeKey(data, set)) {
             if (why.empty()) {
                 why = "the key file is not a CPS-2 key";
             }
@@ -425,7 +500,17 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
         return true;
     };
     set.set = list.set;
-    if (order.empty() || order[0]->set != chosen || !take(*order[0])) {
+    // (the one wanted before any: the game's own, or another)
+    bool taken = false;
+    if (wanted == list.set && !wanted.empty()) {
+        std::string why;
+        taken = readProgram(list.program, list.key, why);
+    } else if (!wanted.empty()) {
+        taken = std::any_of(order.begin(), order.end(), [&](const RomList::Other *other) { return other->set == wanted && take(*other); });
+    }
+    if (taken) {
+        // (read)
+    } else if (order.empty() || order[0]->set != chosen || !take(*order[0])) {
         if (!readProgram(list.program, list.key, error)) {
             if (std::none_of(order.begin(), order.end(), [&](const RomList::Other *other) { return take(*other); })) {
                 return false; // (what was missing of the set's own)
