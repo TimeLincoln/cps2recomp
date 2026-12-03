@@ -639,9 +639,10 @@ void RegisterPortFeatures() {
                                   0, port::kRunAheadChoices, port::kRunAheadIds, port::kRunAheadNumbered});
     // (early_frame: frontend_sdl.cpp, the wait for the next frame)
     TheGame().features.push_back({"early_frame", "Game", "Early frame",
-                                  "A press or a release starts the game's next frame at once, instead of waiting for the "
-                                  "board's next one: up to a frame (8 ms on average) taken off the input lag, beside what "
-                                  "run-ahead takes. The frames after it keep the board's pace, so the game's speed is the "
+                                  "A press or a release starts the game's next frame early, instead of waiting for the "
+                                  "board's next one: a direction at once (8 ms on average taken off the input lag, beside "
+                                  "what run-ahead takes), a button after 8 ms at most, so that buttons pressed together are "
+                                  "read together. The frames after it keep the board's pace, so the game's speed is the "
                                   "same; the picture before the press is shown for less than a frame. Online too, each "
                                   "player's own: the other player just has the press sooner. With VSync off only (with it "
                                   "on, the frame still waits for the screen).",

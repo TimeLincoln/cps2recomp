@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Early frame: buttons pressed together are read together.** With Game → Early frame on, the first button of a press
+  started the game's next frame by itself, and the others were read a frame later: moves of two or three buttons at once
+  (Zangief's lariat) hardly ever came out. A button now waits up to 8 ms for the others; a direction still starts the
+  frame at once. Early frame takes less off a button's lag than before. With it off, nothing changes.
 - **The launcher's tiles can show the games' title screens**: Filter & Sort > Pictures > **Title screen** puts each game's
   title (made with its side art) on its tile in place of its last screen; a game whose title has not been made keeps the
   picture it had. Last screen is as before.

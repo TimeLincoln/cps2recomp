@@ -172,7 +172,7 @@ Linux, the Steam Deck and Windows can play each other.
   slows down where and as much as the board does, checked frame by frame against a cycle-exact model of it
   ([docs/TIMING.md](docs/TIMING.md)), measured frame by frame against the boards' FPGA cores
   ([the proof](docs/ACCURACY.md)). **Slowdown → None** gives it every clock instead.
-- **Run-ahead** (Auto picks as many frames as this machine can afford, never past the game's own lag) and **Early frame** (a press starts the next frame at once: about 6 ms less lag, online too), the board's operator settings, free play, rapid fire, and straight to the title at start-up.
+- **Run-ahead** (Auto picks as many frames as this machine can afford, never past the game's own lag) and **Early frame** (a press starts the next frame early, for less lag, online too), the board's operator settings, free play, rapid fire, and straight to the title at start-up.
 - **A custom soundtrack**: your own music files in place of the board's music ([how](docs/SOUNDTRACK.md)).
 - **Multi game**: play several games one after another, such as an endless battle through every stage of each
   ([more](docs/MODES.md#multi-game)).

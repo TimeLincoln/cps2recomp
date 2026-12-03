@@ -9,6 +9,7 @@
 #include "../recomp-common/arcade_screen.h"
 #include "../recomp-common/crt_picture.h"
 #include "bindings.h"
+#include "early_frame.h"
 #include "gamepad_slots.h"
 #include "keyboard_input.h"
 #include "online_pad_queue.h"
@@ -1525,16 +1526,16 @@ int RunWindowed(Port &port) {
                 // still the board's: nextFrame, the board's clock, goes on as it was)
                 if (FeatureOn("early_frame") && !FeatureOn("display_vsync") && port.opt.moviePlay.empty() && !port.opt.autoPlay &&
                     !(port.net && port.net->Watching())) {
-                    // (Early frame: started as soon as the controls change, but never before the frame before was due,
-                    // so it is at most a frame early, and the frames after it keep the board's clock)
+                    // (Early frame: started as soon as the controls change, a button's change a moment later for those
+                    // pressed with it (early_frame.h), but never before the frame before was due, so it is at most a
+                    // frame early, and the frames after it keep the board's clock)
+                    EarlyFrame early;
                     const uint64_t earliest = nextFrame - static_cast<uint64_t>(kFrameNs);
                     for (uint64_t at = now; at < start; at = SDL_GetTicksNS()) {
-                        if (at >= earliest) {
-                            SDL_PumpEvents(); // (the keys' and the gamepads' state brought up to now; their events wait for the loop)
-                            if (controlsHeld() != controlsRead) {
-                                earlyFrames++;
-                                break;
-                            }
+                        SDL_PumpEvents(); // (the keys' and the gamepads' state brought up to now; their events wait for the loop)
+                        if (early.Starts(controlsHeld(), controlsRead, at, earliest)) {
+                            earlyFrames++;
+                            break;
                         }
                         const uint64_t left = start - at;
                         if (left > 1500000) {
