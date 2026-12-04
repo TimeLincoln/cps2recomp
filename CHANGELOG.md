@@ -18,6 +18,8 @@
   with everything this port adds. Its kit makes `xmvsfex.zip` and `xmvsfexj.zip` from your own `xmvsfj` set.
 - **X-Men vs. Street Fighter from Japan's last ROM set** (`games/xmvsfj`, `xmvsfj`, 970113), with everything the European
   release has, in that game's tile, in the **Version** list.
+- **Online: players no longer drop out of each other's waiting room** because one check-in was slow or lost while their
+  launcher was behind another window.
 - **Marvel Super Heroes vs. Street Fighter EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/mshvsf-ex/),
   USA and Japan: Norimaro, Cyber-Akuma and Apocalypse on the character screen, a console mode, two more colours a fighter
   and eight speeds, with everything this port adds. Its kit makes `mshvsfex.zip` and `mshvsfej.zip` from your own `mshvsfj` set.
