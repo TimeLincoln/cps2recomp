@@ -288,6 +288,7 @@ private:
     uint64_t m_sampleCount = 0;      // sound samples made
     uint64_t m_sampleAt = 0;         // the Z80's cycle count at which the next is due
     uint16_t m_checkFactors[2] = {}; // temporary block-check trial state, never game/save state
+    Eeprom m_checkEeprom;            // (the same)
     // The classic CPS-1's sound side (none on other boards): its chips, the Z80's own memory, the two latches the
     // 68000 writes requests to, and what is left over in turning the 8 MHz of a line into the Z80's 3.579545 MHz
     std::unique_ptr<Cps1Sound> m_classic;
@@ -344,6 +345,7 @@ private:
     void UpdateInterruptLevel();
     uint16_t ReadRegister(uint32_t address);
     void WriteRegister(uint32_t address, uint16_t value, uint16_t mask);
+    void TellVideo(uint32_t address, uint16_t value, bool byte);
     uint16_t Input(int port) const;
 };
 

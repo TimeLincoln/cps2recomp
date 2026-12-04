@@ -236,13 +236,28 @@ with the game's own set nothing else is different, the blocks and so the interru
 in blank ROM is the interpreter's as well. `tools/patched_set.py GAME STOCK PATCHED` prints the checksums and the
 addresses from the two sets, and lists what else changed.
 
+A patch made for another region's set, whose code is the game's own, works the same way with that set's key in the file's
+`key` (Alpha EX, made from Japan's `sfzj`, on the European `sfa`). The files then differ everywhere, so `patched_set.py`
+compares the deciphered programs, which the port writes (`--dump-program`).
+
 Right for a patch that changes text, tables, graphics and a few instructions. One that moves the code or rewrites much of
 it is a game of its own (`games/sf2hf_csl`). To check one:
 
 - `--cpu native` and `--cpu blocks` must give the same `--hash-log` over the movies, on the patched set, and the game's own
   set the same as before.
 - The rewrites are written from the game's own code: `ROM=<patched set> sh games/<id>/check_rewrites.sh` finds one that
-  does not do what the patched code does.
+  does not do what the patched code does. A rewrite runs in place of the whole routine, so a patch's change inside it (a
+  table moved, most often) is passed over, and the movies only show it if they get there: compare `patched_at` with the
+  routines rewritten, and let the game's own code run where they meet (`RewriteWhen`, `c.patched`: Alpha 2's
+  `HeldInThrow`).
+  Where a feature works inside the routine, have it follow the patch instead: `TableInA0` and `CallFrom` (Alpha 2's
+  `sfa2.h`) read the table or the routine from the patched instruction.
+- `--video check` over the movies: the hashes are of the board's memory, and do not show a picture drawn wrongly from it.
+  A patch's own code may write the video's registers, so with a patched set the machine itself tells the native video
+  (`Machine::TellVideo`). Look at a screenshot too.
+- A sound program it changes is run by the interpreter; the translated one and the sound driver are the game's own.
+- A character the patch adds goes in the lists of the modes only with that set (`PatchedSet()`, `kPatchedCharacters` in
+  Zero 2 Alpha's `family.h`), and in the characters the rewrites are checked with.
 
 The launcher lists it under the game as a mod with its own settings and saves, and says which set is to be played
 (`--patched NAME`, or `none` for the game's own row). Online and in match replays it is known by its set's name, and plays

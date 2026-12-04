@@ -1140,6 +1140,7 @@ bool Port::Init(std::string &error) {
         return false;
     }
     if (roms.patched) {
+        SetPatchedSet(roms.set);
         g_playedId = roms.set;
         g_playedName = roms.name;
 #ifdef GAME_PATCHED_NAMES
@@ -1281,6 +1282,13 @@ bool Port::Init(std::string &error) {
     } else {
         error = "--cpu: native, blocks, interp or check";
         return false;
+    }
+    // (a patched set's own sound program: the interpreter, run as the translated code is)
+    if (roms.patchedSound) {
+        if (machine->soundMode != Z80::Mode::Interpreter) {
+            machine->soundMode = Z80::Mode::Blocks;
+        }
+        opt.sound = "z80";
     }
     // The sound program as ordinary code where there is one for it, unless the Z80's code is what is being
     // looked at
