@@ -12,6 +12,8 @@
 #include <cstdint>
 #include <initializer_list>
 #include <iterator>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace vsav {
@@ -177,19 +179,24 @@ constexpr uint32_t kPlays = 0x380, kComputer = 0x3B4;                           
 // below CharacterSpan(), and those that are nobody's are passed over
 using family::Character;
 using family::kRoster;
-// Vampire Savior Arrange (games/vampire_savior/patched/vsavs01.cfg) is played by Vampire Savior's program, with four more;
-// and its own code is different inside some of the routines rewritten here, which then do as it does
+// The game's Arrange (its patched sets of family.h's kArrangeSets), which the game's own program plays, with more fighters;
+// its own code is different inside some of the routines rewritten here, which then do as it does
 inline bool Arrange() {
-    static const bool arrange = cps2recomp::PatchedSet().starts_with("vsavs0"); // (said before the game's sources run)
+    static const bool arrange = [] { // (said before the game's sources run)
+        const std::string &set = cps2recomp::PatchedSet();
+        return !set.empty() && std::string_view(family::kArrangeSets).find(set) != std::string_view::npos;
+    }();
     return arrange;
 }
-inline constexpr Character kArrangeRoster[] = {
-    {0x10, "Huitzil", nullptr}, {0x11, "Pyron", nullptr}, {0x13, "Donovan", nullptr}, {0x15, "Dee", nullptr}};
+// ... and that changes the fight's rules too: Night Warriors 2's (no health that comes back, counter hits, trades)
+inline bool ArrangeRules() {
+    return family::kArrangeHasRules && Arrange();
+}
 inline const std::vector<Character> &Roster() {
     static const std::vector<Character> roster = [] {
         std::vector<Character> all(std::begin(kRoster), std::end(kRoster));
         if (Arrange()) {
-            all.insert(all.end(), std::begin(kArrangeRoster), std::end(kArrangeRoster));
+            all.insert(all.end(), family::kArrangeRoster.begin(), family::kArrangeRoster.end());
         }
         return all;
     }();
@@ -222,7 +229,7 @@ inline const char *CharacterName(int number) {
             return c.name;
         }
     }
-    return "?";
+    return Arrange() && number && number == family::kArrangeDarkGallon ? "Dark Gallon" : "?";
 }
 // The names of the characters a player chooses, in the order of their numbers (for a feature's choices), after
 // the choices given
@@ -268,7 +275,7 @@ constexpr int kColourNumbers = 32; // entries of the two tables (kEffectColours 
 // FirstLineOnly (by number; 02ADB2), whose other three go elsewhere when their effects need them.
 constexpr uint32_t kPaletteBuffer = At(0xFF80D0), kPaletteSlot = 0x18B;
 inline uint32_t FirstLineOnly() {
-    return Arrange() ? 0xEFBAEF96 : family::kFirstLineOnly;
+    return Arrange() ? family::kArrangeFirstLineOnly : family::kFirstLineOnly;
 }
 constexpr int kEffectPalettes = 66;
 // How fast a player is moving, and how that changes each frame (longs: 65536 a pixel)

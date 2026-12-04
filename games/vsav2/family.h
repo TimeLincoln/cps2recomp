@@ -22,6 +22,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 
 #include "game.h"
 
@@ -693,6 +694,15 @@ inline constexpr const char *kHiddenWords =
     "colours, a kick his second. The \"?\" box gives Shadow, who becomes each opponent beaten (on the board: Start five "
     "times on it). For player 1, player 2 or both; the alternative modes' fighters too. (Also on the board: Start seven "
     "times on the box for Marionette, and Start held as Phobos or Donovan is chosen for their other way.)";
+
+// Its Arrange (patched/: the PlayStation 2 collection's, as arcade sets), which this program plays: the sets, the characters
+// it has besides, whether its fights have rules of their own and its stages' animations a table of their own, its own Dark
+// Gallon if this game has none, and its own of what is further down (kFirstLineOnly, the faces in kPanelTiles)
+inline constexpr const char *kArrangeSets = "vsav2s05 vsav2s06";
+inline constexpr std::initializer_list<Character> kArrangeRoster = {{0x02, "Gallon", "Talbain"}, {0x09, "Aulbath", "Rikuo"}, {0x0A, "Sasquatch", nullptr}, {0x15, "Dee", nullptr}};
+inline constexpr bool kArrangeHasRules = false, kOwnStageAnimations = false;
+inline constexpr uint8_t kArrangeDarkGallon = 0x12;
+inline constexpr uint32_t kArrangeFirstLineOnly = 0xEFBAEF96, kArrangeFaces[2] = {0x1FFA0, 0x1FFA2};
 
 // The stages, in the order of their numbers (the word at FF8100 is the number doubled)
 inline constexpr const char *kStageNames[] = {
