@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Akishop PS360+ arcade sticks on Windows** work without Set up buttons, with the lever as the d-pad or the left stick:
+  the layout they had gave no directions with the left stick, and Down and Right for Down. A stick set up before needs
+  **Reset to default** (launcher > Controllers) to use it.
 - **Super Street Fighter II EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/ssf2-ex/), USA and Japan: *Super
   Street Fighter II Turbo* with Akuma on the character screen, the three bonus stages, two more colours a fighter and a console
   mode, with everything this port adds. Its kit makes `ssf2tuc.zip` and `ssf2xuc.zip` from your own `ssf2xj` set.
@@ -35,8 +38,10 @@
   with everything this port adds. Its kit makes `xmvsfex.zip` and `xmvsfexj.zip` from your own `xmvsfj` set.
 - **X-Men vs. Street Fighter from Japan's last ROM set** (`games/xmvsfj`, `xmvsfj`, 970113), with everything the European
   release has, in that game's tile, in the **Version** list.
-- **Online: players no longer drop out of each other's waiting room** because one check-in was slow or lost while their
-  launcher was behind another window.
+- **Online: players see each other in the waiting room.** Minimizing the launcher no longer takes you out of it, you are
+  shown from the moment you open the Online page, and one slow or lost check-in no longer hides you.
+- **Online: the waiting room shows each player's version**, and the players on another version too, last, with why they can't
+  be invited. They were not shown at all.
 - **Marvel Super Heroes vs. Street Fighter EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/mshvsf-ex/),
   USA and Japan: Norimaro, Cyber-Akuma and Apocalypse on the character screen, a console mode, two more colours a fighter
   and eight speeds, with everything this port adds. Its kit makes `mshvsfex.zip` and `mshvsfej.zip` from your own `mshvsfj` set.
