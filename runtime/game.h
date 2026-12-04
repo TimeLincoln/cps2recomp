@@ -179,6 +179,10 @@ struct Game {
     std::vector<Song> songs;
 };
 Game &TheGame();
+// The patched set played ("" for the game's own or another region's; docs/TOOLKIT.md): said before RegisterGame, so that
+// the game's sources can offer what the patch adds
+const std::string &PatchedSet();
+void SetPatchedSet(const std::string &set);
 // The game's sources fill it in (games/<id>/src; runtime/no_game.cpp when a game has none)
 void RegisterGame();
 

@@ -242,7 +242,12 @@ it is a game of its own (`games/sf2hf_csl`). To check one:
 - `--cpu native` and `--cpu blocks` must give the same `--hash-log` over the movies, on the patched set, and the game's own
   set the same as before.
 - The rewrites are written from the game's own code: `ROM=<patched set> sh games/<id>/check_rewrites.sh` finds one that
-  does not do what the patched code does.
+  does not do what the patched code does. A rewrite runs in place of the whole routine, so a patch's change inside it (a
+  table moved, most often) is passed over, and the movies only show it if they get there: compare `patched_at` with the
+  routines rewritten, and let the game's own code run where they meet (`RewriteWhen`, `c.patched`: Alpha 2's
+  `HeldInThrow`).
+- A character the patch adds goes in the lists of the modes only with that set (`PatchedSet()`, `kPatchedCharacters` in
+  Zero 2 Alpha's `family.h`), and in the characters the rewrites are checked with.
 
 The launcher lists it under the game as a mod with its own settings and saves, and says which set is to be played
 (`--patched NAME`, or `none` for the game's own row). Online and in match replays it is known by its set's name, and plays

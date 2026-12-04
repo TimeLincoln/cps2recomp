@@ -1140,6 +1140,7 @@ bool Port::Init(std::string &error) {
         return false;
     }
     if (roms.patched) {
+        SetPatchedSet(roms.set);
         g_playedId = roms.set;
         g_playedName = roms.name;
 #ifdef GAME_PATCHED_NAMES

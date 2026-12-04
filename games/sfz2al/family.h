@@ -445,6 +445,14 @@ inline constexpr const char *kCharacterNames[kCharacters] = {
 // form's)
 inline constexpr uint8_t kFormOf[kCharacters - 18] = {0x04, 0x11, 0x02, 0x10, 0x0F, 0x00, 0x0A, 0x0B, 0x01, 0x00};
 
+// A character a patched set of the game adds (docs/TOOLKIT.md, "Patched sets"): the set, the number and the name
+struct PatchedCharacter {
+    const char *set;
+    int number;
+    const char *name;
+};
+inline constexpr std::array<PatchedCharacter, 1> kPatchedCharacters = {{{"sfa2g", 30, "Cammy"}}};
+
 // The hidden characters the "Hidden characters" feature gives for one who chooses the first form (src/training.cpp),
 // and what it says. Ryu gives Evil Ryu (his EX form is a training session's and the modes' choice).
 struct HiddenForm {

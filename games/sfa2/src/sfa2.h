@@ -14,6 +14,7 @@
 #include "places.h"
 
 #include <cstdint>
+#include <vector>
 
 namespace sfa2 {
 
@@ -46,6 +47,23 @@ constexpr int kStages = 18;
 // form's stage: which, and how many, is the game's own (family.h)
 using family::kCharacters;
 using family::kCharacterNames;
+// All the characters of the set played, the game's and then a patched set's own
+struct Character {
+    int number;
+    const char *name;
+};
+inline std::vector<Character> Characters() {
+    std::vector<Character> all;
+    for (int n = 0; n < kCharacters; n++) {
+        all.push_back({n, kCharacterNames[n]});
+    }
+    for (const family::PatchedCharacter &one : family::kPatchedCharacters) {
+        if (cps2recomp::PatchedSet() == one.set) {
+            all.push_back({one.number, one.name});
+        }
+    }
+    return all;
+}
 // The stages are the first eighteen characters', in the same order
 inline constexpr const char *kStageNames[kStages] = {
     "Ryu's (moonlit snow)", "Ken's (the yacht)", "Akuma's (the cave)", "Charlie's (the hangar)", "Chun-Li's (the street market)",
