@@ -37,8 +37,10 @@ namespace {
     constexpr int kPictureFloor = 239; // the picture's line that height 0 in the stage is on, with the camera at its bottom
 
     // The "Animation" choice: standing as in a fight, or one of the four lists (A-D: the record's +2B0, +2B4, +2B8 the
-    // reelings, +2BC), of the A-ism's block (the table at DD412, whose block has them as +2B0, +2B8, +2B4, +2BC)
-    constexpr uint32_t kAnimationBlocks = 0x0DD412;
+    // reelings, +2BC), of the A-ism's block (the table the instruction at
+    // 02C216 names, DD412 in the game's own sets: a patched set may have it elsewhere; a block has them as +2B0, +2B8,
+    // +2B4, +2BC)
+    constexpr uint32_t kNamesAnimationBlocks = 0x02C216;
     constexpr uint32_t kListInBlock[4] = {0x0, 0x8, 0x4, 0xC};
     constexpr int kMostAnimations = 256;
     constexpr uint32_t kFrameBytes = 0x14, kFramePicture = 0x04, kFrameJump = 0x14, kFrameFlags = 0x01;
@@ -84,7 +86,8 @@ namespace {
     // Where the character's list is, and how many animations it has: up to the next of its lists or the first of its
     // animations' frames, whichever is nearer
     uint32_t List(Machine &machine, int character, int table, int &count) {
-        const uint32_t block = Read32(machine, kAnimationBlocks + static_cast<uint32_t>(character) * 4);
+        const uint32_t blocks = static_cast<uint32_t>(machine.Fetch16(kNamesAnimationBlocks + 2)) << 16 | machine.Fetch16(kNamesAnimationBlocks + 4);
+        const uint32_t block = Read32(machine, blocks + static_cast<uint32_t>(character) * 4);
         count = 0;
         if (!InRom(block)) {
             return 0;

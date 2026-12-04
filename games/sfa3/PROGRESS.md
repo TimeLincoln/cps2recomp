@@ -267,9 +267,12 @@ listing.
 ## The English Restoration (`patched/`)
 
 - `sfa3ru` and `sfz3rj` (rc7), of `sfz3j`: made from the Japanese set, whose code is this game's but for a few words.
-- No change is inside a rewritten routine or at an address the sources name.
+- The patch moves the tables from DD412 to E0xxx by 128E bytes and changes the instructions that name them. The computer
+  player's rewrites (`computer.cpp`) and the model viewer (`model.cpp`) therefore read each table's address from its
+  instruction (`TableNamedAt`); with the addresses written into the sources the computer's plan never ended, and the game
+  froze with the widescreen (or anything else that needs the rewrites) on. No other change is in a rewritten routine.
 - Checked 2026-12-04: `--cpu native` and `--cpu blocks` the same over versus (12,000 frames) and the ladder (42,000);
-  `--video check` over versus; online's rollback.
+  `--video check` over versus; online's rollback; every rewrite over its movies (`ROM=<set> sh games/sfa3/check_rewrites.sh`).
 
 ## Checks
 
