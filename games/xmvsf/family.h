@@ -15,4 +15,12 @@ struct Place {
 };
 inline constexpr std::array<Place, 0> kPlaces = {};
 
+// Community patches of the set that add characters and colours (games/<id>/patched): X-Men vs. Street Fighter EX, by
+// strygo; and where each has its table of the colours it adds (xmvsf.h, ExColourTable)
+struct ExSet {
+    const char *name;
+    uint32_t colourTable;
+};
+inline constexpr std::array<ExSet, 0> kExSets = {};
+
 } // namespace xmvsf::family

@@ -193,14 +193,27 @@ constexpr uint16_t kSoundQueueMask = 0x3F0;
 // --- the characters' colours ---
 
 // A character's colours, in the ROM: a long a character (by its word kCharacter) at kColourTable, the first of its sets,
-// kColourSetsEach of them kColourSetSize apart, each kPalettesInSet palettes of 16 colours (words, 4 bits each of red,
+// two of them kColourSetSize apart, each kPalettesInSet palettes of 16 colours (words, 4 bits each of red,
 // green and blue; the game keeps the brightness the palette buffer had). The round's start copies the player's set to
 // its colour sets in the buffer (009F64: kColourTable, then + 0x60 for the kick's; Rogue's has one palette). The
 // player's byte kColourChoice picks the set: 0 a punch chose the character, 1 a kick. The record's long kPalette is
 // where its palettes are in the buffer the board shows from (914000, 0x20 bytes a colour set): player 1's point
 // character's at set 0C, player 2's at 0F, their partners' at 12 and 15 (00FFC0).
 constexpr uint32_t kColourTable = At(0x1145A8);
-constexpr int kColourSetsEach = 2, kPalettesInSet = 3, kColoursInPalette = 16;
+constexpr int kPalettesInSet = 3, kColoursInPalette = 16;
+// EX (a patched set) has two sets more each but Apocalypse's: the byte is 2 for the heavy punch and 3 for the heavy kick,
+// and a second table, in the ROM EX fills, has where a character's two are.
+inline uint32_t ExColourTable() {
+    for (const family::ExSet &set : family::kExSets) {
+        if (cps2recomp::PatchedSet() == set.name) {
+            return set.colourTable;
+        }
+    }
+    return 0;
+}
+inline bool Ex() {
+    return ExColourTable() != 0;
+}
 constexpr uint32_t kColourSetSize = 0x60;
 constexpr uint32_t kColourChoice = 0x217, kPalette = 0x228;
 constexpr uint32_t kPaletteBuffer = 0x914000;
