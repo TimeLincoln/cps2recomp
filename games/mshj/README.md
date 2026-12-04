@@ -46,6 +46,15 @@ in-game menu) and set GAME MODE to CONSOLE on its EX page (under Configuration),
   the game without EX.
 - **Anita** can be chosen in the model viewer and the modes that choose fighters too.
 
+## Marvel Super Heroes in English
+
+[Marvel Super Heroes' English Restoration](https://arcadepatches.com/msh-english-restoration/) by Steve Gordon (strygo) is this
+release with its win quotes, continue prompts, tips and endings in a new English translation, and the fights as they are. (The
+USA version of EX above has the same text.) Its kit makes `mshrest.zip` from your own `mshj.zip`, as its readme says. Show it to
+the launcher; it is then in the Version list. Version rc1 is the one supported.
+
+![A win quote in the English Restoration](../../docs/screenshots/mshj/restoration.png)
+
 ## What you need
 
 - The ROM set `mshj` (*Marvel Super Heroes*, Japan 951117): `mshj.zip` or a folder with its files,

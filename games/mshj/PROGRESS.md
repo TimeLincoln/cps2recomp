@@ -25,6 +25,12 @@ for it: the [European port](../msh/PROGRESS.md)'s sources (`sources = msh`) with
 - At the start the port says that the instructions at 00067A, 000682 and 0008D6 are "not native": EX changes them, and the machine
   itself tells the native video instead (`Machine::TellVideo`).
 
+## The English Restoration (`patched/`)
+
+- `mshrest` (USA), rc1: text and pictures, with a little code that lays the text out. Its characters and colours are the game's own.
+- Checked 2026-12-04: `--cpu native` and `--cpu blocks` the same over the ladder (40,000 frames, its ending too), versus (12,000);
+  `--video check` over 12,000; online's rollback.
+
 ## The checks (2026-12-04)
 
 - The game's own set: translated and interpreted the same over the ladder (40,000 frames) and versus (12,000) movies, with nothing

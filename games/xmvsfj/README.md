@@ -46,6 +46,15 @@ menu) and set GAME MODE to CONSOLE on its EX page (under Configuration), then Sa
 - **Custom colours**: each fighter but Apocalypse has four sets (P, K, HP, HK).
 - **Endless battle** and the other modes that choose for you never choose Apocalypse, who only fights on his own stage.
 
+## X-Men vs. Street Fighter in English
+
+[The English Restoration](https://arcadepatches.com/xmvsf-restoration/) by Steve Gordon (strygo) is this release with its win
+quotes, Apocalypse's lines, tips and endings in a new English translation, and the fights as they are. (The USA version of EX
+above has the same text.) Its kit makes `xmvsfre.zip` from your own `xmvsfj.zip`, as its readme says. Show it to the launcher; it is then in
+the Version list. Version rc1 is the one supported.
+
+![A win quote in the English Restoration](../../docs/screenshots/xmvsfj/restoration.png)
+
 ## What you need
 
 - The ROM set `xmvsfj` (*X-Men Vs. Street Fighter*, Japan 970113): `xmvsfj.zip` or a folder with its files,

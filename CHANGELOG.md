@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The Marvel games' English Restorations**, strygo's patches from [arcadepatches.com](https://arcadepatches.com/): the last
+  Japanese releases of *Marvel Super Heroes*, *X-Men vs. Street Fighter* and *Marvel Super Heroes vs. Street Fighter* with their
+  win quotes and endings in English. Their kits make `mshrest.zip`, `xmvsfre.zip` and `mshvsfru.zip` from your own sets.
 - **Marvel Super Heroes EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/msh-ex/), USA and Japan: Anita,
   Dr. Doom and Thanos on the character screen, a console mode and four colours a fighter, with everything this port adds. Its
   kit makes `mshexu.zip` and `mshexj.zip` from your own `mshj` set.
