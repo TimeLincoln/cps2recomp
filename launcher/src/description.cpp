@@ -19,12 +19,14 @@
 #include "../../port/bindings.h"
 #include "../../port/i18n.h"
 #include "../../port/netplay.h"
+#include "../../port/replay_head.h"
 
 #include <algorithm>
 #include <cctype>
 #include <deque>
 #include <deque>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -67,9 +69,17 @@ struct GameInfo {
     // When it came out, for the Library's sorts (game.cfg's released: YYYY-MM or YYYY-MM-DD; ""): the date in its
     // set's name, "(USA 940520)", where it has none
     const char* released;
+    // Its program, beside the launcher: the game's own, or for a patched set (games/<id>/patched) the game's it is a patch of
+    const char* exe;
+    // A mod's maker and its page, where its patch is had ("": none; launcher::CollectionGame::mod_author, mod_url)
+    const char *mod_author, *mod_url;
+    // The game it is another version of (game.cfg's version_of: another region whose program is a port of its own; "":
+    // none). In that game's tile, in its Version list (launcher::CollectionGame::version_of)
+    const char* version_of;
 };
 #ifdef LAUNCHER_COLLECTION
 const GameInfo* game_of_set(const char* set);
+std::string patched_set_of(const GameInfo& game);
 // When a game came out (GameInfo::released): game.cfg's, else the board's date in its set's name ("(Japan 970519)":
 // 1997-05-19); nullptr: neither
 const char* released_of(const GameInfo& game) {
@@ -259,7 +269,12 @@ std::vector<std::filesystem::path> rom_set_candidates(const GameInfo& game, cons
 std::vector<romcheck::Game> rom_games_of(const GameInfo* list, size_t count) {
     auto add = [](std::vector<romcheck::Need>& into, const std::vector<cps2recomp::RomFile>& from) {
         for (const cps2recomp::RomFile& file : from) {
-            into.push_back({file.name, file.crc});
+            for (const cps2recomp::RomFile& part : file.parts) {
+                into.push_back({part.name, part.crc});
+            }
+            if (file.parts.empty()) {
+                into.push_back({file.name, file.crc});
+            }
         }
     };
     std::vector<romcheck::Game> games;
@@ -286,7 +301,7 @@ std::vector<romcheck::Game> rom_games_of(const GameInfo* list, size_t count) {
             region.id = other.set;
             region.name = other.name;
             add(region.files, other.program);
-            add(region.files, roms.graphics);
+            add(region.files, other.graphics.empty() ? roms.graphics : other.graphics);
             add(region.files, roms.soundProgram);
             add(region.files, roms.samples);
             add(region.files, other.key);
@@ -464,9 +479,18 @@ launcher::Description describe_game(const GameInfo& game) {
     // What the game is started with: the player's ROM set (read only) and their saves folder
     const std::string extra = game.extra_set ? game.extra_set : "";
     const std::string guests = game.guests ? game.guests : "";
-    d.arguments = [switches, extra, guests](const launcher::Launch& launch) {
+    // (which of the game's sets its row is for, so that another beside it is not taken: a patched set's only that one,
+    // and its game's none of them)
+    std::string patched;
+#ifdef LAUNCHER_COLLECTION
+    patched = patched_set_of(game);
+#endif
+    d.arguments = [switches, extra, guests, patched](const launcher::Launch& launch) {
         std::vector<std::string> args = {"--rom", launch.file, "--eeprom", (launch.folder / "saves" / "eeprom.bin").u8string(),
                                          "--settings", (launch.folder / "settings.ini").u8string()};
+        if (!patched.empty()) {
+            args.insert(args.end(), {"--patched", patched});
+        }
 #ifdef LAUNCHER_COLLECTION
         if (const GameInfo* other = extra.empty() || !launch.file_of ? nullptr : game_of_set(extra.c_str())) {
             const std::string file = launch.file_of(other->id);
@@ -549,6 +573,37 @@ launcher::Description describe_game(const GameInfo& game) {
 #include "games.h"
 
 namespace {
+// The matches a game kept (port/match_replay.h), for the Tools tab
+std::vector<launcher::SavedReplay> KeptReplays(const std::filesystem::path& saves) {
+    std::vector<launcher::SavedReplay> list;
+    std::error_code error;
+    for (std::filesystem::directory_iterator it(saves / "replays", error), end; !error && it != end; it.increment(error)) {
+        if (it->path().extension() != port::kReplayExtension) {
+            continue;
+        }
+        std::ifstream in(it->path(), std::ios::binary);
+        std::vector<uint8_t> bytes(port::kReplayHeadMost);
+        in.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+        bytes.resize(static_cast<size_t>(in.gcount()));
+        port::ReplayIn from(bytes);
+        port::ReplayHead head;
+        std::string why;
+        if (!port::ReadReplayHead(from, head, why)) {
+            continue;
+        }
+        launcher::SavedReplay one;
+        one.path = it->path();
+        one.when = head.when;
+        one.playable = head.version == GAMES_VERSION;
+        one.detail = port::ReplayTitle(head);
+        if (!one.playable) {
+            one.detail += "\n" + recomp::i18n::TrFormat("Kept by version {}: only the version that kept a match can play it again.", {head.version});
+        }
+        list.push_back(std::move(one));
+    }
+    return list;
+}
+
 // As many players as the game with the most, and each button called as a fighting game calls it and as the other
 // games call it (port/bindings.h)
 const port::BoundTable& shared_table() {
@@ -586,6 +641,18 @@ const GameInfo* game_of_id(const std::string& id) {
     }
     return nullptr;
 }
+// What a game's program is told with --patched: a patched set's name, "none" for a game that has some, "" for the rest
+std::string patched_set_of(const GameInfo& game) {
+    if (std::string(game.exe) != game.id) {
+        return game.rom_set;
+    }
+    for (const GameInfo& one : kGames) {
+        if (std::string(one.exe) == game.id && std::string(one.id) != game.id) {
+            return "none";
+        }
+    }
+    return "";
+}
 // The collection's game whose ROM set this is
 const GameInfo* game_of_set(const char* set) {
     for (const GameInfo& game : kGames) {
@@ -619,10 +686,13 @@ const launcher::Collection& launcher::describe_collection() {
         c.find_detail = "Finds each game's ROM set in a folder of them, by the set's name (sfa2u.zip or sfa2u.7z, say).";
 #endif
         for (const GameInfo& game : kGames) {
-            c.games.push_back({game.id, game.name, game.id, "", describe_game(game), *game.series ? game.series : nullptr, nullptr, nullptr,
+            c.games.push_back({game.id, game.name, game.exe, "", describe_game(game), *game.series ? game.series : nullptr, nullptr, nullptr,
                                nullptr, *game.mod_of ? game.mod_of : nullptr});
             c.games.back().genre = *game.genre ? game.genre : nullptr;
             c.games.back().released = released_of(game);
+            c.games.back().mod_author = *game.mod_author ? game.mod_author : nullptr;
+            c.games.back().mod_url = *game.mod_url ? game.mod_url : nullptr;
+            c.games.back().version_of = *game.version_of ? game.version_of : nullptr;
         }
         // (the Library's links, above its filters: the community's and the source's)
         c.repo_url = "https://github.com/tmcleroy/cps2recomp";
@@ -646,15 +716,21 @@ const launcher::Collection& launcher::describe_collection() {
 #endif
         // (the scene diorama, tools/diorama/diorama.html: shipped beside the games, opened in the browser)
         c.tools = {{"Scene diorama",
-                    "Opens the scenes and whole stages you save in the games (Game > Scene export, and the Stage viewer's Save whole stage) "
-                    "in your browser as 3D cut-outs, to turn, pull apart and photograph.",
+                    "Opens the scene viewer by itself in your browser, for a scene's folder from elsewhere: choose it there, or drop it on the page.",
                     "Open diorama", "diorama.html"},
                    // (side art, every game's at once: port/side_art.h; each game run unseen, --make-side-art-here)
                    {"Side art",
-                    "Makes every game's side art (its title, fighters and the like, for Display > Side art) from your ROM sets, "
+                    "Makes every game's side art (its title, fighters and the like, for Display > Bezels and side art) from your ROM sets, "
                     "two games at a time. A game whose pictures are made already, or that has none, is passed over. The titles can be "
                     "the Library's pictures too: Filter & Sort > Pictures > Title screen.",
                     "Make side art", nullptr, {"--make-side-art-here"}, 2, 2}};
+        // (the Tools tab's lists, every game's: the saved scenes, each opened in the diorama, and the matches kept)
+        c.scene_viewer = "diorama.html";
+        c.scenes_hint = "Save one in a game: the in-game menu's Capture tab has Save scene and Record clip, and the stage viewer Save whole "
+                        "stage. They open in your browser as 3D cut-outs, to turn, pull apart and photograph.";
+        c.replays = KeptReplays;
+        c.replay_argument = "--match-replay";
+        c.replays_hint = "Turn on Keep my matches (the in-game menu's Replays tab) and play a match: it's kept when it's over.";
         c.online_features = "Online"; // (the ping and the input delay on the screen: port/main.cpp)
         c.online_host_features = "online_first_to"; // (the set's format, under Host: fight/battle.cpp)
         c.online_intro = "Play someone on another machine: join a match a player is hosting, or host one in any of your games for others to "

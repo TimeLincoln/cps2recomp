@@ -280,6 +280,9 @@ int RunWindowed(Port &port) {
 #else
     const char *title = GAME_NAME;
 #endif
+    if (port.roms.patched) {
+        title = PlayedName().c_str();
+    }
     // (the picture's shape: the board's 384 x 224 shown 4:3 unless the Display page says otherwise, and as
     // much wider as the widest picture the game's sources may ask for; 4:3 for a picture that fills it)
     const int columns = TheGame().widestPicture ? std::clamp(TheGame().widestPicture(), +Video::kWidth, +Video::kMaxWidth) : Video::kWidth;
@@ -287,9 +290,8 @@ int RunWindowed(Port &port) {
         // (a vertical game's picture turned upright: Turned)
         const float picture = Turned() ? PictureShape(Video::kHeight, across, DisplayShape(), 3.0f / 4.0f * Video::kWidth / across)
                                        : PictureShape(across, Video::kHeight, DisplayShape(), 4.0f / 3.0f * across / Video::kWidth);
-        // (with Side art on, 16:9 at least: the picture in the middle and its pictures beside it)
-        const bool beside = SideArtNow() != SideArtMode::Off;
-        return beside && DisplayShape() != Shape::Fill ? std::max(picture, 16.0f / 9.0f) : picture;
+        // (with bezels or Side art on, 16:9 at least: the picture in the middle and they beside it)
+        return BesideWanted() && DisplayShape() != Shape::Fill ? std::max(picture, 16.0f / 9.0f) : picture;
     };
     // (the window's height for so many times the board's lines: a third more for a picture stood upright, its rows the
     // board's columns)
@@ -1115,11 +1117,12 @@ int RunWindowed(Port &port) {
         {
             static int shownColumns = columns, shownSize = scale;
             static Shape shownShape = DisplayShape();
-            static bool shownTurned = Turned();
+            static bool shownTurned = Turned(), shownBeside = BesideWanted();
             const int now = port.FramedColumns() ? port.FramedColumns()
                             : TheGame().widestPicture ? std::clamp(TheGame().widestPicture(), +Video::kWidth, +Video::kMaxWidth) : columns;
             const int size = port.opt.scale > 0 ? port.opt.scale : WindowSize();
-            if (now != shownColumns || DisplayShape() != shownShape || size != shownSize || Turned() != shownTurned) {
+            if (now != shownColumns || DisplayShape() != shownShape || size != shownSize || Turned() != shownTurned ||
+                BesideWanted() != shownBeside) {
                 if (!(SDL_GetWindowFlags(window) & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MAXIMIZED))) {
                     int windowWidth = 0, windowHeight = 0;
                     SDL_GetWindowSize(window, &windowWidth, &windowHeight);
@@ -1132,6 +1135,7 @@ int RunWindowed(Port &port) {
                 shownShape = DisplayShape();
                 shownSize = size;
                 shownTurned = Turned();
+                shownBeside = BesideWanted();
             }
         }
         followShader();
@@ -1195,15 +1199,19 @@ int RunWindowed(Port &port) {
             where.h = static_cast<float>(Video::kHeight);
             where.y = std::floor((height - Video::kHeight) / 2.0f);
         }
-        // (Side art's pictures under the picture, beside it: side_art.h; chosen and loaded here, made again when they, the
-        // window's size or the picture's place change; none on the arcade monitor, which the picture fills)
+        // (the bezels under the picture, beside it: bezel.h; and Side art's pictures over them: side_art.h, chosen and
+        // loaded here; made again when they, the window's size or the picture's place change; none on the arcade monitor,
+        // which the picture fills)
         {
             static int madeWidth = 0, madeHeight = 0;
             static SDL_FRect madeWhere = {};
             static bool madeArt = false;
+            static Bezel madeBezel = Bezel::Off;
             const SideArtMode mode = arcadeScreen ? SideArtMode::Off : SideArtNow();
             const bool art = mode == SideArtMode::On || mode == SideArtMode::Split;
-            // (Blurred game: the game's own picture, blurred, in place of the pictures: backdrop.h; how much: Side art blur)
+            const Bezel bezel = arcadeScreen || mode == SideArtMode::Blurred ? Bezel::Off : DisplayBezel();
+            // (Blurred game: the game's own picture, blurred, in place of the bezels and the pictures: backdrop.h; how
+            // much: Side art blur)
             presenter.SetBlurredBackdrop(mode == SideArtMode::Blurred, FeatureValue("side_art_blur"));
             if (art) {
                 port.SideArtFrame();
@@ -1212,19 +1220,21 @@ int RunWindowed(Port &port) {
                 port.sideArtTried = false; // (on again later: looked for again, the player's own pictures too)
             }
             if (width != madeWidth || height != madeHeight || where.x != madeWhere.x || where.y != madeWhere.y || where.w != madeWhere.w ||
-                where.h != madeWhere.h || art != madeArt || (art && port.sideArt.Changed())) {
-                bool made = false;
+                where.h != madeWhere.h || bezel != madeBezel || art != madeArt || (art && port.sideArt.Changed())) {
                 std::vector<uint32_t> backdrop;
                 int backdropWidth = 0, backdropHeight = 0;
+                bool made = MakeBezel(bezel, width, height, where, port.BezelFolder(), backdrop, backdropWidth, backdropHeight);
                 if (art && port.sideArt.Any() && width > 0 && height > 0) {
-                    // (black under it, at a size no larger than a 1080-line screen's)
-                    const float by = std::min({1.0f, 1080.0f / height, 4096.0f / width});
-                    backdropWidth = std::max(1, static_cast<int>(std::lround(width * by)));
-                    backdropHeight = std::max(1, static_cast<int>(std::lround(height * by)));
-                    backdrop.assign(static_cast<size_t>(backdropWidth) * backdropHeight, 0xFF000000u);
+                    if (!made) {
+                        // (black under it, at the size a bezel would have: no larger than a 1080-line screen's)
+                        const float by = std::min({1.0f, 1080.0f / height, 4096.0f / width});
+                        backdropWidth = std::max(1, static_cast<int>(std::lround(width * by)));
+                        backdropHeight = std::max(1, static_cast<int>(std::lround(height * by)));
+                        backdrop.assign(static_cast<size_t>(backdropWidth) * backdropHeight, 0xFF000000u);
+                    }
                     const float scaled = static_cast<float>(backdropWidth) / width;
                     const int left = static_cast<int>(std::floor(where.x * scaled)), right = static_cast<int>(std::ceil((where.x + where.w) * scaled));
-                    made = port.sideArt.Paint(backdrop, backdropWidth, backdropHeight, left, right);
+                    made = port.sideArt.Paint(backdrop, backdropWidth, backdropHeight, left, right) || made;
                 }
                 if (made) {
                     presenter.SetBackdrop(backdrop.data(), backdropWidth, backdropHeight);
@@ -1232,6 +1242,7 @@ int RunWindowed(Port &port) {
                     presenter.SetBackdrop(nullptr, 0, 0);
                 }
                 madeArt = art;
+                madeBezel = bezel;
                 madeWidth = width;
                 madeHeight = height;
                 madeWhere = where;
@@ -1310,6 +1321,18 @@ int RunWindowed(Port &port) {
         }
         gamePlace = {where.x, where.y, where.w, where.h, turned ? +Video::kHeight : port.ShownWidth(),
                      turned ? port.ShownWidth() : +Video::kHeight};
+        // A saved scene chosen in the menu: its page to the browser, and a full screen out of its way (not on macOS, which
+        // goes to the browser's space by itself, nor in gamescope, which has nothing to minimise to)
+        if (std::string page; port.SceneOpened(page)) {
+            if (!cps2recomp::OpenFolder(page)) {
+                port.menu.Note(recomp::Tr("No browser could be opened."));
+            }
+#ifndef __APPLE__
+            else if ((SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) && !getenv("GAMESCOPE_WAYLAND_DISPLAY")) {
+                SDL_MinimizeWindow(window);
+            }
+#endif
+        }
         // The CRT picture asked for in the menu: the menu closed, the grid in place of the game (which doesn't run)
         if (port.crtPictureAsked) {
             port.crtPictureAsked = false;

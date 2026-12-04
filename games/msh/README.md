@@ -182,7 +182,8 @@ menu shows the board's own values.
 - The ROM set `msh` (*Marvel Super Heroes*, Europe 951024): `msh.zip` or a folder with the set's files, including
   `msh.key`. The launcher checks every file by checksum and tells you which is missing or different. The same release's
   other sets work too, each as the board plays in its region: `mshu` (USA 951024), `mshjr1` (Japan 951024), `msha` (Asia
-  951024) and `mshbr1` (Brazil 951024). Other revisions are refused: the port is made from this program, and its
+  951024) and `mshbr1` (Brazil 951024). Japan's later `mshj` (951117) plays too, as [a version of its
+  own](../mshj/README.md), and with it the EX patch. Other revisions are refused: the port is made from this program, and its
   features use addresses found in it.
 - One of: macOS 13 or later (Apple silicon or Intel); Linux x86_64 or SteamOS; Windows 10 or 11, 64-bit.
 - A gamepad or stick with six buttons is recommended (and one more for Start, for the hidden characters).

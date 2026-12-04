@@ -104,11 +104,12 @@ gen:
 	@$(CFG) video_writes $(GAME) | tr ' |' '\n\n' | grep . > $(GEN)/video_watches.txt || true
 	@# (the palette commit's two moves to the registers watched too, for when the game's own code runs it: lifts.cpp)
 	@commit=$$($(CFG) video_palette_commit $(GAME) | cut -d: -f1); if [ -n "$$commit" ]; then printf '%06X\n%06X\n' $$((0x$$commit)) $$((0x$$commit + 8)) >> $(GEN)/video_watches.txt; fi
+	@$(CFG) --patched-at $(GAME) > $(GEN)/patches.txt
 	@if [ -f $(PROGRAM) ]; then \
 		python3 $(CR)/tools/recomp.py --program $(PROGRAM) --entries $(ENTRIES) --out $(GEN) \
 			--limit $(shell $(CFG) code_end $(GAME)) --list $(WORK)/program.lst \
 			--guess $(WORK)/guessed.txt --data $(PROGRAM).data $(if $(filter cps1,$(shell $(CFG) board $(GAME))),--sound-bus) \
-			--hook-sources "$(HOOK_SOURCES)" --places games/$(GAME)/family.h --hooks $(GEN)/graft_data_hooks.txt:$(GEN)/region_hooks.txt:$(GEN)/video_hooks.txt --watches $(GEN)/video_watches.txt; \
+			--hook-sources "$(HOOK_SOURCES)" --places games/$(GAME)/family.h --hooks $(GEN)/graft_data_hooks.txt:$(GEN)/region_hooks.txt:$(GEN)/video_hooks.txt --watches $(GEN)/video_watches.txt --patches $(GEN)/patches.txt; \
 	fi
 	@if [ -f $(PROGRAM).z80 ]; then \
 		python3 $(CR)/tools/recompz80.py --program $(PROGRAM).z80 --entries $(ENTRIES).z80 --out $(GEN) \

@@ -14,6 +14,7 @@
 #include "places.h"
 
 #include <cstdint>
+#include <string>
 
 namespace ssf2t {
 
@@ -103,6 +104,12 @@ constexpr int kBootFrames = family::kBootFrames;
 // The round's result: 1 player 1 has won (player 2's health below nothing), 2 player 2, FF neither (a double knock-out
 // or a draw at time over); 0 while it is fought (00FC88, the round's end, 00FCE6 and on)
 constexpr uint32_t kRoundResult = At(0xFF8DD2);
+
+// Super Street Fighter II EX, USA or Japan, is played (games/ssf2t/patched)
+inline bool IsEx() {
+    const std::string &set = cps2recomp::PatchedSet();
+    return set == "ssf2tuc" || set == "ssf2xuc";
+}
 
 // --- the players ---
 

@@ -199,7 +199,9 @@ menu shows the board's own values.
 - The ROM set `xmvsf` (*X-Men Vs. Street Fighter*, Europe 961004): `xmvsf.zip` or a folder with the set's files,
   including `xmvsf.key`. The launcher checks every file by checksum and tells you which is missing or different. The
   same release's other sets work too, each as the board plays in its region: `xmvsfur1` (USA 961004), `xmvsfjr2` (Japan
-  961004), `xmvsfar1` (Asia 961004) and `xmvsfh` (Hispanic 961004). Other revisions are refused: the port is made from
+  961004), `xmvsfar1` (Asia 961004) and `xmvsfh` (Hispanic 961004). Japan's
+  later `xmvsfj` (970113) plays too, as [a version of its own](../xmvsfj/README.md), and with it the EX patch. Other
+  revisions are refused: the port is made from
   this program, and its features use addresses found in it.
 - One of: macOS 13 or later (Apple silicon or Intel); Linux x86_64 or SteamOS; Windows 10 or 11, 64-bit.
 - A gamepad or stick with six buttons is recommended (and one more for Start, for the hidden character).

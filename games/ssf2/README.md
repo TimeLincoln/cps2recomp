@@ -64,6 +64,14 @@ set" unless chosen. A choice is what the test menu would have set; the board's s
 | Continue | Off, On | On |
 | Demo sound | Off, On | Off |
 
+## Super Street Fighter II from Japan, in English
+
+[The English Restoration](https://arcadepatches.com/ssf2-restoration/) by Steve Gordon (strygo) is the Japanese release with its text in
+English. The patch is not included: its kit makes `ssf2re.zip` from your own `ssf2j.zip`, as its readme says. Show it to the launcher; it is then
+in the Version list on this game, with everything this port adds. Version rc2 is the one supported.
+
+![A win quote in the English Restoration](../../docs/screenshots/ssf2/restoration.png)
+
 ## What you need
 
 - The ROM set `ssf2` (*Super Street Fighter II: The New Challengers*, World 931005): `ssf2.zip` or a folder with the

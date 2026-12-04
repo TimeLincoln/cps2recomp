@@ -179,7 +179,7 @@ namespace {
         if (category == "Cheats") {
             return Share::Off; // (a fair match: no damage for the host's player, say, is not)
         }
-        if (category == "Display" || category == "Side art" || category == "Arcade monitor" || category == "Sound" || category == "Online" || category == "Replays" ||
+        if (category == "Display" || category == kBesidePage || category == "Arcade monitor" || category == "Sound" || category == "Online" || category == "Replays" ||
             category == "Replay viewer") {
             return Share::Own; // (how each player sees and hears it, and what their screen says of the match)
         }
@@ -196,6 +196,10 @@ namespace {
         uLong h = crc32(0, nullptr, 0);
         h = crc32(h, reinterpret_cast<const Bytef *>(GAME_PROGRAM), static_cast<uInt>(strlen(GAME_PROGRAM)));
         h = crc32(h, port.roms.soundProgram.data(), static_cast<uInt>(port.roms.soundProgram.size()));
+        if (port.roms.patched) { // (a patched set plays only with the same one: its program is not the game's own)
+            const uint32_t own = port.roms.patchedCrc; // (as it was read: custom colours are written over it)
+            h = crc32(h, reinterpret_cast<const Bytef *>(&own), sizeof(own));
+        }
         return static_cast<uint32_t>(h);
     }
 #ifndef GAME_ONLINE_WORDS
@@ -895,7 +899,7 @@ void Netplay::Welcome(Port &port, const std::vector<uint8_t> *snapshot, uint32_t
 void Netplay::Hello() {
     Writer hello(settings.watching ? kWatchHello : kHello);
     hello.U16(kProtocol);
-    hello.Text(GAME_ID);
+    hello.Text(PlayedId());
     hello.U32(build);
     hello.Text(RECOMP_VERSION);
     hello.Text(settings.name);
@@ -920,7 +924,7 @@ bool Netplay::Begin(Port &port, std::string &error) {
 #ifndef RECOMP_COMMIT
 #define RECOMP_COMMIT "unknown"
 #endif
-    fprintf(stderr, "online: %s %s (commit %s), protocol %d, game signature %08x\n", GAME_ID, RECOMP_VERSION, RECOMP_COMMIT, kProtocol,
+    fprintf(stderr, "online: %s %s (commit %s), protocol %d, game signature %08x\n", PlayedId().c_str(), RECOMP_VERSION, RECOMP_COMMIT, kProtocol,
             build);
     fprintf(stderr, "online: the game's UDP socket: port %d, %s\n", socket.LocalPort(), socket.Six() ? "IPv6 with IPv4" : "IPv4");
     began = NowMs();
@@ -1159,7 +1163,7 @@ bool Netplay::Introduce(uint64_t now, std::string &error) {
         });
     };
     const auto answered = [&] { return asking.valid() && asking.wait_for(std::chrono::seconds(0)) == std::future_status::ready; };
-    const std::string about = "\"game\":\"" GAME_ID "\",\"title\":\"" GAME_NAME "\",\"version\":\"" RECOMP_VERSION "\",\"protocol\":" +
+    const std::string about = "\"game\":\"" + PlayedId() + "\",\"title\":\"" + PlayedName() + "\",\"version\":\"" RECOMP_VERSION "\",\"protocol\":" +
                               std::to_string(kProtocol) +
                               ",\"build\":\"" + std::to_string(build) + "\"";
     // (an address the service said, as one this socket can send to)
@@ -1541,8 +1545,8 @@ int Netplay::Waiting(Port &port, std::string &error) {
                     why = "The other player has version " + version + " and this one " RECOMP_VERSION ": both need the same version.";
                 } else if (protocol != kProtocol) {
                     why = "The two copies of the game are different versions: update both.";
-                } else if (game != GAME_ID) {
-                    why = "The other player started " + game + ", this side " GAME_ID ".";
+                } else if (game != PlayedId()) {
+                    why = "The other player started " + game + ", this side " + PlayedId() + ".";
                 } else if (theirs != build) {
                     why = "The two copies of the game are different builds: use the same release on both.";
                 } else if (!in.ok) {
@@ -2977,7 +2981,7 @@ void Netplay::WatchPacket(const uint8_t *data, size_t size, const NetAddress &fr
         const bool invited = settings.service == "off" || std::any_of(invitedViewers.begin(), invitedViewers.end(),
             [&](const auto &v) { return v.first == token && v.second == from; });
         if (!in.ok || !invited || token.empty() || token.size() > 64) return;
-        if (protocol != kProtocol || game != GAME_ID || theirs != build || version != RECOMP_VERSION) {
+        if (protocol != kProtocol || game != PlayedId() || theirs != build || version != RECOMP_VERSION) {
             Writer refuse(kRefuse); refuse.Text("Watching needs the same game and build as the players.");
             SendTo(from, refuse.out); return;
         }

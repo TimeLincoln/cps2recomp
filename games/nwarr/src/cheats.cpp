@@ -68,8 +68,9 @@ namespace {
             }
             return false;
         }
-        if (c.d[4] & 0xFFFF) {
-            session::Hit(player, c.d[4] & 0xFFFF);
+        const uint16_t its = static_cast<uint16_t>(c.d[4]);
+        if (its) {
+            session::Hit(player, its);
         }
         if (kept) {
             SetLow16(c.d[4], 0);
@@ -79,6 +80,12 @@ namespace {
         const int16_t left = static_cast<int16_t>(Ram16(health));
         if (session::NoKnockOut() && static_cast<int16_t>(c.d[4] & 0xFFFF) > left) {
             SetLow16(c.d[4], static_cast<uint32_t>(left > 0 ? left : 0));
+        }
+        // (a throw's has taken it off the bar's word beside the health already, by the instruction before this one: that gets
+        // the same amount. The two apart are a hit still to be shown to the game, which lays the player down by who hit
+        // them, and a thrown player may have been hit by nobody: it ran off into data)
+        if (c.ReadProgram(c.pc - 4, 1) == (0x9968u | static_cast<unsigned>(reg)) && c.ReadProgram(c.pc - 2, 1) == kHealth + 2) { // sub.w d4,0x44(aN)
+            SetRam16(health + 2, static_cast<uint16_t>(Ram16(health + 2) + its - static_cast<uint16_t>(c.d[4])));
         }
         return false;
     }

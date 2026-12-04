@@ -14,6 +14,8 @@
 #include "state.h"
 #include "tag.h"
 
+#include "../video/records.h"
+
 #include <algorithm>
 #include <cstdlib>
 #include <array>
@@ -1353,7 +1355,7 @@ namespace {
     // drawn: Description::notTheStage; nor are the panel's, which is in front of everything, a fighter's.)
     void MarkStageFront(uint16_t *list, int &last) {
         auto entry = [list](int i, uint32_t &tile, uint16_t &attributes) {
-            tile = list[i + 2] + ((list[i + 1] & 0x6000u) << 3);
+            tile = native_video::FirstTile(list[i + 2], list[i + 1], PlusBoard());
             attributes = list[i + 3];
         };
         int fighters = -1;

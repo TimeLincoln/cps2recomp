@@ -242,6 +242,15 @@ changed, and the test menu shows the board's own values.
 | Demo sound | Off, On | On |
 | Regulation (the blood) | Off (red, as in Japan), On (white) | On |
 
+## Street Fighter Zero 3 in English
+
+[Street Fighter Alpha 3's English Restoration](https://arcadepatches.com/sfa3-restoration/) by Steve Gordon (strygo) is the Japanese
+release with all its win quotes, rival dialogue and endings in English. Its kit makes two sets from your own `sfz3j.zip`:
+`sfa3ru.zip` (USA) and `sfz3rj.zip` (the Japanese text, with the picture fixes). Show the launcher the one you want; it is then
+in the Version list. Version rc7 is the one supported.
+
+![Rival dialogue in the English Restoration](../../docs/screenshots/sfa3/restoration.png)
+
 ## What you need
 
 - The ROM set `sfa3u` (*Street Fighter Alpha 3*, USA 980904): `sfa3u.zip` (with `sfa3.zip` beside it if your collection
