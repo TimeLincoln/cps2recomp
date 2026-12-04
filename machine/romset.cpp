@@ -279,6 +279,7 @@ RomList ParseRomList(const char *program, const char *graphics, const char *soun
         words >> word;
         list.board.cps1 = word == "cps1" || word == "cps1-classic";
         list.board.qsound = word != "cps1-classic";
+        list.board.plus = word == "cpsplus";
         while (words >> word) {
             if (word.rfind("pairs=", 0) == 0) {
                 list.board.programPairs = atoi(word.c_str() + 6);
@@ -339,17 +340,18 @@ RomList ParseRomList(const char *program, const char *graphics, const char *soun
             parts.push_back(part);
             from = bar + 1;
         }
-        if ((parts.size() == 4 || parts.size() == 5 || parts.size() == 7) && !parts[0].empty()) {
+        if ((parts.size() == 4 || parts.size() == 5 || parts.size() == 7 || parts.size() == 8) && !parts[0].empty()) {
             RomList::Other other;
             other.set = parts[0], other.name = parts[1];
             other.program = ParseFiles(parts[2].c_str()), other.key = ParseFiles(parts[3].c_str());
             if (parts.size() >= 5) {
                 other.graphics = ParseFiles(parts[4].c_str());
             }
-            if (parts.size() == 7) {
+            if (parts.size() >= 7) {
                 other.patched = true;
                 other.soundProgram = ParseFiles(parts[5].c_str());
                 other.samples = ParseFiles(parts[6].c_str());
+                other.plus = parts.size() == 8 && parts[7] == "cpsplus";
             }
             list.others.push_back(std::move(other));
         }
@@ -463,6 +465,10 @@ std::vector<std::string> SetsThere(const std::string &path, const RomList &list)
         }
     }
     return there;
+}
+
+namespace {
+    constexpr size_t kPlusEnciphered = 0x400000; // (CPS+: how much of the program is a CPS-2's)
 }
 
 bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::string &error, const std::string &wanted) {
@@ -597,6 +603,12 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
     }
 
     set.board = list.board;
+    set.board.plus = taken ? taken->plus : list.board.plus;
+    set.window.clear();
+    if (set.board.plus && set.program.size() > kPlusEnciphered) { // (the rest of the list is the second ROM's)
+        set.window.assign(set.program.begin() + kPlusEnciphered, set.program.end());
+        set.program.resize(kPlusEnciphered);
+    }
     if (list.board.cps1) {
         set.opcodes = set.program; // (a CPS-1's program is not enciphered)
     }
