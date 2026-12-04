@@ -31,8 +31,15 @@ struct GfxRange {
     unsigned bank = 0;
 };
 
+// `board = cpsplus` is CPS+, strygo's extension of the CPS-2 for backports (their HBMAME driver cps2plus.cpp and jtcores
+// fork): everything is the CPS-2's, and
+// - the program goes on past its 4 MB in a second ROM of up to 4 MB, not enciphered, at A00000-DFFFFF;
+// - the graphics may be 64 MB: an object entry last written through 704000 or 70C000 (in place of 700000 and 708000), or
+//   a scroll tile with bit 9 of its attributes, has its tile in the second 32 MB;
+// - the sound program may be 512 KB (then 30 banks, and the status port reads the bank back), the samples 32 MB.
 struct Board {
     bool cps1 = false;
+    bool plus = false; // (CPS+)
     bool qsound = true; // (false: classic CPS-1's YM2151/OKI sound)
     uint8_t layerControl = 0x26;
     uint8_t priority[4] = {0x28, 0x2A, 0x2C, 0x2E};
@@ -86,6 +93,7 @@ struct RomSet {
     // gives), and deciphered (what a program read gives)
     std::vector<uint8_t> program;
     std::vector<uint8_t> opcodes;
+    std::vector<uint8_t> window; // (CPS+: the ROM at A00000, read alike as data and as program)
     // Graphics: 16x16 tiles of 128 bytes each (see video/tiles.h for the layout)
     std::vector<uint8_t> graphics;
     // The Z80's ROM: the files one after the other. The first 0x8000 bytes are always mapped;
@@ -99,6 +107,7 @@ struct RomSet {
     std::string set, name;
 
     bool patched = false; // a patched set of the game (RomList::Other::patched)
+    uint32_t patchedCrc = 0; // ... and its program's CRC (a CPS+'s second ROM after it), as read
     bool patchedSound = false; // ... with a sound program of its own, which the translated one is not
 
     uint32_t key[2] = {};     // the board's 64-bit key
@@ -144,6 +153,7 @@ struct RomList {
         // list empty where it is the game's own
         bool patched = false;
         std::vector<RomFile> soundProgram, samples;
+        bool plus = false; // (... and its board is CPS+, the game's own a CPS-2)
     };
     std::vector<Other> others;
     // Where the first graphics file sits in the graphics space (a list that starts "@800000": boards with
@@ -153,7 +163,7 @@ struct RomList {
 };
 // (board, cpsB: game.cfg's `board` and `cps_b`, or ""; others: its other_set, "set | name | program | key", or
 // with "| graphics" after it, " || " between two; a patched set has "| graphics | sound_program | samples", each empty
-// where it is the game's own)
+// where it is the game's own, and "| board" where that is another: cpsplus)
 RomList ParseRomList(const char *program, const char *graphics, const char *soundProgram, const char *samples,
                      const char *key, const char *set = "", const char *parent = "", const char *board = "", const char *cpsB = "",
                      const char *others = "");

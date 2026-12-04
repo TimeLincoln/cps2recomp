@@ -43,7 +43,7 @@ def patched(game):
     for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
         if name.endswith(".cfg"):
             one = read(os.path.join(folder, name))
-            own = {key: one.get(key, "") for key in ("graphics", "sound_program", "samples")}
+            own = {key: one.get(key, "") for key in ("graphics", "sound_program", "samples", "board")}
             sets.append((dict(cfg, other_set="", **one), own))
     return sets
 
@@ -53,7 +53,7 @@ def other_sets(game):
     lines = [load(game).get("other_set", "")]
     for one, own in patched(game):
         lines.append(" | ".join([one["rom_set"], one["rom_name"], one["program"], one["key"], own["graphics"], own["sound_program"],
-                                 own["samples"]]))
+                                 own["samples"]] + ([own["board"]] if own["board"] else [])))
     return " || ".join(line for line in lines if line)
 
 

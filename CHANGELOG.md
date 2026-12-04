@@ -54,6 +54,10 @@
 - **Street Fighter Alpha EX** (by strygo too): the first Alpha with a console mode, its own training mode, Akuma, Dan and
   M. Bison on the character screen, and six colours a fighter. Its [kit](https://arcadepatches.com/sfa-ex/) makes
   `sfaexu.zip` from your own `sfzj` set.
+- **Vampire Savior Arrange** (by strygo too): the PlayStation 2 collection's Vampire Savior as an arcade set, with Donovan,
+  Huitzil, Pyron and Dee to choose, in training and the modes too. Its [kit](https://arcadepatches.com/vsav-arrange/) makes
+  `vsavs01.zip` from your own `vsavj` and `vsav2` sets and *Vampire: Darkstalkers Collection* disc. It is the first game here
+  for the CPS+, strygo's extension of the CPS-2.
 
 ## 2.2.0
 

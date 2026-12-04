@@ -1228,6 +1228,9 @@ bool Port::Init(std::string &error) {
     SetRam(machine->ram.data(), machine->videoRam.data());
     SetProgram(roms.program.data(), static_cast<uint32_t>(roms.program.size()));
     SetProgramOpcodes(roms.opcodes.data());
+    if (roms.board.plus) {
+        SetPlusBoard(roms.window.data(), static_cast<uint32_t>(roms.window.size()), Machine::kWindow);
+    }
 #ifdef GAME_EXTRA_SET
     {
         const uint32_t base = static_cast<uint32_t>(strtoul(GAME_EXTRA_BASE, nullptr, 16));

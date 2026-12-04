@@ -98,6 +98,9 @@ namespace {
         return kind == 0x02 || kind == 0x03 || kind == 0x38 || kind == 0x39;
     }
     bool IsOverhead(uint8_t kind) { // (guarded standing only; family.h: some games have one more kind)
+        if (kind == 0x50 && Arrange()) { // (and so has Vampire Savior Arrange)
+            return true;
+        }
         return kind == 0x4D || kind == 0x4A || kind == 0x2C || kind == 0x37 || kind == 0x42 || kind == 0x48 ||
                (family::kOverheadToo && kind == family::kOverheadToo);
     }
@@ -392,8 +395,9 @@ namespace {
             c.a[0] += kFrameSize;
         }
         // No attack box to come: near enough anyway?
-        const uint16_t apart = static_cast<uint16_t>(Mem16(c, player + kX) - Mem16(c, other + kX) + family::kGuardNear);
-        return answer(apart < 2 * family::kGuardNear);
+        const uint16_t within = Arrange() ? 0x100 : family::kGuardNear; // (Arrange's is a whole screen)
+        const uint16_t apart = static_cast<uint16_t>(Mem16(c, player + kX) - Mem16(c, other + kX) + within);
+        return answer(apart < 2 * within);
     }
 
     // 027694. The same for a player who has to be holding away to guard (or has chosen to guard by itself)

@@ -185,6 +185,9 @@ int HiddenForm(int n, int character) {
 void RegisterChoosing() {
     AddRewrite(At(0x020B38), "ChooseColours", ChooseColours, kFreeFlags, 365);
     AddRewrite(At(0x020C98), "CountShadowCode", CountShadowCode, kFreeFlags);
+    // (Vampire Savior Arrange's own: Dee's cell, its roulette and its Shadow)
+    RewriteWhen(At(0x020B38), [](M68K &) { return !Arrange(); });
+    RewriteWhen(At(0x020C98), [](M68K &) { return !Arrange(); });
     AddHook(family::kHiddenAtColours, "HiddenAtColours", HiddenAtColours);
     AddHook(family::kHiddenShadow, "HiddenShadow", HiddenShadow);
     TheGame().features.push_back({"hidden_characters", "Game", "Hidden characters", family::kHiddenWords, 0,

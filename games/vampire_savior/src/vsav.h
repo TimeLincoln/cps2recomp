@@ -174,43 +174,61 @@ constexpr int32_t kRoundPaused = AtA5(0x8A);
 constexpr uint32_t kCharacter = 0x382, kCharacterAgain = 0x3E0, kColours = 0x3AE; // bytes
 constexpr uint32_t kPlays = 0x380, kComputer = 0x3B4;                              // bytes
 // The characters (family.h): numbers are below kCharacters, the hidden ones' too; the ones a player chooses are
-// below kCharacterSpan, and those that are nobody's are passed over
+// below CharacterSpan(), and those that are nobody's are passed over
 using family::Character;
 using family::kRoster;
-constexpr int kCharacters = 32;
-consteval int CharacterSpan() {
+// Vampire Savior Arrange (games/vampire_savior/patched/vsavs01.cfg) is played by Vampire Savior's program, with four more;
+// and its own code is different inside some of the routines rewritten here, which then do as it does
+inline bool Arrange() {
+    static const bool arrange = cps2recomp::PatchedSet().starts_with("vsavs0"); // (said before the game's sources run)
+    return arrange;
+}
+inline constexpr Character kArrangeRoster[] = {
+    {0x10, "Huitzil", nullptr}, {0x11, "Pyron", nullptr}, {0x13, "Donovan", nullptr}, {0x15, "Dee", nullptr}};
+inline const std::vector<Character> &Roster() {
+    static const std::vector<Character> roster = [] {
+        std::vector<Character> all(std::begin(kRoster), std::end(kRoster));
+        if (Arrange()) {
+            all.insert(all.end(), std::begin(kArrangeRoster), std::end(kArrangeRoster));
+        }
+        return all;
+    }();
+    return roster;
+}
+inline int CharacterSpan() {
     int span = 0;
-    for (const Character &c : kRoster) {
+    for (const Character &c : Roster()) {
         span = c.number + 1 > span ? c.number + 1 : span;
     }
     return span;
 }
-constexpr int kCharacterSpan = CharacterSpan();
-constexpr bool Choosable(int number) {
-    for (const Character &c : kRoster) {
+inline bool Choosable(int number) {
+    for (const Character &c : Roster()) {
         if (c.number == number) {
             return true;
         }
     }
     return false;
 }
-// What this set calls each number (nullptr: nobody), hidden characters too
-consteval std::array<const char *, kCharacters> CharacterNames() {
-    std::array<const char *, kCharacters> names{};
-    for (const Character &c : kRoster) {
-        names[c.number] = c.name;
+// What this set calls each number ("?": nobody), hidden characters too
+inline const char *CharacterName(int number) {
+    for (const Character &c : Roster()) {
+        if (c.number == number) {
+            return c.name;
+        }
     }
     for (const Character &c : family::kHidden) {
-        names[c.number] = c.name;
+        if (c.number == number) {
+            return c.name;
+        }
     }
-    return names;
+    return "?";
 }
-inline constexpr std::array<const char *, kCharacters> kCharacterNames = CharacterNames();
 // The names of the characters a player chooses, in the order of their numbers (for a feature's choices), after
 // the choices given
 inline std::vector<const char *> RosterChoices(std::initializer_list<const char *> before = {}) {
     std::vector<const char *> out(before);
-    for (const Character &c : kRoster) {
+    for (const Character &c : Roster()) {
         out.push_back(c.name);
     }
     return out;
@@ -247,9 +265,11 @@ constexpr int kColourNumbers = 32; // entries of the two tables (kEffectColours 
 // Where a player's colours go: the palettes the board shows are taken from a buffer in the video RAM (its
 // place a long at kPaletteBuffer: 90C000), 16 words a palette; the player's first is its byte kPaletteSlot.
 // The game puts the set's four palettes from there on, but for the characters whose bit is set in
-// kFirstLineOnly (by number; 02ADB2), whose other three go elsewhere when their effects need them.
+// FirstLineOnly (by number; 02ADB2), whose other three go elsewhere when their effects need them.
 constexpr uint32_t kPaletteBuffer = At(0xFF80D0), kPaletteSlot = 0x18B;
-constexpr uint32_t kFirstLineOnly = family::kFirstLineOnly;
+inline uint32_t FirstLineOnly() {
+    return Arrange() ? 0xEFBAEF96 : family::kFirstLineOnly;
+}
 constexpr int kEffectPalettes = 66;
 // How fast a player is moving, and how that changes each frame (longs: 65536 a pixel)
 constexpr uint32_t kSpeedX = 0x40, kSpeedY = 0x44, kPullX = 0x48, kPullY = 0x4C;
@@ -338,6 +358,10 @@ constexpr uint32_t kHitLands = At(0x018230);  // a hit has landed: is it guarded
 // Memory anywhere the 68000 reads data from (the ROM's tables as well as RAM)
 inline uint8_t Mem8(cps2recomp::M68K &c, uint32_t address) {
     return static_cast<uint8_t>(c.Read(address, 0));
+}
+// The program as the 68000 reads it as program (deciphered: not what Mem16 sees at the same address)
+inline uint16_t Code16(cps2recomp::M68K &c, uint32_t address) {
+    return static_cast<uint16_t>(c.ReadProgram(address, 1));
 }
 inline uint16_t Mem16(cps2recomp::M68K &c, uint32_t address) {
     return static_cast<uint16_t>(c.Read(address, 1));
