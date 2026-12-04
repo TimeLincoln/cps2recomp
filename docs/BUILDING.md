@@ -12,6 +12,7 @@ the build tells you which one is missing or different.
 | [Street Fighter II: The World Warrior](../games/sf2/README.md) | `sf2` | `sf2` (World 910522) |
 | [Street Fighter II: Champion Edition](../games/sf2ce/README.md) | `sf2ce` | `sf2ce` (World 920513) |
 | [Street Fighter II: Champion Edition (Japan)](../games/sf2cej/README.md) | `sf2cej` | `sf2cejb` (Japan 920513) |
+| [Street Fighter II: Champion Edition (Japan 920803)](../games/sf2cejc/README.md) | `sf2cejc` | `sf2cejc` (Japan 920803) |
 | [Street Fighter II: Hyper Fighting](../games/sf2hf/README.md) | `sf2hf` | `sf2hf` (World 921209) |
 | [Street Fighter II: Hyper Fighting CSL Edition](../games/sf2hf_csl/README.md) | `sf2hf_csl` | `sf2hf_csl` (Corner Store Legends Edition) |
 | [Street Fighter II: Hyper Fighting CSL Remix Edition](../games/sf2hf_cslr/README.md) | `sf2hf_cslr` | `sf2hf_cslr` (CSL Remix Edition) |
@@ -22,7 +23,9 @@ the build tells you which one is missing or different.
 | [Street Fighter Alpha 2](../games/sfa2/README.md) | `sfa2` | `sfa2u` (USA 960430) |
 | [Street Fighter Alpha 2 (Japan)](../games/sfz2j/README.md) | `sfz2j` | `sfz2j` (Japan 960430) |
 | [Street Fighter Zero 2 Alpha](../games/sfz2al/README.md) | `sfz2al` | `sfz2al` (Asia 960826) |
+| [Street Fighter Zero 2 Alpha (Japan)](../games/sfz2alj/README.md) | `sfz2alj` | `sfz2alj` (Japan 960805) |
 | [Street Fighter Alpha 3](../games/sfa3/README.md) | `sfa3` | `sfa3u` (USA 980904) |
+| [Street Fighter Zero 3 (Japan)](../games/sfz3jr1/README.md) | `sfz3jr1` | `sfz3jr1` (Japan 980727) |
 | [Darkstalkers](../games/dstlk/README.md) | `dstlk` | `dstlk` (Europe 940705) |
 | [Darkstalkers (Japan)](../games/vampj/README.md) | `vampj` | `vampj` (Japan 940705) |
 | [Night Warriors](../games/nwarr/README.md) | `nwarr` | `nwarr` (Europe 950316) |
@@ -35,6 +38,7 @@ the build tells you which one is missing or different.
 | [Marvel Super Heroes](../games/msh/README.md) | `msh` | `msh` (Europe 951024) |
 | [Marvel Super Heroes (Japan)](../games/mshj/README.md) | `mshj` | `mshj` (Japan 951117) |
 | [X-Men vs. Street Fighter](../games/xmvsf/README.md) | `xmvsf` | `xmvsf` (Europe 961004) |
+| [X-Men vs. Street Fighter (Japan 960910)](../games/xmvsfjr3/README.md) | `xmvsfjr3` | `xmvsfjr3` (Japan 960910) |
 | [X-Men vs. Street Fighter (Japan)](../games/xmvsfj/README.md) | `xmvsfj` | `xmvsfj` (Japan 970113) |
 | [Marvel Super Heroes vs. Street Fighter](../games/mshvsf/README.md) | `mshvsf` | `mshvsf` (Europe 970625) |
 | [Marvel Super Heroes vs. Street Fighter (Japan)](../games/mshvsfj/README.md) | `mshvsfj` | `mshvsfj` (Japan 970707) |
@@ -44,6 +48,9 @@ the build tells you which one is missing or different.
 | [Progear](../games/progear/README.md) | `progear` | `progearu` (USA 010117) |
 | [Progear (Japan)](../games/progearj/README.md) | `progearj` | `progearj` (Japan 010117) |
 | [Dimahoo](../games/dimahoo/README.md) | `dimahoo` | `dimahoou` (USA 000121) |
+| [Cadillacs and Dinosaurs (Japan)](../games/dinoj/README.md) | `dinoj` | `dinoj` (Japan 930201) |
+| [The Punisher (Japan)](../games/punisherj/README.md) | `punisherj` | `punisherj` (Japan 930422) |
+| [Ghouls'n Ghosts (Japan)](../games/daimakair/README.md) | `daimakair` | `daimakair` (Japan, the resale version) |
 
 ## macOS
 

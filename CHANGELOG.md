@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Nine more Japanese versions**, in their games' tiles, in the **Version** or **Region** list, with what those games have: *Cadillacs: Kyouryuu
+  Shin Seiki* (`dinoj`, 930201), *The Punisher* (`punisherj`, 930422), *Daimakaimura* (`daimakair`, the resale version, with a stage
+  to start at), *Street Fighter II′* (`sf2cejc`, 920803), *X-Men vs. Street Fighter* (`xmvsfjr3`, 960910), *Street Fighter Zero 2 Alpha*
+  (`sfz2alj`, 960805), *Street Fighter Zero 3* (`sfz3jr1`, 980727), *Captain Commando* (`captcommj`, 911202) and *Giga Wing* (`gigawingj`,
+  990223). [All the versions](docs/VERSIONS.md) this plays.
+- **Giga Wing online** between two regions' sets no longer comes apart.
 - **Super Street Fighter II EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/ssf2-ex/), USA and Japan: *Super
   Street Fighter II Turbo* with Akuma on the character screen, the three bonus stages, two more colours a fighter and a console
   mode, with everything this port adds. Its kit makes `ssf2tuc.zip` and `ssf2xuc.zip` from your own `ssf2xj` set.

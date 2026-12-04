@@ -47,7 +47,7 @@ void ChoosingBeforeFrame(Machine &machine) {
 }
 
 void RegisterChoosing() {
-    AddHook(HookAt(0x01E764), "Chosen", Chosen);
+    AddHook(HookAt(At(0x01E764)), "Chosen", Chosen);
     TheGame().features.push_back({"hidden_characters", "Game", "Hidden characters",
                                   "The three hidden characters with no code: hold Start as you choose M. Bison for Balrog, Cammy for "
                                   "Juni, or Rose for Juli."});

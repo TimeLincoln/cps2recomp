@@ -256,7 +256,8 @@ in the Version list. Version rc7 is the one supported.
 - The ROM set `sfa3u` (*Street Fighter Alpha 3*, USA 980904): `sfa3u.zip` (with `sfa3.zip` beside it if your collection
   keeps the shared files there) or a folder with the set's files, including `sfa3u.key`. The launcher checks every file
   by checksum and tells you which is missing or different. The same release's other sets work too, each as the board
-  plays in its region: `sfa3` (Europe 980904), `sfz3a` (Asia 980904) and `sfa3h` (Hispanic 980904). Other revisions are
+  plays in its region: `sfa3` (Europe 980904), `sfz3a` (Asia 980904) and `sfa3h` (Hispanic 980904). Japan's
+  earlier `sfz3jr1` (980727) plays too, as [a version of its own](../sfz3jr1/README.md). Other revisions are
   refused: the port is made from this program, and its features use addresses found in it.
 - One of: macOS 13 or later (Apple silicon or Intel); Linux x86_64 or SteamOS; Windows 10 or 11, 64-bit.
 - A gamepad or stick with six buttons is recommended.

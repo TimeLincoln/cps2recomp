@@ -112,7 +112,7 @@ void RegisterGame() {
     game.features.push_back({"infinite_health", "Cheats", "Infinite health", "No player's health goes down."});
     game.features.push_back({"infinite_lives", "Cheats", "Infinite lives", "A player who goes down always has another life."});
     game.features.push_back({"infinite_time", "Cheats", "Infinite time", "The stage's clock stands still."});
-    AddHook(0x00A9F2, "GameBegins", GameBegins);
+    AddHook(At(0x00A9F2), "GameBegins", GameBegins);
     game.beforeFrame = ModesBeforeFrame;
     game.frame = Frame;
     game.state = ModesState;

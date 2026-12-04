@@ -159,9 +159,9 @@ void RegisterModes() {
     d.modesWords = "Other ways to run the game: training, attract mode, viewers for the stages and the characters, the colour "
                    "editor, survival, endless battle, ring out, the tag team battle.";
     modes::Register(d);
-    AddHook(HookAt(0x00B7EE), "MatchMade", MatchMade);
-    AddHook(HookAt(0x0090B8), "StageTaken", StageTaken);
-    AddHook(HookAt(0x003AB2), "FightTune", FightTune);
+    AddHook(HookAt(At(0x00B7EE)), "MatchMade", MatchMade);
+    AddHook(HookAt(At(0x0090B8)), "StageTaken", StageTaken);
+    AddHook(HookAt(At(0x003AB2)), "FightTune", FightTune);
 }
 
 } // namespace cps2recomp

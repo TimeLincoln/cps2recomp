@@ -40,7 +40,7 @@ namespace {
     // reelings, +2BC), of the A-ism's block (the table the instruction at
     // 02C216 names, DD412 in the game's own sets: a patched set may have it elsewhere; a block has them as +2B0, +2B8,
     // +2B4, +2BC)
-    constexpr uint32_t kNamesAnimationBlocks = 0x02C216;
+    constexpr uint32_t kNamesAnimationBlocks = At(0x02C216);
     constexpr uint32_t kListInBlock[4] = {0x0, 0x8, 0x4, 0xC};
     constexpr int kMostAnimations = 256;
     constexpr uint32_t kFrameBytes = 0x14, kFramePicture = 0x04, kFrameJump = 0x14, kFrameFlags = 0x01;

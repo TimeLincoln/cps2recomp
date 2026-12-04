@@ -8,6 +8,7 @@
 #include "game.h"
 #include "lift.h"
 #include "machine.h"
+#include "places.h"
 
 namespace cps2recomp::dino {
 
@@ -31,7 +32,7 @@ constexpr uint32_t kSwitches = kVars + 0x777A, kBoardSwitches = kVars + 0x776D;
 // A value that goes 10, 30, 40, 50 as the board starts (traced): 50 when the title is drawn (about frame 312). It
 // counts on through the rest of the show, so only the board's start is told by it.
 constexpr uint32_t kShow = kVars + 0x35;
-constexpr uint8_t kShowTitle = 0x50;
+constexpr uint8_t kShowTitle = family::kShowTitle; // 50, and 40 in Japan's
 
 // The game's step (byte: 4 as a game begins (the choice of characters), 0C while it is played, 08 between stages, 1C
 // at a stage's end, 10 14 18 its game over, up to the show's next demonstration; 0 in the attract, and 0C in its
