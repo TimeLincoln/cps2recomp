@@ -276,7 +276,8 @@ both by address), and no ROM set carries the key. `machine/kabuki.*` works it ou
 set is loaded: Capcom's QSound programs all start the same way, and every Kabuki key's swap keys are orders of 0-7,
 so a search that splits the cipher's two halves leaves a few thousand candidates, of which one deciphers into code
 that can be followed from its start without a fault. The Z80 reads opcodes through `Z80Bus::ReadOpcode`, and
-`tools/recompz80.py` takes the opcode image (`--opcodes`). A CPS-1 board's graphics PAL maps tile numbers to ROMs; the
+`tools/recompz80.py` takes the opcode image (`--opcodes`). The 68000 sees the same ROM at F00000, a byte to
+a word, and it sees it as the chip has it, enciphered: Slam Masters adds some of those bytes up to find its own tables. A CPS-1 board's graphics PAL maps tile numbers to ROMs; the
 QSound games here have them in order; a game whose PAL does not gives its map as `gfx_map` (below).
 
 ## Board options and cheats from game.cfg

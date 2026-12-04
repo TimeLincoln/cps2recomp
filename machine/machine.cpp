@@ -890,7 +890,9 @@ uint16_t Machine::ReadCps1(uint32_t address) {
     const uint16_t p1 = players[0], p2 = players[1];
     auto stick = [](uint16_t p) { return static_cast<uint16_t>(p & 0x7F); };
     if (address >= 0x800000 && address < 0x800008) {
-        return static_cast<uint16_t>(~(stick(p1) | (stick(p2) << 8)));
+        // (players 3 and 4's third button is in the bit over players 1 and 2's: Slam Masters)
+        auto third = [](uint16_t p) { return static_cast<uint16_t>((p & 0x40) << 1); };
+        return static_cast<uint16_t>(~(stick(p1) | third(players[2]) | ((stick(p2) | third(players[3])) << 8)));
     }
     if (address == 0x800018) {
         const unsigned pressed = ((p1 & kCoin) ? 0x01 : 0) | ((p2 & kCoin) ? 0x02 : 0) | (serviceButton ? 0x04 : 0) | ((p1 & kStart) ? 0x10 : 0) |
@@ -930,6 +932,9 @@ uint16_t Machine::ReadCps1(uint32_t address) {
     }
     if (address >= 0xF00000 && address < 0xF10000) {
         const size_t at = (address - 0xF00000) / 2;
+        if (at < m_roms.soundRaw.size()) { // (enciphered, as the chip has it: romset.h)
+            return static_cast<uint16_t>(0xFF00 | m_roms.soundRaw[at]);
+        }
         return static_cast<uint16_t>(0xFF00 | (at < m_roms.soundProgram.size() ? m_roms.soundProgram[at] : 0xFF));
     }
     const Board &board = m_roms.board;
