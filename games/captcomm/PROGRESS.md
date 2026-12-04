@@ -41,4 +41,4 @@
 
 - A model viewer, as Cadillacs and Dinosaurs, The Punisher and Alien vs. Predator have.
 - Names for six tunes not met in play yet (`theme_8a`, `theme_8d`, `theme_8f`, `theme_90`, `theme_9e`, `theme_9f`).
-- The other regions' sets.
+- The USA set and the earlier dates: other programs. (Japan's 911202, `captcommj`, is an `other_set`: one byte differs, the region at 000E6B.)

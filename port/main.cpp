@@ -1054,20 +1054,26 @@ int WindowSize() {
 
 #ifdef GAME_REGION_AT
 namespace {
-    // Where the region is in the code, not the header (game.cfg's region_at: an instruction `move.w #region,d16(a5)`):
+    // Where the region is in the code, not the header (game.cfg's region_at: an instruction `move.w #region,d16(a5)`, or
+    // `move.b`):
     // the translated code has the game's own set's region in it, so once the instruction is past, its variable is
     // given the one the program as it is now has there (another region's set, or online the host's: Netplay)
     uint32_t g_regionAt = 0;
     bool AfterRegion(M68K &c) {
         const uint8_t *op = ProgramOpcodes(g_regionAt);
         const int16_t variable = static_cast<int16_t>((op[4] << 8) | op[5]);
-        SetRam16((c.a[5] + variable) & 0xFFFFFF, static_cast<uint16_t>((op[2] << 8) | op[3]));
+        const uint32_t at = (c.a[5] + variable) & 0xFFFFFF;
+        if (op[0] == 0x1B) {
+            SetRam8(at, op[3]);
+        } else {
+            SetRam16(at, static_cast<uint16_t>((op[2] << 8) | op[3]));
+        }
         return false;
     }
     void RegisterRegion(uint32_t at) {
         const uint8_t *op = ProgramOpcodes(at);
-        if (((op[0] << 8) | op[1]) != 0x3B7C) {
-            fprintf(stderr, "region_at %06X: not move.w #region,d16(a5)\n", at);
+        if ((op[0] != 0x3B && op[0] != 0x1B) || op[1] != 0x7C) {
+            fprintf(stderr, "region_at %06X: not move.w or move.b #region,d16(a5)\n", at);
             return;
         }
         g_regionAt = at;

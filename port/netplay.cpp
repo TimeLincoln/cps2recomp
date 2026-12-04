@@ -217,8 +217,15 @@ namespace {
                 at++; // (" || " between the lines of them)
                 continue;
             }
-            words.push_back(static_cast<uint32_t>(word));
             at = end;
+            unsigned long last = word; // (a range, "0BBECE-0C09DE": its last word too)
+            if (*at == '-') {
+                last = strtoul(at + 1, &end, 16);
+                at = end;
+            }
+            for (unsigned long one = word; one <= last; one += 2) {
+                words.push_back(static_cast<uint32_t>(one));
+            }
         }
         return words;
     }
