@@ -4,11 +4,18 @@
 """What a community patch changes in a game's set, as games/<id>/patched/<set>.cfg has it.
 
   patched_set.py GAME STOCK PATCHED    STOCK and PATCHED: folders of the set's files before and after the patch
+  patched_set.py GAME STOCK PATCHED GAME.bin PATCHED.bin    ... of a set with another key (a patch of another region's)
 
 Prints the lists of files that differ (with their checksums) and patched_at: the instructions of the game's translated
 code (work/GAME/program.lst: build the game first) the patch changes, which the port leaves to the interpreter with that
 set. On stderr, every stretch of the program that differs: in the code, in what was blank (new code or data), or in the
 rest (data, or code the translation has not reached). Addresses and sizes only.
+
+A patch of another region's set has that board's key, so its files differ from the game's everywhere. Its files may have
+names of their own too: they are then matched by their place in the list. GAME.bin and PATCHED.bin are the two programs as
+the port writes them (--rom SET --dump-program FILE, with FILE.data beside it): first run this without them for the
+lists, put those in games/<id>/patched/<set>.cfg and build. A word then counts as changed where both what the 68000 runs
+and what it reads as data are different.
 """
 
 import bisect
@@ -26,13 +33,27 @@ def crc(data):
 
 
 def main():
-    if len(sys.argv) != 4:
+    if len(sys.argv) not in (4, 6):
         sys.exit(__doc__)
-    game, stock, patched = sys.argv[1:]
+    game, stock, patched = sys.argv[1:4]
+    dumps = sys.argv[4:]
     cfg = gamecfg.load(game)
 
+    def theirs(name):
+        """The patched set's file in that one's place: the same name, or the one with its extension (sfze.03d: sfzj.03c)"""
+        if os.path.exists(os.path.join(patched, name)):
+            return name
+        kind = os.path.splitext(name)[1]
+        kinds = [kind] if kind == ".key" else [kind, kind[:-1]]
+        found = [f for f in sorted(os.listdir(patched)) if os.path.splitext(f)[1] in kinds or os.path.splitext(f)[1][:-1] in kinds]
+        if len(found) != 1:
+            sys.exit("%s: which file is %s there? (%s)" % (patched, name, ", ".join(found) or "none"))
+        return found[0]
+
     def both(name):
-        return [open(os.path.join(folder, name), "rb").read() for folder in (stock, patched)]
+        return [open(os.path.join(stock, name), "rb").read(), open(os.path.join(patched, theirs(name)), "rb").read()]
+
+    other_key = False
 
     for key in ("program", "graphics", "sound_program", "samples", "key"):
         items = cfg.get(key, "").split()
@@ -47,15 +68,23 @@ def main():
             if crc(a) != want.lower():
                 sys.exit("%s/%s is not the game's own file (%s, not %s)" % (stock, name, crc(a), want))
             differs = differs or a != b
-            words.append("%s:%s%s" % (name, crc(b), order or ""))
-        if differs and key == "key":
-            sys.exit("the key differs: another board's set, not a patch of this one")
+            words.append("%s:%s%s" % (theirs(name), crc(b), order or ""))
+        other_key = other_key or (differs and key == "key")
         if differs:
             print("%s = %s" % (key, " ".join(words)))
 
     # Where the program differs: a patch changes a word on the chips where it changes one the 68000 sees
+    if other_key and not dumps:
+        sys.exit("the key differs (another region's set): now with both programs as the port writes them, for patched_at")
     changed, base, blank = [], 0, set()
-    for item in cfg["program"].split():
+    if dumps:
+        (a, a_data), (b, b_data) = [[open(name + end, "rb").read() for end in ("", ".data")] for name in dumps]
+        for at in range(0, min(len(a), len(b)), 2):
+            if a[at:at + 2] != b[at:at + 2] and a_data[at:at + 2] != b_data[at:at + 2]:
+                changed.append(at)
+                if a_data[at:at + 2] in (b"\xFF\xFF", b"\0\0"):
+                    blank.add(at)
+    for item in [] if dumps else cfg["program"].split():
         a, b = both(item.split(":")[0])
         for at in range(0, len(a), 2):
             if a[at:at + 2] != b[at:at + 2]:

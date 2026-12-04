@@ -51,6 +51,9 @@
   Anthology* disc; show the launcher `sfa2g.zip`, with `sfz2al.zip` beside it.
 - **Street Fighter Alpha 2 EX** (by strygo too), the same way: Gold with a console mode, its own training mode, and more.
   Its [kit](https://arcadepatches.com/sfa2-ex/) makes `sfa2ex.zip`.
+- **Street Fighter Alpha EX** (by strygo too): the first Alpha with a console mode, its own training mode, Akuma, Dan and
+  M. Bison on the character screen, and six colours a fighter. Its [kit](https://arcadepatches.com/sfa-ex/) makes
+  `sfaexu.zip` from your own `sfzj` set.
 
 ## 2.2.0
 

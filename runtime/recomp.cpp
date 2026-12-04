@@ -739,7 +739,9 @@ void M68K::RunChecked(uint64_t until) {
             m_cycles = 0;
             ExecuteOne();
             cycles += m_cycles;
-        } while (!stopped && tables.Inside(pc));
+            // (a patched set's call over the game's code can come back inside one of its instructions: a place no block
+            // starts at, where the translated code leaves off all the same. What follows is the interpreter's alone.)
+        } while (!stopped && tables.Inside(pc) && !(patched && fn && !check::handed && pc == native.pc && cycles == native.cycles));
         check::noting = false;
         if (!fn || check::handed) {
             continue;

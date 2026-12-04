@@ -236,6 +236,10 @@ with the game's own set nothing else is different, the blocks and so the interru
 in blank ROM is the interpreter's as well. `tools/patched_set.py GAME STOCK PATCHED` prints the checksums and the
 addresses from the two sets, and lists what else changed.
 
+A patch made for another region's set, whose code is the game's own, works the same way with that set's key in the file's
+`key` (Alpha EX, made from Japan's `sfzj`, on the European `sfa`). The files then differ everywhere, so `patched_set.py`
+compares the deciphered programs, which the port writes (`--dump-program`).
+
 Right for a patch that changes text, tables, graphics and a few instructions. One that moves the code or rewrites much of
 it is a game of its own (`games/sf2hf_csl`). To check one:
 
