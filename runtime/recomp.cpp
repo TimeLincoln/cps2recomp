@@ -619,6 +619,9 @@ namespace {
 
     // The bytes of the side run's own writes that cover a read
     uint32_t Overlay(M68K &c, uint32_t address, unsigned size, uint32_t value) {
+        if ((address & 0xFFFFF8) == 0xF1C000) {
+            return value; // (a QSound CPS-1's ports: what is read there is not what was written)
+        }
         const uint32_t bytes = M68K::kBytes[size];
         for (const Access &w : g_nativeWrites) {
             const uint32_t wBytes = M68K::kBytes[w.size];
