@@ -107,6 +107,7 @@ void Menu::OpenOnline(Online online) {
 
 namespace {
     constexpr const char *kSavedMatches = "Saved matches";
+    constexpr const char *kSavedScenes = "Saved scenes";
 } // namespace
 
 void Menu::Open(bool withStates) {
@@ -199,6 +200,10 @@ void Menu::Configure(bool withStates) {
         }
         config.tabs.insert(training == config.tabs.end() ? config.tabs.end() : training + 1, recomp::MenuTab{"Replays", {"Replays", kSavedMatches}});
     }
+    if (scenesPage) {
+        config.pages.push_back({kSavedScenes, recomp::layout::kSceneExport,
+                                "This game's saved scenes, clips and whole stages. Choose one to see it as 3D cut-outs in your browser.", false});
+    }
     // (during an online match, the features the match decides for both players are left as it has them: a change on
     // one side alone would leave the two games apart; the host sets them before hosting)
     const std::function<bool(size_t)> decided = matchDecides;
@@ -285,6 +290,12 @@ void Menu::Configure(bool withStates) {
     // (the replays' rows: commands after the game's, Act tells them by their place)
     for (const ReplayRow &row : replays) {
         config.commands.push_back({row.page.empty() ? kSavedMatches : row.page, row.title, row.detail});
+    }
+    // (then the saved scenes')
+    if (scenesPage) {
+        for (const SceneRow &row : scenes) {
+            config.commands.push_back({kSavedScenes, row.title, row.detail});
+        }
     }
     // (a row's feature, by its place in the game's: SIZE_MAX for a row that is none)
     const auto featureOf = [of, base](size_t row) { return row >= base && row - base < of->size() ? (*of)[row - base] : SIZE_MAX; };
@@ -470,6 +481,10 @@ Menu::Action Menu::Act(const recomp::Menu::Chosen &chosen) {
         m_command = static_cast<size_t>(chosen.id);
         if (!m_online && m_command >= cps2recomp::TheGame().commands.size()) {
             m_replay = m_command - cps2recomp::TheGame().commands.size();
+            if (m_replay >= replays.size()) {
+                m_scene = m_replay - replays.size();
+                return Action::Scene;
+            }
             return Action::Replay;
         }
         return m_online ? Action::OnlineCommand : Action::Command;

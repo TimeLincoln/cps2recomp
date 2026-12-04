@@ -1321,6 +1321,18 @@ int RunWindowed(Port &port) {
         }
         gamePlace = {where.x, where.y, where.w, where.h, turned ? +Video::kHeight : port.ShownWidth(),
                      turned ? port.ShownWidth() : +Video::kHeight};
+        // A saved scene chosen in the menu: its page to the browser, and a full screen out of its way (not on macOS, which
+        // goes to the browser's space by itself, nor in gamescope, which has nothing to minimise to)
+        if (std::string page; port.SceneOpened(page)) {
+            if (!cps2recomp::OpenFolder(page)) {
+                port.menu.Note(recomp::Tr("No browser could be opened."));
+            }
+#ifndef __APPLE__
+            else if ((SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) && !getenv("GAMESCOPE_WAYLAND_DISPLAY")) {
+                SDL_MinimizeWindow(window);
+            }
+#endif
+        }
         // The CRT picture asked for in the menu: the menu closed, the grid in place of the game (which doesn't run)
         if (port.crtPictureAsked) {
             port.crtPictureAsked = false;
