@@ -83,6 +83,11 @@
   router, and the relay's, are kept open.
 - **A new version is said in a pink banner under the launcher's tabs**, on every page, with Update and What's new, in place of
   the Update drawer opening by itself in the Library.
+- **Street Fighter II games: Both players pick again** (Game page, off unless chosen). With two players, both choose a
+  character at every character select; on the board the winner keeps theirs. In every one from World Warrior to
+  Super Turbo, Champion Edition from Japan's set too, but not in Super Street Fighter II EX.
+- **World Warrior: Mirror matches** (Game page, off unless chosen). Both players can choose the same character, player 2's
+  in other colours.
 - **Progear: Japanese voices.** A switch on the Game page: the characters speak, as in the Japanese version. The voices are
   in every version's ROMs, and the USA and Asian versions leave them out. Off unless chosen; online, the host's choice.
 - **The list of every game's songs** (docs/SONGS.md), for a custom soundtrack, now has Cyberbots, Dimahoo, Final Fight,
