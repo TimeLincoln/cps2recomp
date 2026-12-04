@@ -21,12 +21,14 @@
 #include "soundtrack.h"
 #include "video_record.h"
 #include "zoom.h"
+#include "../recomp-common/scene_page.h"
 
 #include <array>
 #include <cstdint>
 #include <cstdio>
 #include <deque>
 #include <filesystem>
+#include <future>
 #include <initializer_list>
 #include <iterator>
 #include <map>
@@ -214,6 +216,18 @@ struct Port {
     SceneExport scene;
     void SaveScene();
     void SceneClip();
+    // Those saved, on the menu's Saved scenes page (SceneMenuRows, before it opens); one chosen is put in a page with the
+    // scene viewer on a thread (OpenScene; recomp-common's scene_page.h), and true with the page's path once, when it is
+    // there for the browser (SceneOpened; what went wrong is the menu's note)
+    std::vector<recomp::scenes::Saved> sceneList;
+    struct ScenePage {
+        std::filesystem::path page;
+        std::string why;
+    };
+    std::future<ScenePage> scenePage;
+    void SceneMenuRows();
+    void OpenScene(size_t which);
+    bool SceneOpened(std::string &page);
     // The video recording (video_record.h, issue #376): Alt+F12 or the Video page's Record video, what is played and
     // heard as an MP4 in the player's folder's videos/, until either again; or --record-video's file, the whole run
     VideoRecorder recorder;

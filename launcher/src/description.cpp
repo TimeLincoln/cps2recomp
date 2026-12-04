@@ -19,12 +19,14 @@
 #include "../../port/bindings.h"
 #include "../../port/i18n.h"
 #include "../../port/netplay.h"
+#include "../../port/replay_head.h"
 
 #include <algorithm>
 #include <cctype>
 #include <deque>
 #include <deque>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -571,6 +573,37 @@ launcher::Description describe_game(const GameInfo& game) {
 #include "games.h"
 
 namespace {
+// The matches a game kept (port/match_replay.h), for the Tools tab
+std::vector<launcher::SavedReplay> KeptReplays(const std::filesystem::path& saves) {
+    std::vector<launcher::SavedReplay> list;
+    std::error_code error;
+    for (std::filesystem::directory_iterator it(saves / "replays", error), end; !error && it != end; it.increment(error)) {
+        if (it->path().extension() != port::kReplayExtension) {
+            continue;
+        }
+        std::ifstream in(it->path(), std::ios::binary);
+        std::vector<uint8_t> bytes(port::kReplayHeadMost);
+        in.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+        bytes.resize(static_cast<size_t>(in.gcount()));
+        port::ReplayIn from(bytes);
+        port::ReplayHead head;
+        std::string why;
+        if (!port::ReadReplayHead(from, head, why)) {
+            continue;
+        }
+        launcher::SavedReplay one;
+        one.path = it->path();
+        one.when = head.when;
+        one.playable = head.version == GAMES_VERSION;
+        one.detail = port::ReplayTitle(head);
+        if (!one.playable) {
+            one.detail += "\n" + recomp::i18n::TrFormat("Kept by version {}: only the version that kept a match can play it again.", {head.version});
+        }
+        list.push_back(std::move(one));
+    }
+    return list;
+}
+
 // As many players as the game with the most, and each button called as a fighting game calls it and as the other
 // games call it (port/bindings.h)
 const port::BoundTable& shared_table() {
@@ -683,8 +716,7 @@ const launcher::Collection& launcher::describe_collection() {
 #endif
         // (the scene diorama, tools/diorama/diorama.html: shipped beside the games, opened in the browser)
         c.tools = {{"Scene diorama",
-                    "Opens the scenes and whole stages you save in the games (Game > Scene export, and the Stage viewer's Save whole stage) "
-                    "in your browser as 3D cut-outs, to turn, pull apart and photograph.",
+                    "Opens the scene viewer by itself in your browser, for a scene's folder from elsewhere: choose it there, or drop it on the page.",
                     "Open diorama", "diorama.html"},
                    // (side art, every game's at once: port/side_art.h; each game run unseen, --make-side-art-here)
                    {"Side art",
@@ -692,6 +724,13 @@ const launcher::Collection& launcher::describe_collection() {
                     "two games at a time. A game whose pictures are made already, or that has none, is passed over. The titles can be "
                     "the Library's pictures too: Filter & Sort > Pictures > Title screen.",
                     "Make side art", nullptr, {"--make-side-art-here"}, 2, 2}};
+        // (the Tools tab's lists, every game's: the saved scenes, each opened in the diorama, and the matches kept)
+        c.scene_viewer = "diorama.html";
+        c.scenes_hint = "Save one in a game: the in-game menu's Capture tab has Save scene and Record clip, and the stage viewer Save whole "
+                        "stage. They open in your browser as 3D cut-outs, to turn, pull apart and photograph.";
+        c.replays = KeptReplays;
+        c.replay_argument = "--match-replay";
+        c.replays_hint = "Turn on Keep my matches (the in-game menu's Replays tab) and play a match: it's kept when it's over.";
         c.online_features = "Online"; // (the ping and the input delay on the screen: port/main.cpp)
         c.online_host_features = "online_first_to"; // (the set's format, under Host: fight/battle.cpp)
         c.online_intro = "Play someone on another machine: join a match a player is hosting, or host one in any of your games for others to "
