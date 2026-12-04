@@ -37,7 +37,7 @@ void ChoosingBeforeFrame(Machine &machine) {
 }
 
 void RegisterChoosing() {
-    AddHook(HookAt(0x00B1E8), "Chosen", Chosen);
+    AddHook(HookAt(At(0x00B1E8)), "Chosen", Chosen);
     TheGame().features.push_back({"hidden_characters", "Game", "Hidden characters",
                                   "The hidden character with no code: hold Start as you choose Ryu for Akuma. (Start held as you "
                                   "choose Chun-Li gives her Street Fighter Alpha look, as on the board.)"});

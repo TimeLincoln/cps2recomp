@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **The Marvel games' English Restorations**, strygo's patches from [arcadepatches.com](https://arcadepatches.com/): the last
+  Japanese releases of *Marvel Super Heroes*, *X-Men vs. Street Fighter* and *Marvel Super Heroes vs. Street Fighter* with their
+  win quotes and endings in English. Their kits make `mshrest.zip`, `xmvsfre.zip` and `mshvsfru.zip` from your own sets.
+- **Marvel Super Heroes EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/msh-ex/), USA and Japan: Anita,
+  Dr. Doom and Thanos on the character screen, a console mode and four colours a fighter, with everything this port adds. Its
+  kit makes `mshexu.zip` and `mshexj.zip` from your own `mshj` set.
+- **Marvel Super Heroes from Japan's last ROM set** (`games/mshj`, `mshj`, 951117), with everything the European release has, in
+  that game's tile, in the **Version** list.
+- **X-Men vs. Street Fighter EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/xmvsf-ex/), USA and
+  Japan: Apocalypse and Akuma on the character screen, a console mode, two more colours a fighter and eight turbo speeds,
+  with everything this port adds. Its kit makes `xmvsfex.zip` and `xmvsfexj.zip` from your own `xmvsfj` set.
+- **X-Men vs. Street Fighter from Japan's last ROM set** (`games/xmvsfj`, `xmvsfj`, 970113), with everything the European
+  release has, in that game's tile, in the **Version** list.
 - **Online: players no longer drop out of each other's waiting room** because one check-in was slow or lost while their
   launcher was behind another window.
 - **Marvel Super Heroes vs. Street Fighter EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/mshvsf-ex/),

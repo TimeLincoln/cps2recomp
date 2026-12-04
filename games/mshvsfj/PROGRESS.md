@@ -24,6 +24,12 @@ made for it: the [European port](../mshvsf/PROGRESS.md)'s sources (`sources = ms
 - At the start the port says that the instruction at 0006B4 is "not native": EX changes it, and the machine itself tells the
   native video instead (`Machine::TellVideo`).
 
+## The English Restoration (`patched/`)
+
+- `mshvsfru` (USA) and `mshvsfrj` (Japan), rc1: text and pictures, with a little code that lays the text out. Its characters and colours are the game's own.
+- Checked 2026-12-04: `--cpu native` and `--cpu blocks` the same over the ladder (40,000 frames, its ending too), versus (12,000) and the co-op and 2 vs 2 movies;
+  `--video check` over 12,000; online's rollback.
+
 ## The checks (2026-12-03)
 
 - The game's own set: translated and interpreted the same over the ladder (40,000 frames), versus (12,000), co-op (6,200) and

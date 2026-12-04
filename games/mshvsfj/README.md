@@ -47,6 +47,16 @@ or from the in-game menu) and set GAME MODE to CONSOLE on its EX page, then Save
 - **Endless battle** and the other modes that choose for you can choose Norimaro and Cyber-Akuma; Apocalypse, who only fights on
   his own stage, is yours to choose on the character screen.
 
+## Marvel Super Heroes vs. Street Fighter in English
+
+[The English Restoration](https://arcadepatches.com/mshvsf-restoration/) by Steve Gordon (strygo) is this release with its win
+quotes and endings in a new English translation, Norimaro's among them, and the fights as they are. (The USA version of EX above
+has the same.) Its kit makes `mshvsfru.zip` (USA), and `mshvsfrj.zip`, which keeps the Japanese text, with its fixes. They hold only what
+they change: show the launcher the one you want, with `mshvsfj.zip` beside it. It is then in the Version list. Version rc1 is the
+one supported.
+
+![A win quote in the English Restoration](../../docs/screenshots/mshvsfj/restoration.png)
+
 ## What you need
 
 - The ROM set `mshvsfj` (*Marvel Super Heroes Vs. Street Fighter*, Japan 970707): `mshvsfj.zip` or a folder with its files,
