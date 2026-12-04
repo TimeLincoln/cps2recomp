@@ -226,7 +226,9 @@ own set's `--hash-log` is what it was. Other revisions (other dates) move the co
 
 A community patch of a game's own set (a translation, say) is played by that game's program too, with no second game
 compiled. Each is a file in the game's folder, `games/<id>/patched/<set>.cfg`, named for its set:
-[Vampire Savior's English Restoration](../games/vampire_savior/patched/vsavru.cfg) is the first. Like a `game.cfg` it
+[Vampire Savior's English Restoration](../games/vampire_savior/patched/vsavru.cfg) is the first.
+Its opening comment says what it is and what it is made from, which `tools/versions.py` puts in
+[docs/VERSIONS.md](VERSIONS.md) with every region's set: run it after adding either. Like a `game.cfg` it
 has the set's name, its parent and its files' checksums, for only the lists the patch changes (the rest are the game's
 own), and who made it and where the patch is had (`mod_author`, `mod_url`). Nothing of the patch itself is here.
 

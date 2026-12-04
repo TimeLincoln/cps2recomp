@@ -234,10 +234,9 @@ place. Back, or the screen's **Menu**, opens the in-game menu.
 
 - The ROM set of each game you want, as named in the table above: a .zip or .7z (with its parent set's beside it if your
   collection keeps the shared files there) or a folder of its files. The launcher checks every file and says which
-  is missing or different. **Other regions** of the same release work too, played as the board plays in that region:
-  the Marvel games', Super Gem Fighter's (*Pocket Fighter* in Japan), Puzzle Fighter's, Alpha's, Alpha 3's, Super
-  Turbo's, Alien vs. Predator's, Giga Wing's, Progear's and Dimahoo's, and Hyper Fighting's and Final Fight's Japanese
-  ones; each game's page names them, and has a **Region** list when you have several. Other revisions don't work: each port is made from one version's program.
+  is missing or different. **Other regions** of the same release work too for many games, played as the board plays in
+  that region, and so do strygo's patches from [arcadepatches.com](https://arcadepatches.com/): **[every region and patch
+  supported](docs/VERSIONS.md)**. Other revisions don't work: each port is made from one version's program.
   Vampire Savior Definitive needs both `vsavj` and `vsav2`, and shows the first
   Darkstalkers', Night Warriors', Alpha's, Alpha 2's, Alpha 3's, Super Turbo's, Super Gem Fighter's, Cyberbots' and five Marvel
   games' stages with `dstlk`, `nwarr`, `sfa`, `sfa2u`, `sfa3u`, `ssf2xjr1`, `msh`, `xmvsf`, `mshvsf`, `mvsc`, `xmcota`,
