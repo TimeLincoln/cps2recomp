@@ -11,7 +11,7 @@ widescreen, online play, a stage to start at, score attack and a stage viewer.
 > **Beta.** Its code is checked instruction by instruction, and every stage has been started, but nobody has played
 > it from start to end by hand yet.
 
-**No game files are included.** You need your own copy of the game: the arcade ROM set `captcomm` (World 911202), from
+**No game files are included.** You need your own copy of the game: the arcade ROM set `captcomm` (World 911202) or `captcommj` (Japan 911202), from
 a board you own. This project cannot help you get one.
 
 This project is not affiliated with, endorsed by, or sponsored by Capcom. *Captain Commando* is a trademark of Capcom.

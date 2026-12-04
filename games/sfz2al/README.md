@@ -155,7 +155,7 @@ whose page has the [whole story](../sfa2/README.md#custom-colours); the folder i
 
 - The ROM set `sfz2al` (*Street Fighter Zero 2 Alpha*, Asia 960826): `sfz2al.zip` or a folder with the set's files,
   including `sfz2al.key`. The launcher checks every file by checksum and tells you which is missing or different.
-  Sets of other regions and revisions are refused, but for its three patches
+  Japan's `sfz2alj` (960805) plays too, as [a version of its own](../sfz2alj/README.md). Other sets are refused, but for this one's three patches
   ([in English](#in-english), [Gold](#street-fighter-alpha-2-gold), [EX](#street-fighter-alpha-2-ex)): the port is made from this one version's program.
 - One of: macOS 13 or later (Apple silicon or Intel); Linux x86_64 or SteamOS; Windows 10 or 11, 64-bit.
 - A gamepad or stick with six buttons is recommended.

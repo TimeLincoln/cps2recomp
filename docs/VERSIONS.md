@@ -1,6 +1,6 @@
 # Regions and patches
 
-Every ROM set CPS-2 Recomp plays: 88 of Capcom's and 39 patched ones, and 2 mods. No game files and no patches are
+Every ROM set CPS-2 Recomp plays: 97 of Capcom's and 39 patched ones, and 2 mods. No game files and no patches are
 included.
 
 <!-- Made by tools/versions.py from games/*/game.cfg and games/*/patched/*.cfg: change those, not this. -->
@@ -47,6 +47,7 @@ regions: they run on the same program, and play as the board plays in that regio
 | [Marvel vs. Capcom](../games/mvsc/README.md) | `mvsc` (Europe 980123) | `mvscu` (USA 980123), `mvscj` (Japan 980123), `mvsca` (Asia 980123), `mvsch` (Hispanic 980123), `mvscb` (Brazil 980123) |
 | [X-Men vs. Street Fighter](../games/xmvsf/README.md) | `xmvsf` (Europe 961004) | `xmvsfur1` (USA 961004), `xmvsfjr2` (Japan 961004), `xmvsfar1` (Asia 961004), `xmvsfh` (Hispanic 961004) |
 | [X-Men vs. Street Fighter Japan](../games/xmvsfj/README.md) | `xmvsfj` (Japan 970113) | – |
+| [X-Men vs. Street Fighter Japan 960910](../games/xmvsfjr3/README.md) | `xmvsfjr3` (Japan 960910) | – |
 | [X-Men: Children of the Atom](../games/xmcota/README.md) | `xmcota` (Europe 950331) | `xmcotah` (Hispanic 950331), `xmcotab` (Brazil 950331) |
 
 ### Slam Masters
@@ -65,7 +66,9 @@ regions: they run on the same program, and play as the board plays in that regio
 | [Street Fighter Alpha 2](../games/sfa2/README.md) | `sfa2u` (USA 960430) | – |
 | [Street Fighter Alpha 2 Japan](../games/sfz2j/README.md) | `sfz2j` (Japan 960430) | – |
 | [Street Fighter Alpha 3](../games/sfa3/README.md) | `sfa3u` (USA 980904) | `sfa3` (Europe 980904), `sfz3a` (Asia 980904), `sfa3h` (Hispanic 980904) |
+| [Street Fighter Alpha 3 Japan](../games/sfz3jr1/README.md) | `sfz3jr1` (Japan 980727) | – |
 | [Street Fighter Zero 2 Alpha](../games/sfz2al/README.md) | `sfz2al` (Asia 960826) | – |
+| [Street Fighter Zero 2 Alpha Japan](../games/sfz2alj/README.md) | `sfz2alj` (Japan 960805) | – |
 
 ### Street Fighter II
 
@@ -74,6 +77,7 @@ regions: they run on the same program, and play as the board plays in that regio
 | [Hyper Street Fighter II](../games/hsf2/README.md) | `hsf2` (USA 040202) | `hsf2a` (Asia 040202), `hsf2j` (Japan 040202) |
 | [Street Fighter II Champion Edition](../games/sf2ce/README.md) | `sf2ce` (World 920513) | – |
 | [Street Fighter II Champion Edition Japan](../games/sf2cej/README.md) | `sf2cejb` (Japan 920513) | – |
+| [Street Fighter II Champion Edition Japan 920803](../games/sf2cejc/README.md) | `sf2cejc` (Japan 920803) | – |
 | [Street Fighter II Hyper Fighting](../games/sf2hf/README.md) | `sf2hf` (World 921209) | `sf2hfj` (Japan 921209) |
 | [Street Fighter II The World Warrior](../games/sf2/README.md) | `sf2` (World 910522) | – |
 | [Super Street Fighter II](../games/ssf2/README.md) | `ssf2` (World 931005) | – |
@@ -85,18 +89,21 @@ regions: they run on the same program, and play as the board plays in that regio
 | --- | --- | --- |
 | [Alien vs. Predator](../games/avsp/README.md) | `avspu` (USA 940520) | `avsp` (Europe 940520), `avspj` (Japan 940520), `avspa` (Asia 940520), `avsph` (Hispanic 940520) |
 | [Cadillacs and Dinosaurs](../games/dino/README.md) | `dino` (World 930201) | – |
-| [Captain Commando](../games/captcomm/README.md) | `captcomm` (World 911202) | – |
+| [Cadillacs and Dinosaurs Japan](../games/dinoj/README.md) | `dinoj` (Japan 930201) | – |
+| [Captain Commando](../games/captcomm/README.md) | `captcomm` (World 911202) | `captcommj` (Japan 911202) |
 | [Cyberbots: Fullmetal Madness](../games/cybots/README.md) | `cybots` (Europe 950424) | – |
 | [Cyberbots: Fullmetal Madness Japan](../games/cybotsj/README.md) | `cybotsj` (Japan 950420) | – |
 | [Dimahoo](../games/dimahoo/README.md) | `dimahoou` (USA 000121) | `dimahoo` (Europe 000121), `gmahou` (Japan 000121) |
 | [Final Fight](../games/ffight/README.md) | `ffight` (World, set 1) | `ffightj` (Japan) |
 | [Ghouls n Ghosts](../games/ghouls/README.md) | `ghouls` (World) | – |
-| [Giga Wing](../games/gigawing/README.md) | `gigawing` (USA 990222) | `gigawinga` (Asia 990222), `gigawingh` (Hispanic 990222), `gigawingb` (Brazil 990222) |
+| [Ghouls n Ghosts Japan](../games/daimakair/README.md) | `daimakair` (Japan Resale Ver.) | – |
+| [Giga Wing](../games/gigawing/README.md) | `gigawing` (USA 990222) | `gigawinga` (Asia 990222), `gigawingh` (Hispanic 990222), `gigawingb` (Brazil 990222), `gigawingj` (Japan 990223) |
 | [Progear](../games/progear/README.md) | `progearu` (USA 010117) | `progeara` (Asia 010117) |
 | [Progear Japan](../games/progearj/README.md) | `progearj` (Japan 010117) | – |
 | [Super Gem Fighter Mini Mix](../games/pocket_fighter/README.md) | `sgemf` (USA 970904) | `pfghtj` (Japan 970904), `sgemfa` (Asia 970904), `sgemfh` (Hispanic 970904) |
 | [Super Puzzle Fighter II Turbo](../games/puzzle_fighter/README.md) | `spf2t` (Europe 960529) | `spf2ta` (Asia 960529) |
 | [The Punisher](../games/punisher/README.md) | `punisheru` (USA 930422) | – |
+| [The Punisher Japan](../games/punisherj/README.md) | `punisherj` (Japan 930422) | – |
 
 ## Patches
 

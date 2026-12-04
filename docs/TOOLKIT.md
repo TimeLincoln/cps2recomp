@@ -199,7 +199,7 @@ region_at = 001078
 One line a set: its name, MAME's name for it, its program files and its key (a CPS-1's is empty); the graphics, the
 sound and the samples are the game's own set's. A set with graphics of its own has them as a fifth part (Hyper Fighting's
 Japanese title), and its program's byte-wide chips are joined in pairs, `even:crc+odd:crc` (Final Fight's Japanese board). `machine/romset.cpp` reads the set the player chose (the zip or folder named for one of
-them comes first; then the game's own; then the others), and `RomSet::set` says which. With `region_at`, the
+them comes first; then the game's own; then the others), and `RomSet::set` says which. With `region_at` (a `move.w` or `move.b #region,d16(a5)`), the
 translated code has the game's own set's region in it, so the port hooks the instruction after it and gives the
 variable the value the program has there as it runs (`port/main.cpp`, `RegisterRegion`). Online, two sets of the game
 play together, as the host's: `online_words` lists the program's words where the game's sets differ as the game
@@ -209,7 +209,7 @@ only in the cipher's other view, which the game mostly never reads; the list has
 words that differ both ways (the region, checksums, Super Turbo's revised tables), the bytes a ROM check adds up
 (every 4,095th of each 512 KB, as on the chips: the Marvel games at boot, the Alpha games, Gem Fighter and Puzzle
 Fighter), and data read pc-relative, so deciphered, where the keys differ (a Super Turbo jump table at 06CCB2 read
-past its end). Repeated `online_words` lines add up. Two sets that still come apart online stop the match as a desync
+past its end), and code read as data past a table's end (Giga Wing: found by logging every word it reads). Repeated `online_words` lines add up, and `0BBECE-0C09DE` is a range. Two sets that still come apart online stop the match as a desync
 does; `JOIN_ROM=<set> make GAME=<id> check-online` plays one set against another, and bisecting which of the other
 set's words the joining side needs (the host's `--record` replayed on each) finds the missing ones.
 

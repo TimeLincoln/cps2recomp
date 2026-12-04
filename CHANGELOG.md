@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Nine more Japanese versions**, in their games' tiles, in the **Version** or **Region** list, with what those games have: *Cadillacs: Kyouryuu
+  Shin Seiki* (`dinoj`, 930201), *The Punisher* (`punisherj`, 930422), *Daimakaimura* (`daimakair`, the resale version, with a stage
+  to start at), *Street Fighter II′* (`sf2cejc`, 920803), *X-Men vs. Street Fighter* (`xmvsfjr3`, 960910), *Street Fighter Zero 2 Alpha*
+  (`sfz2alj`, 960805), *Street Fighter Zero 3* (`sfz3jr1`, 980727), *Captain Commando* (`captcommj`, 911202) and *Giga Wing* (`gigawingj`,
+  990223). [All the versions](docs/VERSIONS.md) this plays.
+- **Giga Wing online** between two regions' sets no longer comes apart.
 - **Akishop PS360+ arcade sticks on Windows** work without Set up buttons, with the lever as the d-pad or the left stick:
   the layout they had gave no directions with the left stick, and Down and Right for Down. A stick set up before needs
   **Reset to default** (launcher > Controllers) to use it.

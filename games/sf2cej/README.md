@@ -64,8 +64,8 @@ and the rest work as on the [Super Turbo page](../ssf2t/README.md), with these d
 ## What you need
 
 - The ROM set `sf2cejb` (*Street Fighter II′: Champion Edition*, Japan 920513): `sf2cejb.zip` or a folder with its files.
-  A merged zip with its clones in it works too: the launcher finds each file by checksum. The other
-  Japanese dates (`sf2cej`, 920322, and `sf2cejc`, 920803) are refused.
+  A merged zip with its clones in it works too: the launcher finds each file by checksum. The later
+  `sf2cejc` (920803) plays too, as [a version of its own](../sf2cejc/README.md); the first one, `sf2cej` (920322), is refused.
 - One of: macOS 13 or later; Linux x86_64 or SteamOS; Windows 10 or 11, 64-bit.
 - A gamepad or stick with six buttons is recommended.
 

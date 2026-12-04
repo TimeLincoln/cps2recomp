@@ -18,8 +18,8 @@ Turbo's sources (`sources = ssf2t`) with a `family.h` of its own.
 - **The introduction** is about 100 frames sooner than the World's, so one of Side art's pictures is at another frame.
 - **Translated code**: the World's entries moved by portmap, then `make explore` and recorded runs: 3,094 entries, 53,067
   instructions. Like the World's it runs small routines it writes into video RAM, which only the interpreter can run.
-- **Versions**: `version_of = sf2ce` has the launcher list it in Champion Edition's tile. The other Japanese dates,
-  `sf2cej` (920322) and `sf2cejc` (920803), are other programs and are refused.
+- **Versions**: `version_of = sf2ce` has the launcher list it in Champion Edition's tile. Of the other Japanese
+  dates, `sf2cejc` (920803) is [a game of its own](../sf2cejc/PROGRESS.md), and `sf2cej` (920322), another program, is refused.
 
 ## The checks (2026-12-03)
 
