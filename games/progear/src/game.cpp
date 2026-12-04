@@ -42,7 +42,7 @@ namespace {
                 g_title.frames = 0;
             }
             const uint16_t mode = Ram16(kMode);
-            const bool there = mode != kModeWarning && mode != kModeLogos;
+            const bool there = !Starting() && mode != kModeLogos;
             if (g_title.skipping && (there || ++g_title.frames > 6000)) {
                 g_title.skipping = false;
             }
@@ -139,7 +139,7 @@ namespace {
     // (06C202: task 2 for player 1, 3 for player 2, a slot of 0x40 bytes each from FF2912, the second word the player),
     // and the ship put where that leaves it across.
     void StartShips() {
-        if (!g_shipsWanted || Ram16(kMode) != kModePlay) {
+        if (!g_shipsWanted || !Playing()) {
             return;
         }
         g_shipsWanted = false;
@@ -160,7 +160,7 @@ namespace {
     }
 
     void Cheats() {
-        if (Ram16(kMode) != kModePlay) {
+        if (!Playing()) {
             return;
         }
         for (int n = 0; n < kPlayers2; n++) {
@@ -200,10 +200,12 @@ void RegisterGame() {
                              "the logos are run unseen.",
                              0});
     // (on the Game page, not Sound: online, both machines' sound boards have to be asked for the same, so it is the host's)
-    game.features.push_back({"japanese_voices", "Game", "Japanese voices",
-                             "The characters speak, as in the Japanese version: their voices are in every version's ROMs, and the others "
-                             "leave them out.",
-                             0});
+    if constexpr (family::kVoicesLeftOut) {
+        game.features.push_back({"japanese_voices", "Game", "Japanese voices",
+                                 "The characters speak, as in the Japanese version: their voices are in every version's ROMs, and the others "
+                                 "leave them out.",
+                                 0});
+    }
     game.features.push_back({"infinite_ships", "Cheats", "Infinite ships", "A player who loses a ship always has another."});
     game.features.push_back({"infinite_bombs", "Cheats", "Infinite bombs", "A bomb goes off without being used up."});
     game.features.push_back({"invincible", "Cheats", "Invincibility", "Player 1's ship is never hit."});
@@ -214,8 +216,10 @@ void RegisterGame() {
     AddHook(HookAt(kGameBegins), "GameBegins", GameBegins);
     AddHook(HookAt(kShipHitTaken), "ShipHit", ShipHit);
     AddHook(HookAt(kBombTaken), "BombTaken", BombTaken);
-    AddHook(HookAt(kVoice), "Voice", Voice);
-    AddHook(HookAt(kVoiceSequence), "VoiceSequence", VoiceSequence);
+    if constexpr (family::kVoicesLeftOut) {
+        AddHook(HookAt(kVoice), "Voice", Voice);
+        AddHook(HookAt(kVoiceSequence), "VoiceSequence", VoiceSequence);
+    }
     game.beforeFrame = ModesBeforeFrame;
     game.frame = Frame;
     game.state = State;

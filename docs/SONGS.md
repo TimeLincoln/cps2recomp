@@ -10,6 +10,7 @@ no name for yet by number.
 
 - [Alien vs. Predator](#alien-vs-predator) (23)
 - [Cadillacs and Dinosaurs](#cadillacs-and-dinosaurs) (28)
+- [Captain Commando](#captain-commando) (31)
 - [Cyberbots: Fullmetal Madness](#cyberbots-fullmetal-madness) (32)
 - [Darkstalkers](#darkstalkers) (22)
 - [Dimahoo](#dimahoo) (16)
@@ -21,6 +22,7 @@ no name for yet by number.
 - [Marvel vs. Capcom](#marvel-vs-capcom) (28)
 - [Night Warriors](#night-warriors) (24)
 - [Progear](#progear) (10)
+- [Progear Japan](#progear-japan) (10)
 - [Street Fighter Alpha](#street-fighter-alpha) (37)
 - [Street Fighter Alpha 2](#street-fighter-alpha-2) (59)
 - [Street Fighter Alpha 3](#street-fighter-alpha-3) (44)
@@ -103,6 +105,42 @@ no name for yet by number.
 | `fanfare_1e` | `1E` | A short fanfare (where it plays is not known yet) (played once) |
 | `fanfare_22` | `22` | A piece the board plays once (where is not known yet) (played once) |
 | `fanfare_26` | `26` | A short fanfare (where it plays is not known yet) (played once) |
+
+## Captain Commando
+
+| File name | Number | What it is |
+|---|---|---|
+| `player_select` | `8E` | Player Select |
+| `player_chosen` | `91` | Player Chosen (played once) |
+| `stage_1_start` | `80` | Stage 1 (Start) (played once) |
+| `stage_1` | `81` | Stage 1 |
+| `stage_1_boss` | `93` | Stage 1 (Boss) |
+| `stage_2` | `82` | Stage 2 |
+| `stage_2_boss` | `94` | Stage 2 (Boss) |
+| `stage_3` | `83` | Stage 3 |
+| `stage_3_boss` | `95` | Stage 3 (Boss) |
+| `stage_4` | `84` | Stage 4 |
+| `stage_4_boss` | `96` | Stage 4 (Boss) |
+| `stage_4_last` | `9C` | Stage 4 (Last part) |
+| `stage_5` | `85` | Stage 5 |
+| `stage_5_boss` | `97` | Stage 5 (Boss) |
+| `stage_6` | `86` | Stage 6 |
+| `stage_6_boss` | `98` | Stage 6 (Boss) |
+| `stage_7` | `87` | Stage 7 |
+| `stage_7_boss` | `99` | Stage 7 (Boss) |
+| `stage_8` | `88` | Stage 8 |
+| `stage_8_boss` | `9A` | Stage 8 (Boss) |
+| `stage_9` | `89` | Stage 9 |
+| `stage_9_second` | `9B` | Stage 9 (Second part) |
+| `stage_9_boss` | `9D` | Stage 9 (Boss) |
+| `continue` | `8B` | Continue |
+| `game_over` | `8C` | Game Over (played once) |
+| `theme_8a` | `8A` | Theme 8A |
+| `theme_8d` | `8D` | Theme 8D |
+| `theme_8f` | `8F` | Theme 8F |
+| `theme_90` | `90` | Theme 90 |
+| `theme_9e` | `9E` | Theme 9E |
+| `theme_9f` | `9F` | Theme 9F |
 
 ## Cyberbots: Fullmetal Madness
 
@@ -419,6 +457,10 @@ no name for yet by number.
 | `boss` | `02` | A boss (stages 1 to 4) |
 | `last_boss` | `0C` | The last boss (stage 5) |
 | `stage_clear` | `09` | A stage cleared (played once) |
+
+## Progear Japan
+
+The same songs as [Progear](#progear).
 
 ## Street Fighter Alpha
 

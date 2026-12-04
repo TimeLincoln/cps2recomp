@@ -284,6 +284,25 @@ RomList ParseRomList(const char *program, const char *graphics, const char *soun
             if (word.rfind("pairs=", 0) == 0) {
                 list.board.programPairs = atoi(word.c_str() + 6);
             }
+            // (hex register offsets, commas between: Board::multiply and players34)
+            auto offsets = [&word](const char *key, uint8_t *to, int count) {
+                const size_t length = strlen(key);
+                if (word.compare(0, length, key) != 0) {
+                    return;
+                }
+                const char *at = word.c_str() + length;
+                for (int n = 0; n < count; n++) {
+                    char *end;
+                    const unsigned long value = strtoul(at, &end, 16);
+                    if (end == at) {
+                        return;
+                    }
+                    to[n] = static_cast<uint8_t>(value & 0x3E);
+                    at = *end == ',' ? end + 1 : end;
+                }
+            };
+            offsets("mult=", list.board.multiply, 4);
+            offsets("in34=", list.board.players34, 2);
         }
     }
     if (list.board.cps1) {
@@ -718,6 +737,7 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
     // A CPS-1's sound program is enciphered (Kabuki): its key is worked out from the program itself (kabuki.h). The
     // classic CPS-1's is not
     set.soundOpcodes.clear();
+    set.soundRaw.clear();
     if (list.board.cps1 && list.board.qsound) {
         KabukiKey kabuki;
         if (set.soundProgram.size() < 0x8000 || !FindKabukiKey(set.soundProgram.data(), set.soundProgram.size(), kabuki)) {
@@ -725,6 +745,7 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
             return false;
         }
         set.soundOpcodes.resize(0x8000);
+        set.soundRaw.assign(set.soundProgram.begin(), set.soundProgram.begin() + 0x8000);
         std::vector<uint8_t> plain(0x8000);
         KabukiDecode(set.soundProgram.data(), 0x8000, kabuki, set.soundOpcodes.data(), plain.data());
         std::copy(plain.begin(), plain.end(), set.soundProgram.begin());

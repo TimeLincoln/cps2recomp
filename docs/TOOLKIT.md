@@ -296,7 +296,8 @@ both by address), and no ROM set carries the key. `machine/kabuki.*` works it ou
 set is loaded: Capcom's QSound programs all start the same way, and every Kabuki key's swap keys are orders of 0-7,
 so a search that splits the cipher's two halves leaves a few thousand candidates, of which one deciphers into code
 that can be followed from its start without a fault. The Z80 reads opcodes through `Z80Bus::ReadOpcode`, and
-`tools/recompz80.py` takes the opcode image (`--opcodes`). A CPS-1 board's graphics PAL maps tile numbers to ROMs; the
+`tools/recompz80.py` takes the opcode image (`--opcodes`). The 68000 sees the same ROM at F00000, a byte to
+a word, and it sees it as the chip has it, enciphered: Slam Masters adds some of those bytes up to find its own tables. A CPS-1 board's graphics PAL maps tile numbers to ROMs; the
 QSound games here have them in order; a game whose PAL does not gives its map as `gfx_map` (below).
 
 ## Board options and cheats from game.cfg
@@ -323,7 +324,15 @@ python3 tools/check_config_features.py --output work/config-feature-check
 
 Classic CPS-1 configuration additionally supports `cpu_clock = 10` or `12`, three hexadecimal `dip` bytes,
 `gfx_map`, `pairs=N` after the board as for `cps1`, `/be` for a program file of words high byte first, and graphics
-files joined with `+` (a group of byte-wide files side by side; a program's pairs are `pairs=N`, never `+`).
+files joined with `+` (a group of byte-wide files side by side). A program's byte-wide pairs may be joined with `+` too,
+even bytes + odd bytes, anywhere in the list: for a board whose pairs and files of words are mixed (Captain Commando's:
+`program = cce_23f.8f:… cc_22f.7f:… cc_24f.9e:…+cc_28f.9f:…`). `pairs=N` still says the first N pairs the short way; use one or the other.
+Two more things a board may say after its name, as hexadecimal offsets from 800100, commas between:
+
+- `mult=06,04,02,00`: the CPS-B chip's multiplier, where the board has it elsewhere than the chip's own 00,02,04,06: its
+  two factors, then the product's low and high words.
+- `in34=36,38`: the registers players 3 and 4 are read at, on a classic board with a four-player cabinet.
+
 The shared loader retains alternate-set selection. CPS-1 QSound boards retain their pre-existing DIP defaults.
 YM2151 and OKI state is saved for rollback; state version 10 follows version 9's guest board.
 
