@@ -85,6 +85,9 @@ void RegisterChoosing() {
     if (!family::kTurbo) {
         return; // (Super Street Fighter II has no hidden characters)
     }
+    if (IsEx()) {
+        return; // (Akuma has a cell of his own there, and two buttons at once choose one of the colours it adds)
+    }
     AddHook(HookAt(At(0x00EA5C)), "Chose", Chose);
     AddHook(HookAt(At(0x00E93A)), "ChoiceFinal", Final);
     TheGame().features.push_back({"hidden_characters", "Game", "Hidden characters",

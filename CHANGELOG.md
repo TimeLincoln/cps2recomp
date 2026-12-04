@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Super Street Fighter II EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/ssf2-ex/), USA and Japan: *Super
+  Street Fighter II Turbo* with Akuma on the character screen, the three bonus stages, two more colours a fighter and a console
+  mode, with everything this port adds. Its kit makes `ssf2tuc.zip` and `ssf2xuc.zip` from your own `ssf2xj` set.
 - **Street Fighter Zero 2**, the Japanese version of *Street Fighter Alpha 2* (`games/sfz2j`, `sfz2j`, 960430), with what the USA
   release has, in that game's tile, in the **Version** list. And **its English Restoration**, strygo's patch from
   [arcadepatches.com](https://arcadepatches.com/sfa2-restoration/): every win quote, story and ending page in English, and Evil Ryu,
