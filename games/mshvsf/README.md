@@ -200,7 +200,8 @@ menu shows the board's own values.
 - The ROM set `mshvsf` (*Marvel Super Heroes Vs. Street Fighter*, Europe 970625): `mshvsf.zip` or a folder with the
   set's files, including `mshvsf.key`. The launcher checks every file by checksum and tells you which is missing or
   different. The same release's other sets work too, each as the board plays in its region: `mshvsfu1` (USA 970625),
-  `mshvsfj2` (Japan 970625), `mshvsfh` (Hispanic 970625), `mshvsfa` (Asia 970625) and `mshvsfb1` (Brazil 970625). Other
+  `mshvsfj2` (Japan 970625), `mshvsfh` (Hispanic 970625), `mshvsfa` (Asia 970625) and `mshvsfb1` (Brazil 970625). Japan's
+  later `mshvsfj` (970707) plays too, as [a version of its own](../mshvsfj/README.md), and with it the EX patch. Other
   revisions are refused: the port is made from this program, and its features use addresses found in it.
 - One of: macOS 13 or later (Apple silicon or Intel); Linux x86_64 or SteamOS; Windows 10 or 11, 64-bit.
 - A gamepad or stick with six buttons is recommended (and one more for Start, for the hidden characters).

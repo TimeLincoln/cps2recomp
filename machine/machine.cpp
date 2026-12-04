@@ -1166,16 +1166,24 @@ bool Machine::LeaveSoundRequest(const uint8_t request[16]) {
 
 // The classic CPS-1's Z80 map (as MAME's CPS-1 driver records it): ROM, a bank of it, its RAM, the YM2151, the OKI
 // and the 68000's two latches
-// Only the multiplier operands need trial side effects. RAM writes stay in the checker's overlay;
+// Only the multiplier operands and a QSound CPS-1's settings memory (which answers a bit at a time, as it is clocked: a
+// block that writes its lines and reads the bit needs it to) need trial side effects. RAM writes stay in the checker's overlay;
 // sound requests, video writes and other I/O are applied once by the reference interpreter.
 void Machine::BeginCheck() {
     m_checkFactors[0] = cpsB[m_roms.board.multiply[0] / 2];
     m_checkFactors[1] = cpsB[m_roms.board.multiply[1] / 2];
+    if (m_cps1) {
+        m_checkEeprom = eeprom;
+    }
 }
 void Machine::CheckWrite(uint32_t address, unsigned size, uint32_t value) {
     if (!m_cps1) return;
     const unsigned bytes = 1u << size;
     for (unsigned i = 0; i < bytes; ++i) {
+        if (((address + i) & 0xFFFFFF) == 0xF1C007) {
+            const uint8_t lines = static_cast<uint8_t>(value >> (8 * (bytes - 1 - i)));
+            eeprom.SetLines(lines & 0x80, lines & 0x40, lines & 0x01);
+        }
         const uint32_t at = ((address + i) & 0xFFFFFF) & ~0x4000u;
         const uint32_t word0 = at & 0x3E;
         if (at < 0x800140 || at >= 0x800180 || (word0 != m_roms.board.multiply[0] && word0 != m_roms.board.multiply[1])) continue;
@@ -1188,6 +1196,9 @@ void Machine::CheckWrite(uint32_t address, unsigned size, uint32_t value) {
 void Machine::EndCheck() {
     cpsB[m_roms.board.multiply[0] / 2] = m_checkFactors[0];
     cpsB[m_roms.board.multiply[1] / 2] = m_checkFactors[1];
+    if (m_cps1) {
+        eeprom = m_checkEeprom;
+    }
 }
 
 uint8_t Machine::ReadClassic(uint16_t address) {
