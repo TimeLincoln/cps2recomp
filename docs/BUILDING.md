@@ -28,6 +28,7 @@ the build tells you which one is missing or different.
 | [Night Warriors](../games/nwarr/README.md) | `nwarr` | `nwarr` (Europe 950316) |
 | [Night Warriors (Japan)](../games/vhuntj/README.md) | `vhuntj` | `vhuntj` (Japan 950316) |
 | [Cyberbots](../games/cybots/README.md) | `cybots` | `cybots` (Europe 950424) |
+| [Cyberbots (Japan)](../games/cybotsj/README.md) | `cybotsj` | `cybotsj` (Japan 950420) |
 | [Vampire Savior](../games/vampire_savior/README.md) | `vampire_savior` | `vsavj` (Japan 970519) |
 | [Super Gem Fighter Mini Mix](../games/pocket_fighter/README.md) | `pocket_fighter` | `sgemf` (USA 970904) |
 | [X-Men: Children of the Atom](../games/xmcota/README.md) | `xmcota` | `xmcota` (Euro 950331) |
