@@ -138,9 +138,9 @@ void RegisterBattle() {
     d.healthBack = 0x30;
     d.stages = kStages;
     d.stageToRound = 1100; // (counted: 921 for most stages, 1,046 for Fetus of God, and a few)
-    d.characterSpan = kCharacterSpan;
+    d.characterSpan = CharacterSpan();
     d.choosable = [](int number) { return Choosable(number); };
-    d.rosterNumber = [](int choice) { return choice >= 1 && choice <= static_cast<int>(std::size(kRoster)) ? kRoster[choice - 1].number : -1; };
+    d.rosterNumber = [](int choice) { return choice >= 1 && choice <= static_cast<int>(Roster().size()) ? Roster()[static_cast<size_t>(choice) - 1].number : -1; };
     d.fighterChoices = RosterChoices({"Random"});
     d.tuneOff = kTuneOff;
     d.inGame = [] { return Ram16(kMode) != 0; };

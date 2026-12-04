@@ -609,6 +609,10 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
         set.window.assign(set.program.begin() + kPlusEnciphered, set.program.end());
         set.program.resize(kPlusEnciphered);
     }
+    if (set.patched) {
+        set.patchedCrc = static_cast<uint32_t>(crc32(0, set.program.data(), static_cast<uInt>(set.program.size())));
+        set.patchedCrc = static_cast<uint32_t>(crc32(set.patchedCrc, set.window.data(), static_cast<uInt>(set.window.size())));
+    }
     if (list.board.cps1) {
         set.opcodes = set.program; // (a CPS-1's program is not enciphered)
     }

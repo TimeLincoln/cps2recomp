@@ -206,6 +206,10 @@ public:
     const uint8_t *ObjectsToCome() const {
         return &objectRam[m_objectBank ? 0x2000 : 0];
     }
+    const uint8_t *SecondHalfToCome() const { // (of ObjectsToCome)
+        return m_roms.board.plus ? &objectRam[0x4000 + (m_objectBank ? 0x400 : 0)] : nullptr;
+    }
+    static constexpr uint32_t kWindow = 0xA00000; // where a CPS+'s second program ROM is seen (Board::plus)
     std::vector<uint8_t> extraRam;  // 660000-663FFF
     uint8_t soundRam[0x1000] = {};  // shared with the Z80 (its C000-CFFF)
     uint8_t soundRam2[0x1000] = {}; // the Z80's own (F000-FFFF)
@@ -246,7 +250,6 @@ private:
     const RomSet *m_extra = nullptr;
     uint32_t m_extraBase = 0;
     // A CPS+'s second program ROM (Board::plus), and whether its sound program is the large one
-    static constexpr uint32_t kWindow = 0xA00000;
     bool InWindow(uint32_t address) const {
         return address >= kWindow && address - kWindow < m_roms.window.size();
     }

@@ -197,7 +197,8 @@ namespace {
         h = crc32(h, reinterpret_cast<const Bytef *>(GAME_PROGRAM), static_cast<uInt>(strlen(GAME_PROGRAM)));
         h = crc32(h, port.roms.soundProgram.data(), static_cast<uInt>(port.roms.soundProgram.size()));
         if (port.roms.patched) { // (a patched set plays only with the same one: its program is not the game's own)
-            h = crc32(h, port.roms.program.data(), static_cast<uInt>(port.roms.program.size()));
+            const uint32_t own = port.roms.patchedCrc; // (as it was read: custom colours are written over it)
+            h = crc32(h, reinterpret_cast<const Bytef *>(&own), sizeof(own));
         }
         return static_cast<uint32_t>(h);
     }

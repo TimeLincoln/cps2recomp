@@ -259,6 +259,11 @@ it is a game of its own (`games/sf2hf_csl`). To check one:
 - A character the patch adds goes in the lists of the modes only with that set (`PatchedSet()`, `kPatchedCharacters` in
   Zero 2 Alpha's `family.h`), and in the characters the rewrites are checked with.
 
+A patch made for the CPS+, strygo's extension of the CPS-2 (a second program ROM at A00000, 64 MB of graphics, a larger sound
+program: `machine/romset.h`), says `board = cpsplus` in its file, and lists the second ROM last in `program`. Vampire Savior
+Arrange is the first. The second ROM's code is the interpreter's; `Program()` and `InProgram()` reach its data. An object's
+tile has one more bit there: work it out with `native_video::FirstTile`.
+
 The launcher lists it under the game as a mod with its own settings and saves, and says which set is to be played
 (`--patched NAME`, or `none` for the game's own row). Online and in match replays it is known by its set's name, and plays
 only with itself.
