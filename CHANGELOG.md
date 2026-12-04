@@ -13,6 +13,8 @@
   before needs **Set up** once more.
 - **Muscle Bomber Duo: Ultimate Team Battle**, an early version (issue #427, `games/mbombrd`, set `mbombrd`, World 931206): up to four
   players, here or online, with free play, straight to the title and three cheats.
+- **Ring of Destruction: Slammasters II**, an early version (issue #427, `games/ringdest`, set `ringdest`, Europe 940902): two players, here or
+  online, with free play, straight to the title and four cheats. Training mode, the other modes and widescreen are to come.
 - **Saturday Night Slam Masters**, an early version (issue #427, `games/slammast`, set `slammastu`, USA 930713): up to four players,
   here or online, with free play, straight to the title and three cheats. The modes, widescreen and the Board page are to come.
 - **Captain Commando** (issue #309, `games/captcomm`, set `captcomm`, World 911202): four players at once, on one machine or
