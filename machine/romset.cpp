@@ -280,6 +280,25 @@ RomList ParseRomList(const char *program, const char *graphics, const char *soun
             if (word.rfind("pairs=", 0) == 0) {
                 list.board.programPairs = atoi(word.c_str() + 6);
             }
+            // (hex register offsets, commas between: Board::multiply and players34)
+            auto offsets = [&word](const char *key, uint8_t *to, int count) {
+                const size_t length = strlen(key);
+                if (word.compare(0, length, key) != 0) {
+                    return;
+                }
+                const char *at = word.c_str() + length;
+                for (int n = 0; n < count; n++) {
+                    char *end;
+                    const unsigned long value = strtoul(at, &end, 16);
+                    if (end == at) {
+                        return;
+                    }
+                    to[n] = static_cast<uint8_t>(value & 0x3E);
+                    at = *end == ',' ? end + 1 : end;
+                }
+            };
+            offsets("mult=", list.board.multiply, 4);
+            offsets("in34=", list.board.players34, 2);
         }
     }
     if (list.board.cps1) {

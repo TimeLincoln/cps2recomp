@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Captain Commando** (issue #309, `games/captcomm`, set `captcomm`, World 911202): four players at once, on one machine or
+  online, with widescreen stages, free play, a start at any stage, score attack, a stage viewer, a custom soundtrack, side art,
+  the board's settings and cheats.
 - **Street Fighter II: Champion Edition from Japan's ROM set** (`games/sf2cej`, `sf2cejb`), with everything the World
   release has. Its program is laid out differently, so it is a port of its own: in Champion Edition's tile, in the
   **Version** list.

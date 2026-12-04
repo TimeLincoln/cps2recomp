@@ -41,6 +41,12 @@ struct Board {
     // Pairs of files the program list starts with, each the even bytes then the odd ones of the same words (MAME's
     // ROM_LOAD16_BYTE: game.cfg's `board = cps1 pairs=N`); the rest of the list whole words as usual
     int programPairs = 0;
+    // The CPS-B-21's multiplier: the registers of its two factors, then of the product's low and high words (byte
+    // offsets: `board = cps1-classic mult=06,04,02,00`; the defaults are the chip's as it comes)
+    uint8_t multiply[4] = {0x00, 0x02, 0x04, 0x06};
+    // A classic CPS-1 with players 3 and 4 on the C-board: the registers their controls are read at (byte offsets in the
+    // CPS-B's range: `board = cps1-classic in34=36,38`; 0: none, and 800176 gives Street Fighter II's kicks)
+    uint8_t players34[2] = {0, 0};
     // The chip's ID register, which some games check as they start (MAME's first two values for the chip: the
     // register's offset and what it reads; 0: none): two more values after cps_b's nine
     uint8_t idRegister = 0;
@@ -111,7 +117,7 @@ struct RomFile {
     // first)
     bool highFirst = false;
     // Files whose bytes are interleaved, written "a:crc+b:crc...": in the program, a pair whose first gives the even
-    // bytes and second the odd; in the graphics, eight files that each give one byte of the 64-bit words. Empty: one
+    // bytes and second the odd (anywhere in the list: Board::programPairs is only for those it starts with); in the graphics, eight files that each give one byte of the 64-bit words. Empty: one
     // file, this one.
     std::vector<RomFile> parts;
 };
