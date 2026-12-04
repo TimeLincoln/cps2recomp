@@ -717,6 +717,7 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
     // A CPS-1's sound program is enciphered (Kabuki): its key is worked out from the program itself (kabuki.h). The
     // classic CPS-1's is not
     set.soundOpcodes.clear();
+    set.soundRaw.clear();
     if (list.board.cps1 && list.board.qsound) {
         KabukiKey kabuki;
         if (set.soundProgram.size() < 0x8000 || !FindKabukiKey(set.soundProgram.data(), set.soundProgram.size(), kabuki)) {
@@ -724,6 +725,7 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
             return false;
         }
         set.soundOpcodes.resize(0x8000);
+        set.soundRaw.assign(set.soundProgram.begin(), set.soundProgram.begin() + 0x8000);
         std::vector<uint8_t> plain(0x8000);
         KabukiDecode(set.soundProgram.data(), 0x8000, kabuki, set.soundOpcodes.data(), plain.data());
         std::copy(plain.begin(), plain.end(), set.soundProgram.begin());

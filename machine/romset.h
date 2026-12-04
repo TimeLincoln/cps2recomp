@@ -107,6 +107,9 @@ struct RomSet {
     // (a CPS-1 with Kabuki: the sound program's first 0x8000 bytes as the Z80's opcode reads see them; soundProgram
     // has them as its other reads do. Empty: the program is not enciphered.)
     std::vector<uint8_t> soundOpcodes;
+    // (... and as the chip has them, enciphered: the 68000 reads the ROM past the Z80's Kabuki, and Slam Masters works
+    // out where its tables are from the sum of some of it)
+    std::vector<uint8_t> soundRaw;
 };
 
 // One file of the set and its CRC32
