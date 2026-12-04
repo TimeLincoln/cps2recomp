@@ -22,6 +22,7 @@ no name for yet by number.
 - [Marvel vs. Capcom](#marvel-vs-capcom) (28)
 - [Night Warriors](#night-warriors) (24)
 - [Progear](#progear) (10)
+- [Progear Japan](#progear-japan) (10)
 - [Street Fighter Alpha](#street-fighter-alpha) (37)
 - [Street Fighter Alpha 2](#street-fighter-alpha-2) (59)
 - [Street Fighter Alpha 3](#street-fighter-alpha-3) (44)
@@ -456,6 +457,10 @@ no name for yet by number.
 | `boss` | `02` | A boss (stages 1 to 4) |
 | `last_boss` | `0C` | The last boss (stage 5) |
 | `stage_clear` | `09` | A stage cleared (played once) |
+
+## Progear Japan
+
+The same songs as [Progear](#progear).
 
 ## Street Fighter Alpha
 
