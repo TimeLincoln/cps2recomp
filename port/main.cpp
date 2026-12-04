@@ -1296,11 +1296,10 @@ bool Port::Init(std::string &error) {
         error = "--cpu: native, blocks, interp or check";
         return false;
     }
-    // (a patched set's own sound program: the interpreter, run as the translated code is)
+    // (a patched set's own sound program: the interpreter alone. Not as the translated code is run, block by block: those are
+    // the game's own program's blocks, and a loop of this one inside one of them would never end)
     if (roms.patchedSound) {
-        if (machine->soundMode != Z80::Mode::Interpreter) {
-            machine->soundMode = Z80::Mode::Blocks;
-        }
+        machine->soundMode = Z80::Mode::Interpreter;
         opt.sound = "z80";
     }
     // The sound program as ordinary code where there is one for it, unless the Z80's code is what is being

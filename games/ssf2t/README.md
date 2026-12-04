@@ -176,6 +176,14 @@ and the test menu shows the board's own values.
 | Continue | Off, On | On |
 | Demo sound | Off, On | Off |
 
+## Grand Master Challenge, in English
+
+[Super Street Fighter II Turbo: Grand Master Challenge](https://arcadepatches.com/ssf2t-gmc/) by Steve Gordon (strygo) is Japan's
+Super Street Fighter II X in English: its win quotes, continue tips, full endings and Akuma's lines. The patch is not included: its kit makes `ssf2tgmc.zip` from your own `ssf2xj.zip`, as its readme says. Show it to the launcher; it is then
+in the Version list on this game, with everything this port adds. Version rc5 is the one supported.
+
+![A win quote in Grand Master Challenge](../../docs/screenshots/ssf2t/restoration.png)
+
 ## What you need
 
 - The ROM set `ssf2xjr1` (*Super Street Fighter II X: Grand Master Challenge*, Japan 940223): `ssf2xjr1.zip` or a folder

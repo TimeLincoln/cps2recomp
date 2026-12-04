@@ -264,6 +264,13 @@ listing.
 - Measured with the filling off (`SFA3_NO_FILL`): 13 stages had unpainted columns at an end; with the planes moved, 2
   (Ken's 10, Akuma's 7) and Sagat's and Dhalsim's left to the filling. With it on, 0 on all 26.
 
+## The English Restoration (`patched/`)
+
+- `sfa3ru` and `sfz3rj` (rc7), of `sfz3j`: made from the Japanese set, whose code is this game's but for a few words.
+- No change is inside a rewritten routine or at an address the sources name.
+- Checked 2026-12-04: `--cpu native` and `--cpu blocks` the same over versus (12,000 frames) and the ladder (42,000);
+  `--video check` over versus; online's rollback.
+
 ## Checks
 
 Run on 2026-10-25, macOS (Apple silicon), each alone:
