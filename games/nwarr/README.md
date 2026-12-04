@@ -99,7 +99,8 @@ PalMod is read too (not yet tried with PalMod itself).
 
 - The ROM set `nwarr` (*Night Warriors: Darkstalkers' Revenge*, Europe 950316): `nwarr.zip` or a folder with the set's
   files, including `nwarr.key`. The launcher checks every file by checksum and tells you which is missing or
-  different.
+  different. The Japanese `vhuntj` (*Vampire Hunter*, 950316) plays too, as [a version of its own](../vhuntj/README.md), and with it the
+  English Restoration patch.
 - One of: macOS 13 or later (Apple silicon or Intel); Linux x86_64 or SteamOS; Windows 10 or 11, 64-bit.
 - A gamepad or stick with six buttons is recommended.
 
