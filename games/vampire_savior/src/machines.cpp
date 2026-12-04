@@ -84,12 +84,10 @@ bool IsShadow(uint32_t tile, uint16_t attributes) {
 bool NotTheStage(uint32_t tile, uint16_t attributes) {
     return (attributes & 0x1F) < 22 || IsShadow(tile, attributes);
 }
-// (and Vampire Savior Arrange's own fighters' faces, two tiles across each)
-constexpr uint32_t kArrangeFaces[2] = {0x1FFA0, 0x1FFA8};
 bool ThePanel(uint32_t tile, uint16_t attributes) {
     // (the players' faces beside the bars are in the players' own colours: told by the panel's tiles)
     return (attributes & 0x1F) < 5 || (tile >= family::kPanelTiles[0] && tile < family::kPanelTiles[1]) ||
-           (Arrange() && tile >= kArrangeFaces[0] && tile < kArrangeFaces[1]);
+           (Arrange() && tile >= family::kArrangeFaces[0] && tile < family::kArrangeFaces[1]);
 }
 bool NotTheFighters(uint32_t tile, uint16_t attributes) {
     return ThePanel(tile, attributes) || ((attributes & 0x1F) >= 22 && !IsShadow(tile, attributes));

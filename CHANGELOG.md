@@ -58,6 +58,12 @@
   Huitzil, Pyron and Dee to choose, in training and the modes too. Its [kit](https://arcadepatches.com/vsav-arrange/) makes
   `vsavs01.zip` from your own `vsavj` and `vsav2` sets and *Vampire: Darkstalkers Collection* disc. It is the first game here
   for the CPS+, strygo's extension of the CPS-2.
+- **Vampire Savior 2 Arrange** and **Night Warriors 2 Arrange** (by strygo too), the collection's other two: Gallon, Aulbath,
+  Sasquatch and Dee in the first; Jedah, Lilith, Q-Bee, B.B. Hood, Dee and new fight rules in the second. Their kits
+  ([Savior 2](https://arcadepatches.com/vsav2-arrange/), [Hunter 2](https://arcadepatches.com/vhunt2-arrange/)) make
+  `vsav2s05.zip` and `vhunt2s02.zip`. All three Arranges play in Japanese as well.
+- Vampire Savior 2 and Vampire Hunter 2: a fighter standing through a hit while flashing another colour keeps that colour,
+  as on the board.
 
 ## 2.2.0
 

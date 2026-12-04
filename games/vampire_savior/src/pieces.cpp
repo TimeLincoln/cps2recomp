@@ -70,7 +70,7 @@ namespace {
     // 07D372. ... of the stage's own table
     void SetStageAnimation(M68K &c) {
         c.a[0] = kStageAnimations;
-        if (Arrange()) { // (its own routine's address, in the instruction at 07D378: it has more stages)
+        if (family::kOwnStageAnimations && Arrange()) { // (its own routine's address, in the instruction at 07D378: it has more stages)
             Call(c, (static_cast<uint32_t>(Code16(c, 0x07D37A)) << 16) | Code16(c, 0x07D37C));
         } else {
             SetLow16(c.d[1], Mem16(c, kStageAnimations + Ram16(kStage)));
