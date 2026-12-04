@@ -49,7 +49,9 @@ check "no file over 512 KB (the README's pictures: 6 MB; the evidence's: 50 MB, 
 check "no names of ports that are still private" "$(grep_files -i -e 'snesrecomp' -e 'fighting.?vipers' -e 'bonkers' -e 'muscle.?march-dev' || true)"
 check "no words that point to where game files or keys are found" "$(grep_files -i -e 'archive\.org' -e 'rom ?sites?\b' -e 'emuparadise' -e 'vimm' -e 'romsfun' -e 'cps2crpt\.c' -e 'torrent' -e 'download (the|a|an) (rom|rom set|key|key file)' || true)"
 check "no submodules" "$(git ls-files -s | awk '$1 == "160000" {print $4}'; [ ! -f .gitmodules ] || echo .gitmodules)"
-check "no patch files" "$(grep -iE '\.(patch|diff)$|(^|/)patches/' "$LIST" || true)"
+# (one exception, the owner's decision: utils/csl-patcher/site/index.html holds BPS patches as base64, the differences between two
+# mods and the player's own set. No other file may hold a BPS or IPS patch that way)
+check "no patch files, nor patches inside other files (but utils/csl-patcher/site/index.html's)" "$(grep -iE '\.(patch|diff|bps|ips|ups|xdelta)$|(^|/)patches/' "$LIST" || true; grep_files -l -e 'QlBTM[A-Za-z0-9+/]{20}' -e 'UEFUQ0[A-Za-z0-9+/]{20}' | grep -vx 'utils/csl-patcher/site/index\.html' || true)"
 check "no emulator's sources in the tree" "$(grep -iE '(^|/)(third_party|vendor|external|deps)/.+/.+|(^|/)(mame|fbneo|fbalpha|musashi|libretro)[^/]*/' "$LIST" || true)"
 # Files of another project's say so in their first lines; each must be one THIRD_PARTY_NOTICES.md lists
 check "files of another project's are only the ones the notices list" "$(grep_files -l -e '^(//|#) *license: *BSD' -e 'SPDX-License-Identifier: (GPL-3\.0-or-later|BSD|MIT|Zlib)' \
