@@ -266,7 +266,8 @@ The second ROM's code is the interpreter's; `Program()` and `InProgram()` reach 
 there: work it out with `native_video::FirstTile`.
 
 The launcher lists it under the game as a mod with its own settings and saves, and says which set is to be played
-(`--patched NAME`, or `none` for the game's own row). Online and in match replays it is known by its set's name, and plays
+(`--patched NAME`, or `none` for the game's own row). A patched set of a game that is another's `version_of` is in the same
+tile as that version. Online and in match replays it is known by its set's name, and plays
 only with itself.
 
 ## A CPS-1 game

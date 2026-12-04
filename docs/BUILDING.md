@@ -31,6 +31,7 @@ the build tells you which one is missing or different.
 | [Marvel Super Heroes](../games/msh/README.md) | `msh` | `msh` (Europe 951024) |
 | [X-Men vs. Street Fighter](../games/xmvsf/README.md) | `xmvsf` | `xmvsf` (Europe 961004) |
 | [Marvel Super Heroes vs. Street Fighter](../games/mshvsf/README.md) | `mshvsf` | `mshvsf` (Europe 970625) |
+| [Marvel Super Heroes vs. Street Fighter (Japan)](../games/mshvsfj/README.md) | `mshvsfj` | `mshvsfj` (Japan 970707) |
 | [Marvel vs. Capcom](../games/mvsc/README.md) | `mvsc` | `mvsc` (Europe 980123) |
 | [Super Puzzle Fighter II Turbo](../games/puzzle_fighter/README.md) | `puzzle_fighter` | `spf2t` (Europe 960529) |
 | [Giga Wing](../games/gigawing/README.md) | `gigawing` | `gigawing` (USA 990222) |

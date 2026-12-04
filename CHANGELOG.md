@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Marvel Super Heroes vs. Street Fighter EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/mshvsf-ex/),
+  USA and Japan: Norimaro, Cyber-Akuma and Apocalypse on the character screen, a console mode, two more colours a fighter
+  and eight speeds, with everything this port adds. Its kit makes `mshvsfex.zip` and `mshvsfej.zip` from your own `mshvsfj` set.
+- **Marvel Super Heroes vs. Street Fighter from Japan's last ROM set** (`games/mshvsfj`, `mshvsfj`, 970707), with Norimaro and
+  everything the European release has, in that game's tile, in the **Version** list.
 - **Open a saved scene from the game**: the in-game menu's **Capture > Saved scenes** lists the game's saved scenes, clips and
   whole stages. Choose one and it opens in your browser, in the scene viewer. The game waits in its menu.
 - **A Tools tab in the launcher**, in place of the Library's Tools drawer: every game's saved scenes, each with its picture,
