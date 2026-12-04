@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Darkstalkers and Night Warriors no longer freeze after a throw** with No damage on, or in training and the other modes without knockouts.
+- **Vampire and Vampire Hunter**, the Japanese versions of *Darkstalkers* and *Night Warriors* (`games/vampj`, `vampj`, 940705, and
+  `games/vhuntj`, `vhuntj`, 950316), with everything the European releases have, in those games' tiles, in the **Version** list. And
+  **their English Restorations**, strygo's patches from [arcadepatches.com](https://arcadepatches.com/): the Japanese win quotes,
+  endings and epilogues in English. Their kits make `vamprest.zip` and `nwarrru.zip` from your own Japanese sets.
 - **More English Restorations** from [arcadepatches.com](https://arcadepatches.com/), by strygo: the Japanese releases of *Super Street Fighter II*, *Super
   Street Fighter II X* (as *Grand Master Challenge*), *Hyper Street Fighter II*, *Street Fighter Zero* and *Street Fighter Zero 3*
   in English. Each kit makes its set from your own Japanese one; the games' READMEs say which.

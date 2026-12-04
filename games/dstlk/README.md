@@ -99,7 +99,8 @@ PalMod itself).
 
 - The ROM set `dstlk` (*Darkstalkers: The Night Warriors*, Europe 940705): `dstlk.zip` or a folder with the set's
   files, including `dstlk.key`. The launcher checks every file by checksum and tells you which is missing or
-  different.
+  different. The Japanese `vampj` (*Vampire*, 940705) plays too, as [a version of its own](../vampj/README.md), and with it the
+  English Restoration patch.
 - One of: macOS 13 or later (Apple silicon or Intel); Linux x86_64 or SteamOS; Windows 10 or 11, 64-bit.
 - A gamepad or stick with six buttons is recommended.
 
