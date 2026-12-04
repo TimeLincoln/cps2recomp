@@ -36,6 +36,7 @@ inline constexpr Place kPlaceList[] = {
     {0x008FFC, 0x000000}, // none: the Board page is the DIP switches (game.cfg) by hand
     {0x00D69C, 0x007E60}, // addq.w #2,0x0(a5): a game begins (--watch FF8000 with Start pressed) by hand
     {0x00D714, 0x007F34}, // addq.w #2,0x8(a5): the match's first step (--watch FF8008) by hand
+    {0x00E316, 0x0077D2}, // the select opens: who has just joined is asked (addq.b #2; tst.b of the byte below) by hand
     {0x00E93A, 0x000000}, // none: no hidden characters to choose (choosing.cpp) by hand
     {0x00EA5C, 0x000000}, // none: as above by hand
     {0x00FCE2, 0x008F5A}, // Champion Edition's 0092DE, placed by portmap (an instruction) by hand
@@ -106,6 +107,7 @@ inline constexpr Place kPlaceList[] = {
     {0xFF8C56, 0xFF89D2}, // Champion Edition's FF89C6, placed by portmap (named so) by hand
     {0xFF8C58, 0xFF89D4}, // Champion Edition's FF89C8, placed by portmap (named so) by hand
     {0xFF8C5A, 0xFF89D6}, // Champion Edition's FF89CA, placed by portmap (named so) by hand
+    {0xFF8C5E, 0xFF89DA}, // who has just joined, a bit a player (the select's start reads it) by hand
     {0xFF8DCE, 0xFF8ACE}, // Champion Edition's FF8ABE, placed by portmap (named so) by hand
     {0xFF8DCF, 0xFF8ACF}, // Champion Edition's FF8ABF, placed by portmap (named so) by hand
     {0xFF8DD2, 0xFF8AD2}, // Champion Edition's FF8AC2, placed by portmap (named so) by hand
@@ -163,8 +165,8 @@ inline std::vector<cps2recomp::Song> Songs() {
     };
 }
 
-// The characters' colours: one set each (no mirror match here), one palette: the common block of object palettes the
-// game copies to the board as a round is set up (08ACBA, 001B44: set n+1 is character n's, as in Champion Edition).
+// The characters' colours: one set each (the board has no mirror match; src/mirror.cpp makes the other set), one
+// palette: the common block of object palettes the game copies to the board as a round is set up (08ACBA, 001B44: set n+1 is character n's, as in Champion Edition).
 // The program is pairs of byte-wide files, so no PalMod file.
 inline constexpr bool kColours = true;
 inline constexpr const char *kColourSetNames[] = {"Normal"};
@@ -199,6 +201,8 @@ inline constexpr uint32_t kPlayerSize = 0x300;
 inline constexpr uint32_t kChosen = 0x28F, kSide = 0x281, kPerson = 0x28E, kTagged = 0x290, kCharacter = 0x291,
                           kButtonsNow = 0x292, kButtonsBefore = 0x294, kOpponent = 0x29E, kOpponentCharacter = 0x2A2,
                           kColourChoice = 0x2B4;
+// (whether a player's record has a choice of colours, kColourChoice: one set a character here)
+inline constexpr bool kOtherColours = false;
 // None of these here: one thing thrown at a time, no being seen from the other player, keeping in always (003224 has
 // no tests first); a round's start clears the records to +280 (0028C2, 0xA0 longs each)
 inline constexpr uint32_t kThrownToo = 0, kSeenAsOther = 0, kNotKeptIn = 0, kClearedTo = 0x280;
@@ -282,5 +286,9 @@ inline constexpr uint32_t kPlayerSets[2] = {1u << 1, 1u << 2};
 // The Ball battle's hit sounds (games/ssf2t/src/court.cpp): light, medium, hard, specials and supers as hard ones
 // (queued as the training's dummy was hit by each button, against the strength the hit leaves at the victim's +4C)
 #define SSF2T_FAMILY_HIT_SOUNDS {0x002B, 0x002C, 0x002A, 0x002A, 0x002A}
+
+// This game's own sources (games/sf2/src: mirror matches)
+#define SSF2T_FAMILY_OWN_SOURCES 1
+void RegisterOwnSources();
 
 } // namespace ssf2t::family

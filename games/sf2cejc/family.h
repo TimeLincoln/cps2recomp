@@ -36,6 +36,7 @@ inline constexpr Place kPlaceList[] = {
     {0x008FFC, 0x000000}, // none: the Board page is the DIP switches (game.cfg) by hand
     {0x00D69C, 0x00796A}, // sf2cej's 00796A by hand
     {0x00D714, 0x0079E2}, // sf2cej's 0079E2 by hand
+    {0x00E316, 0x0083BE}, // the 920513 version's 0083BE by hand
     {0x00E93A, 0x000000}, // none: no hidden characters to choose (choosing.cpp) by hand
     {0x00EA5C, 0x000000}, // none: as above by hand
     {0x00FCE2, 0x0092F8}, // sf2cej's 0092F8 by hand
@@ -106,6 +107,7 @@ inline constexpr Place kPlaceList[] = {
     {0xFF8C56, 0xFF89C6}, // a variable the code names so (3/3)
     {0xFF8C58, 0xFF89C8}, // a variable the code names so (3/3)
     {0xFF8C5A, 0xFF89CA}, // a variable the code names so (3/3)
+    {0xFF8C5E, 0xFF89CE}, // who has just joined, a bit a player: the World's variable by hand
     {0xFF8DCE, 0xFF8ABE}, // a variable the code names so (14/14)
     {0xFF8DCF, 0xFF8ABF}, // a variable between two that moved alike
     {0xFF8DD2, 0xFF8AC2}, // a variable the code names so (13/17)
@@ -210,6 +212,8 @@ inline constexpr uint32_t kPlayerSize = 0x300;
 inline constexpr uint32_t kChosen = 0x2B5, kSide = 0x281, kPerson = 0x28E, kTagged = 0x290, kCharacter = 0x291,
                           kButtonsNow = 0x292, kButtonsBefore = 0x294, kOpponent = 0x29E, kOpponentCharacter = 0x2A2,
                           kColourChoice = 0x2B4;
+// (whether a player's record has a choice of colours, kColourChoice: it has)
+inline constexpr bool kOtherColours = true;
 // None of these here: one thing thrown at a time, no being seen from the other player, keeping in always (003224 has
 // no tests first); a round's start clears the records to +280 (0028C2, 0xA0 longs each)
 inline constexpr uint32_t kThrownToo = 0, kSeenAsOther = 0, kNotKeptIn = 0, kClearedTo = 0x280;

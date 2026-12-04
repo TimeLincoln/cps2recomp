@@ -8,6 +8,9 @@
   (`sfz2alj`, 960805), *Street Fighter Zero 3* (`sfz3jr1`, 980727), *Captain Commando* (`captcommj`, 911202) and *Giga Wing* (`gigawingj`,
   990223). [All the versions](docs/VERSIONS.md) this plays.
 - **Giga Wing online** between two regions' sets no longer comes apart.
+- **Akishop PS360+ arcade sticks on Windows** work without Set up buttons, with the lever as the d-pad or the left stick:
+  the layout they had gave no directions with the left stick, and Down and Right for Down. A stick set up before needs
+  **Reset to default** (launcher > Controllers) to use it.
 - **Super Street Fighter II EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/ssf2-ex/), USA and Japan: *Super
   Street Fighter II Turbo* with Akuma on the character screen, the three bonus stages, two more colours a fighter and a console
   mode, with everything this port adds. Its kit makes `ssf2tuc.zip` and `ssf2xuc.zip` from your own `ssf2xj` set.
@@ -41,8 +44,10 @@
   with everything this port adds. Its kit makes `xmvsfex.zip` and `xmvsfexj.zip` from your own `xmvsfj` set.
 - **X-Men vs. Street Fighter from Japan's last ROM set** (`games/xmvsfj`, `xmvsfj`, 970113), with everything the European
   release has, in that game's tile, in the **Version** list.
-- **Online: players no longer drop out of each other's waiting room** because one check-in was slow or lost while their
-  launcher was behind another window.
+- **Online: players see each other in the waiting room.** Minimizing the launcher no longer takes you out of it, you are
+  shown from the moment you open the Online page, and one slow or lost check-in no longer hides you.
+- **Online: the waiting room shows each player's version**, and the players on another version too, last, with why they can't
+  be invited. They were not shown at all.
 - **Marvel Super Heroes vs. Street Fighter EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/mshvsf-ex/),
   USA and Japan: Norimaro, Cyber-Akuma and Apocalypse on the character screen, a console mode, two more colours a fighter
   and eight speeds, with everything this port adds. Its kit makes `mshvsfex.zip` and `mshvsfej.zip` from your own `mshvsfj` set.
@@ -89,6 +94,11 @@
   router, and the relay's, are kept open.
 - **A new version is said in a pink banner under the launcher's tabs**, on every page, with Update and What's new, in place of
   the Update drawer opening by itself in the Library.
+- **Street Fighter II games: Both players pick again** (Game page, off unless chosen). With two players, both choose a
+  character at every character select; on the board the winner keeps theirs. In every one from World Warrior to
+  Super Turbo, Champion Edition from Japan's set too, but not in Super Street Fighter II EX.
+- **World Warrior: Mirror matches** (Game page, off unless chosen). Both players can choose the same character, player 2's
+  in other colours.
 - **Progear: Japanese voices.** A switch on the Game page: the characters speak, as in the Japanese version. The voices are
   in every version's ROMs, and the USA and Asian versions leave them out. Off unless chosen; online, the host's choice.
 - **The list of every game's songs** (docs/SONGS.md), for a custom soundtrack, now has Cyberbots, Dimahoo, Final Fight,

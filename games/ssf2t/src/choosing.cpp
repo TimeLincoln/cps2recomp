@@ -12,6 +12,9 @@
 // the second as the game's codes make it: Akuma's flag and Ryu's number with its own colours (0A, or 0B when the other
 // player is Akuma in 0A), or the old version's flag with its own colours (8 from punches, 9 from kicks, the other one
 // when the other player is the same old character in them).
+//
+// And "Both players pick again", in every game built from these sources: the winner of a match between two players chooses
+// again too (SelectOpens).
 #include "ssf2t.h"
 
 #include "state.h"
@@ -74,6 +77,24 @@ namespace {
         }
         return false;
     }
+
+    // 00E316: the select opens for whoever has joined or continued, and the other, kept from the match before, waits with
+    // the character it has. With "Both players pick again" it is as if the one kept had not chosen yet: its cursor opens
+    // on its character. kJoined is left as it is, as the stage goes by it (the joining player's character's).
+    bool SelectOpens(M68K &) {
+        const uint8_t joined = Ram8(kJoined);
+        if (!FeatureOn("pick_again") || Ram8(kPlayersIn) != 3 || (joined != 1 && joined != 2)) {
+            return false;
+        }
+        const uint32_t kept = Player(joined == 1 ? 1 : 0);
+        SetRam8(kept + kPicked, 0);
+        SetRam8(kept + kChosen, 0);
+        if (family::kOtherColours) {
+            SetRam8(kept + kColourChoice, 0); // (the button that chooses sets it again)
+        }
+        NotHidden(kept);
+        return false;
+    }
 } // namespace
 
 void ChoosingState(Archive &ar) {
@@ -82,6 +103,13 @@ void ChoosingState(Archive &ar) {
 }
 
 void RegisterChoosing() {
+    // (not in EX, whose character select is largely its own)
+    if (!IsEx()) {
+        AddHook(HookAt(kSelectOpens), "SelectOpens", SelectOpens);
+        TheGame().features.push_back({"pick_again", "Game", "Both players pick again",
+                                      "With two players, both choose a character at every character select. On the board the "
+                                      "winner keeps theirs and only the other player chooses."});
+    }
     if (!family::kTurbo) {
         return; // (Super Street Fighter II has no hidden characters)
     }
