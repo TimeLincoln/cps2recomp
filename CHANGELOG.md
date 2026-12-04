@@ -6,6 +6,10 @@
   release has, in that game's tile, in the **Version** list. And **its English Restoration**, strygo's patch from
   [arcadepatches.com](https://arcadepatches.com/sfa2-restoration/): every win quote, story and ending page in English, and Evil Ryu,
   EX Zangief and EX Dhalsim. Its kit makes `sfa2ru.zip`, `sfz2ra.zip` and `sfz2rj.zip` from your own `sfz2j` set.
+- **The Japanese Cyberbots** (`games/cybotsj`, `cybotsj`, 950420), with what the European release has, in that game's tile, in the
+  **Version** list. And **its English Restoration**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/cybots-restoration/):
+  every story scene, ending and victory quote in English, and the chapter titles the English release never showed. Its kit makes
+  `cybotsru.zip` from your own `cybotsj` set.
 - **Zero 2 Alpha's tag team battle** shows the right name under the bar when a fighter tags in.
 - **Darkstalkers and Night Warriors no longer freeze after a throw** with No damage on, or in training and the other modes without knockouts.
 - **Vampire and Vampire Hunter**, the Japanese versions of *Darkstalkers* and *Night Warriors* (`games/vampj`, `vampj`, 940705, and
