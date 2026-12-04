@@ -42,7 +42,7 @@
 // when it starts or stops running.
 //
 // The waiting room (Room, a Durable Object) is the players whose launcher has its Online page open, each checking in
-// every 3 to 10 seconds, and gone 15 seconds after the last. A player is shown to the others with a name, and while they
+// every 3 to 10 seconds, and gone 30 seconds after the last. A player is shown to the others with a name, and while they
 // let others invite them; never their addresses. A player is known by an id the service makes from a secret only
 // their launcher has (so nobody can check in as them), and not kept anywhere but the Room's memory. A host may name
 // a player in the room to invite (`invite`, with its own `from` id and `name`): the invitation waits in the room for
@@ -103,7 +103,10 @@ function cleanName(text) {
 
 const kSeen = 25 * 1000; // (a listed host that has not asked for this long is not shown)
 const kTell = 3 * 1000; // (a match's host asking: the lobby told it is still there, at most this often)
-const kHere = 15 * 1000; // (a player in the waiting room, or an invitation, not seen for this long is gone)
+const kHere = 15 * 1000; // (an invitation, or a match's viewer, not seen for this long is gone)
+// A player in the waiting room not seen for this long is gone. A launcher behind another window checks in every 10 seconds
+// and waits up to 8 for an answer: one lost check-in is 28 seconds without one, and mustn't hide the player.
+const kStays = 30 * 1000;
 
 // A waiting room id, "3f9a0c1e2b4d": a player's secret's SHA-256, its first 12 hex digits
 async function playerId(secret) {
@@ -548,10 +551,10 @@ export class Room {
     this.invitations = new Map(); // the invited player's id -> Map(code -> {from, name, game, title, version, seen})
   }
 
-  // (the players and invitations not seen for kHere let go)
+  // (the players not seen for kStays and the invitations not seen for kHere let go)
   sweep(now) {
     for (const [id, player] of this.players) {
-      if (now - player.seen > kHere) {
+      if (now - player.seen > kStays) {
         this.players.delete(id);
       }
     }
