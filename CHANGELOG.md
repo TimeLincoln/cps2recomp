@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Marvel Super Heroes vs. Street Fighter EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/mshvsf-ex/),
+  USA and Japan: Norimaro, Cyber-Akuma and Apocalypse on the character screen, a console mode, two more colours a fighter
+  and eight speeds, with everything this port adds. Its kit makes `mshvsfex.zip` and `mshvsfej.zip` from your own `mshvsfj` set.
+- **Marvel Super Heroes vs. Street Fighter from Japan's last ROM set** (`games/mshvsfj`, `mshvsfj`, 970707), with Norimaro and
+  everything the European release has, in that game's tile, in the **Version** list.
 - **Arcade sticks whose directions stopped working while the buttons still did**: **Set up buttons** (launcher >
   Controllers) could miss the lever's directions or save them wrong, and kept only the d-pad or only the left stick, so a
   stick whose lever went back to its other mode lost its directions. It hears them now, and keeps both. A stick set up
