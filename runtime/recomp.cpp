@@ -565,13 +565,19 @@ void M68K::Run(uint64_t until, Mode mode) {
                 depth = 0;
                 fn(*this); // (which stops by at hooks itself)
                 Record(pc); // (where translated code came out, if no block starts there)
-                continue;
+                // (a patched set's code can have called it from where the game's own has the middle of a block: that block
+                // goes on to its end before the time is looked at, as it does in Mode::Blocks)
+                if (!patched || stopped || !tables.Inside(pc)) {
+                    continue;
+                }
+                goto inside;
             }
         }
         if (ownHooked ? OwnHook(pc) : !g_hooked.empty() && RunHook(*this, pc)) {
             continue;
         }
         // The interpreter: one instruction; on through the rest of a block when inside one
+    inside:
         do {
             m_cycles = 0;
             m_jumped = false;
@@ -620,6 +626,9 @@ namespace {
 
     // The bytes of the side run's own writes that cover a read
     uint32_t Overlay(M68K &c, uint32_t address, unsigned size, uint32_t value) {
+        if ((address & 0xFFFFF8) == 0xF1C000) {
+            return value; // (a QSound CPS-1's ports: what is read there is not what was written)
+        }
         const uint32_t bytes = M68K::kBytes[size];
         for (const Access &w : g_nativeWrites) {
             const uint32_t wBytes = M68K::kBytes[w.size];

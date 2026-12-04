@@ -39,11 +39,11 @@ namespace {
 } // namespace
 
 void RegisterCheats() {
-    AddHook(0x0155A2, "Damage", Damage);
-    AddHook(0x015B6A, "DamageOther", Damage);
+    AddHook(At(0x0155A2), "Damage", Damage);
+    AddHook(At(0x015B6A), "DamageOther", Damage);
     // 00FB14: the frames left of the round's second, taken one off (at nothing a second comes off the clock). With
     // the cheat the frame is given back first, so the clock stands still.
-    AddHook(0x00FB14, "ClockFrame", [](M68K &) {
+    AddHook(At(0x00FB14), "ClockFrame", [](M68K &) {
         if (FeatureOn("infinite_time") || session::NoClock()) {
             SetRam8(kClockFrames, static_cast<uint8_t>(Ram8(kClockFrames) + 1));
         }

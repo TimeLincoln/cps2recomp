@@ -40,7 +40,7 @@ Machine::Machine(const RomSet &roms)
     , video(Video::Sources{})
     , ram(0x10000)
     , videoRam(0x30000)
-    , objectRam(0x4000)
+    , objectRam(roms.board.plus ? 0x4800 : 0x4000)
     , extraRam(0x4000)
     , m_roms(roms)
     , m_picture(static_cast<size_t>(Video::kMaxWidth) * Video::kHeight)
@@ -86,6 +86,11 @@ Machine::Machine(const RomSet &roms)
                     GfxTable::kStep);
         }
         nativeVideo.SetGfx(&m_gfxTable);
+    }
+    if (roms.board.plus) {
+        nativeVideo.SetPlus();
+        nativeVideo.secondHalf[0] = SecondHalf(0);
+        nativeVideo.secondHalf[1] = SecondHalf(1);
     }
     nativeVideo.SetGraphics(roms.graphics.data(), roms.graphics.size());
     cpu.nativeVideo = &nativeVideo;
@@ -296,11 +301,13 @@ void Machine::RunLine() {
                 nativeVideo.BoardObjectsCps1(native_video::DecodeObjectsCps1(videoRam.data(), cpsA), video.Options());
             }
         } else {
-            video.LatchObjects(&objectRam[m_objectBank ? 0x2000 : 0], m_extra ? objectsFromExtra[m_objectBank ? 1 : 0] : nullptr);
+            video.LatchObjects(&objectRam[m_objectBank ? 0x2000 : 0], m_extra ? objectsFromExtra[m_objectBank ? 1 : 0] : nullptr,
+                               SecondHalf(m_objectBank));
             if (nativeVideo.Active()) {
                 nativeVideo.frame = frame;
                 nativeVideo.BoardObjects(native_video::DecodeObjects(&objectRam[m_objectBank ? 0x2000 : 0], objectRegs,
-                                                                  m_extra ? objectsFromExtra[m_objectBank ? 1 : 0] : nullptr),
+                                                                  m_extra ? objectsFromExtra[m_objectBank ? 1 : 0] : nullptr,
+                                                                  SecondHalf(m_objectBank)),
                                          video.Options());
             }
         }
@@ -536,6 +543,9 @@ uint16_t Machine::Fetch16(uint32_t address) {
     if (InExtra(address)) {
         return Word(&m_extra->opcodes[address - m_extraBase]);
     }
+    if (InWindow(address)) {
+        return Word(&m_roms.window[address - kWindow]);
+    }
     return Read16(address); // (code in RAM is not enciphered)
 }
 
@@ -655,6 +665,9 @@ uint16_t Machine::Read16(uint32_t address) {
         ReadExtra();
         return Word(&m_extra->program[address - m_extraBase]);
     }
+    if (InWindow(address)) {
+        return Word(&m_roms.window[address - kWindow]);
+    }
     return ReadRegister(address);
 }
 
@@ -671,6 +684,9 @@ uint8_t Machine::Read8(uint32_t address) {
     if (InExtra(address)) {
         ReadExtra();
         return m_extra->program[address - m_extraBase];
+    }
+    if (InWindow(address)) {
+        return m_roms.window[address - kWindow];
     }
     const uint16_t word = ReadRegister(address & ~1u);
     return static_cast<uint8_t>((address & 1) ? word : word >> 8);
@@ -752,6 +768,9 @@ uint16_t Machine::ReadRegister(uint32_t address) {
     if (address >= 0x660000 && address < 0x664000) {
         return Word(&extraRam[address - 0x660000]);
     }
+    if (m_roms.board.plus && address >= 0x700000 && address < 0x708000) {
+        return Word(&objectRam[m_objectBank * 0x2000 + (address & 0x1FFE)]); // (a CPS+ reads the bank shown too)
+    }
     if (address >= 0x708000 && address < 0x710000) {
         return Word(&objectRam[(m_objectBank ^ 1) * 0x2000 + (address & 0x1FFE)]);
     }
@@ -820,7 +839,7 @@ void Machine::WriteRegister(uint32_t address, uint16_t value, uint16_t mask) {
         combineBytes(&extraRam[address - 0x660000]);
         return;
     }
-    if (address >= 0x700000 && address < 0x702000) {
+    if (address >= 0x700000 && address < (m_roms.board.plus ? 0x708000u : 0x702000u)) {
         combineBytes(&objectRam[m_objectBank * 0x2000 + (address & 0x1FFE)]);
         ObjectWritten(m_objectBank, address);
         return;
@@ -1073,7 +1092,8 @@ uint8_t Machine::Read(uint16_t address) {
         return soundRam[address - 0xC000];
     }
     if (address == 0xD007) {
-        return qsound.Read();
+        // (a CPS+ with a 512 KB sound program: the bank chosen reads back in the status)
+        return BigSound() ? static_cast<uint8_t>((qsound.Read() & 0x80) | 0x60 | m_soundBank) : qsound.Read();
     }
     if (address >= 0xF000) {
         return soundRam2[address - 0xF000];
@@ -1105,6 +1125,9 @@ void Machine::Write(uint16_t address, uint8_t value) {
         }
     } else if (address == 0xD003) {
         m_soundBank = value & 0x0F;
+        if (BigSound()) {
+            m_soundBank = (value & 0x1F) < 30 ? value & 0x1F : 0; // (30 banks; the last two numbers have none, and read bank 0)
+        }
     } else if (address >= 0xF000) {
         if (soundSide == SoundSide::Check) {
             // The sound program counts down what its interrupt counted up as it starts on each piece of work;
@@ -1143,16 +1166,24 @@ bool Machine::LeaveSoundRequest(const uint8_t request[16]) {
 
 // The classic CPS-1's Z80 map (as MAME's CPS-1 driver records it): ROM, a bank of it, its RAM, the YM2151, the OKI
 // and the 68000's two latches
-// Only the multiplier operands need trial side effects. RAM writes stay in the checker's overlay;
+// Only the multiplier operands and a QSound CPS-1's settings memory (which answers a bit at a time, as it is clocked: a
+// block that writes its lines and reads the bit needs it to) need trial side effects. RAM writes stay in the checker's overlay;
 // sound requests, video writes and other I/O are applied once by the reference interpreter.
 void Machine::BeginCheck() {
     m_checkFactors[0] = cpsB[m_roms.board.multiply[0] / 2];
     m_checkFactors[1] = cpsB[m_roms.board.multiply[1] / 2];
+    if (m_cps1) {
+        m_checkEeprom = eeprom;
+    }
 }
 void Machine::CheckWrite(uint32_t address, unsigned size, uint32_t value) {
     if (!m_cps1) return;
     const unsigned bytes = 1u << size;
     for (unsigned i = 0; i < bytes; ++i) {
+        if (((address + i) & 0xFFFFFF) == 0xF1C007) {
+            const uint8_t lines = static_cast<uint8_t>(value >> (8 * (bytes - 1 - i)));
+            eeprom.SetLines(lines & 0x80, lines & 0x40, lines & 0x01);
+        }
         const uint32_t at = ((address + i) & 0xFFFFFF) & ~0x4000u;
         const uint32_t word0 = at & 0x3E;
         if (at < 0x800140 || at >= 0x800180 || (word0 != m_roms.board.multiply[0] && word0 != m_roms.board.multiply[1])) continue;
@@ -1165,6 +1196,9 @@ void Machine::CheckWrite(uint32_t address, unsigned size, uint32_t value) {
 void Machine::EndCheck() {
     cpsB[m_roms.board.multiply[0] / 2] = m_checkFactors[0];
     cpsB[m_roms.board.multiply[1] / 2] = m_checkFactors[1];
+    if (m_cps1) {
+        eeprom = m_checkEeprom;
+    }
 }
 
 uint8_t Machine::ReadClassic(uint16_t address) {

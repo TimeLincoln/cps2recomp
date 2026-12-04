@@ -43,7 +43,7 @@ def patched(game):
     for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
         if name.endswith(".cfg"):
             one = read(os.path.join(folder, name))
-            own = {key: one.get(key, "") for key in ("graphics", "sound_program", "samples")}
+            own = {key: one.get(key, "") for key in ("graphics", "sound_program", "samples", "board")}
             sets.append((dict(cfg, other_set="", **one), own))
     return sets
 
@@ -53,7 +53,7 @@ def other_sets(game):
     lines = [load(game).get("other_set", "")]
     for one, own in patched(game):
         lines.append(" | ".join([one["rom_set"], one["rom_name"], one["program"], one["key"], own["graphics"], own["sound_program"],
-                                 own["samples"]]))
+                                 own["samples"]] + ([own["board"]] if own["board"] else [])))
     return " || ".join(line for line in lines if line)
 
 
@@ -88,8 +88,10 @@ def main():
             cfg = load(game)
             cfg.setdefault("id", game)
             rows.append(dict(cfg, exe=game))
-            # (its patched sets, each a mod's row with its own settings, played by the game's own program)
-            rows += [dict(one, id=one["rom_set"], exe=game, mod_of=game, version_of="", multi="") for one, _ in patched(game)]
+            # (its patched sets, each a mod's row with its own settings, played by the game's own program; a version's are in
+            # the tile of the game it is a version of, as the version is)
+            rows += [dict(one, id=one["rom_set"], exe=game, mod_of=cfg.get("version_of") or game, version_of="", multi="")
+                     for one, _ in patched(game)]
         for cfg in rows:
             game = cfg["id"]
             # (a mod's game, or another version's, is one of the collection's, and in the same series: its row is under that game's)

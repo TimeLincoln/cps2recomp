@@ -23,6 +23,7 @@
 #include "../sfa/guest.h"
 #include "../ssf2t/guest.h"
 #include <cstdint>
+#include <initializer_list>
 
 #include "game.h"
 
@@ -56,6 +57,13 @@ inline constexpr const char *kHiddenWords =
     "Choosing Gallon gives Dark Gallon and choosing Bishamon gives Oboro Bishamon (the last boss, not chosen by any code "
     "on the board); a punch chooses their first colours, a kick their second. The \"?\" box gives Shadow, who becomes "
     "each opponent beaten. For player 1, player 2 or both; the alternative modes' fighters too.";
+
+// (no Arrange: src/vsav.h)
+inline constexpr const char *kArrangeSets = "";
+inline constexpr std::initializer_list<Character> kArrangeRoster = {};
+inline constexpr bool kArrangeHasRules = false, kOwnStageAnimations = false;
+inline constexpr uint8_t kArrangeDarkGallon = 0;
+inline constexpr uint32_t kArrangeFirstLineOnly = 0, kArrangeFaces[2] = {0, 0};
 
 // The stages, in the order of their numbers (the word at FF8100 is the number doubled)
 inline constexpr const char *kStageNames[] = {

@@ -38,7 +38,7 @@ void TagState(Archive &ar);
 // random number of its own: a block starting after the divs (where nothing is done) lets translated code take it where
 // the board does, or the game's numbers part from the board's.
 static void RandomNumberAsTheBoardDoes() {
-    AddHook(HookAt(0x00193C), "AfterRandomDivide", [](M68K &) { return false; });
+    AddHook(HookAt(mshvsf::At(0x00193C)), "AfterRandomDivide", [](M68K &) { return false; });
 }
 
 void RegisterStages(); // stages.cpp
@@ -51,15 +51,15 @@ void RegisterGame() {
     RegisterChoosing();
     // (the model viewer: the camera's way across chosen at 0A1C64, down at 0A1EEA; the characters are about twice as tall
     // as the Alpha games')
-    marvel::RegisterModel(HookAt(0x0A1C64), 80, HookAt(0x0A1EEA));
+    marvel::RegisterModel(HookAt(mshvsf::At(0x0A1C64)), 80, HookAt(mshvsf::At(0x0A1EEA)));
     RegisterColours();
     RegisterBattle();
     // (widescreen: the camera kept between its ends at 0A55AC, a character kept inside the picture at 011BB8)
-    marvel::RegisterWidescreen(HookAt(0x0A55AC), HookAt(0x011BB8));
+    marvel::RegisterWidescreen(HookAt(mshvsf::At(0x0A55AC)), HookAt(mshvsf::At(0x011BB8)));
     // (the routine that says whether an object is in the picture, at its test across: played wide, the wide picture's)
-    AddHook(HookAt(0x0021F0), "InPictureLoading", marvel::InPictureLoading);
-    AddHook(HookAt(0x002268), "InPicture", marvel::InPicture);
-    AddHook(HookAt(0x0022DA), "InPicture", marvel::InPicture);
+    AddHook(HookAt(mshvsf::At(0x0021F0)), "InPictureLoading", marvel::InPictureLoading);
+    AddHook(HookAt(mshvsf::At(0x002268)), "InPicture", marvel::InPicture);
+    AddHook(HookAt(mshvsf::At(0x0022DA)), "InPicture", marvel::InPicture);
     RegisterTag();
     RegisterCoins();
     RegisterCheats();

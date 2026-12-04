@@ -44,8 +44,12 @@ def main():
         if os.path.exists(os.path.join(patched, name)):
             return name
         kind = os.path.splitext(name)[1]
-        kinds = [kind] if kind == ".key" else [kind, kind[:-1]]
-        found = [f for f in sorted(os.listdir(patched)) if os.path.splitext(f)[1] in kinds or os.path.splitext(f)[1][:-1] in kinds]
+        files = [(f, os.path.splitext(f)[1]) for f in sorted(os.listdir(patched))]
+        found = [f for f, ext in files if ext == kind]
+        place = re.compile(r"[.-](q?\d\d)[a-z]?$")  # (a letter after the number is the region's or the revision's)
+        at = place.search(name)
+        if not found and at:
+            found = [f for f, _ in files if (m := place.search(f)) and m.group(1) == at.group(1)]
         if len(found) != 1:
             sys.exit("%s: which file is %s there? (%s)" % (patched, name, ", ".join(found) or "none"))
         return found[0]

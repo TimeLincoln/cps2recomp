@@ -5,10 +5,61 @@
 - **Akishop PS360+ arcade sticks on Windows** work without Set up buttons, with the lever as the d-pad or the left stick:
   the layout they had gave no directions with the left stick, and Down and Right for Down. A stick set up before needs
   **Reset to default** (launcher > Controllers) to use it.
+- **Super Street Fighter II EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/ssf2-ex/), USA and Japan: *Super
+  Street Fighter II Turbo* with Akuma on the character screen, the three bonus stages, two more colours a fighter and a console
+  mode, with everything this port adds. Its kit makes `ssf2tuc.zip` and `ssf2xuc.zip` from your own `ssf2xj` set.
+- **Street Fighter Zero 2**, the Japanese version of *Street Fighter Alpha 2* (`games/sfz2j`, `sfz2j`, 960430), with what the USA
+  release has, in that game's tile, in the **Version** list. And **its English Restoration**, strygo's patch from
+  [arcadepatches.com](https://arcadepatches.com/sfa2-restoration/): every win quote, story and ending page in English, and Evil Ryu,
+  EX Zangief and EX Dhalsim. Its kit makes `sfa2ru.zip`, `sfz2ra.zip` and `sfz2rj.zip` from your own `sfz2j` set.
+- **The Japanese Cyberbots** (`games/cybotsj`, `cybotsj`, 950420), with what the European release has, in that game's tile, in the
+  **Version** list. And **its English Restoration**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/cybots-restoration/):
+  every story scene, ending and victory quote in English, and the chapter titles the English release never showed. Its kit makes
+  `cybotsru.zip` from your own `cybotsj` set.
+- **Zero 2 Alpha's tag team battle** shows the right name under the bar when a fighter tags in.
+- **Darkstalkers and Night Warriors no longer freeze after a throw** with No damage on, or in training and the other modes without knockouts.
+- **Vampire and Vampire Hunter**, the Japanese versions of *Darkstalkers* and *Night Warriors* (`games/vampj`, `vampj`, 940705, and
+  `games/vhuntj`, `vhuntj`, 950316), with everything the European releases have, in those games' tiles, in the **Version** list. And
+  **their English Restorations**, strygo's patches from [arcadepatches.com](https://arcadepatches.com/): the Japanese win quotes,
+  endings and epilogues in English. Their kits make `vamprest.zip` and `nwarrru.zip` from your own Japanese sets.
+- **More English Restorations** from [arcadepatches.com](https://arcadepatches.com/), by strygo: the Japanese releases of *Super Street Fighter II*, *Super
+  Street Fighter II X* (as *Grand Master Challenge*), *Hyper Street Fighter II*, *Street Fighter Zero* and *Street Fighter Zero 3*
+  in English. Each kit makes its set from your own Japanese one; the games' READMEs say which.
+- **The Marvel games' English Restorations**, strygo's patches from [arcadepatches.com](https://arcadepatches.com/): the last
+  Japanese releases of *Marvel Super Heroes*, *X-Men vs. Street Fighter* and *Marvel Super Heroes vs. Street Fighter* with their
+  win quotes and endings in English. Their kits make `mshrest.zip`, `xmvsfre.zip` and `mshvsfru.zip` from your own sets.
+- **Marvel Super Heroes EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/msh-ex/), USA and Japan: Anita,
+  Dr. Doom and Thanos on the character screen, a console mode and four colours a fighter, with everything this port adds. Its
+  kit makes `mshexu.zip` and `mshexj.zip` from your own `mshj` set.
+- **Marvel Super Heroes from Japan's last ROM set** (`games/mshj`, `mshj`, 951117), with everything the European release has, in
+  that game's tile, in the **Version** list.
+- **X-Men vs. Street Fighter EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/xmvsf-ex/), USA and
+  Japan: Apocalypse and Akuma on the character screen, a console mode, two more colours a fighter and eight turbo speeds,
+  with everything this port adds. Its kit makes `xmvsfex.zip` and `xmvsfexj.zip` from your own `xmvsfj` set.
+- **X-Men vs. Street Fighter from Japan's last ROM set** (`games/xmvsfj`, `xmvsfj`, 970113), with everything the European
+  release has, in that game's tile, in the **Version** list.
+- **Online: players see each other in the waiting room.** Minimizing the launcher no longer takes you out of it, you are
+  shown from the moment you open the Online page, and one slow or lost check-in no longer hides you.
+- **Online: the waiting room shows each player's version**, and the players on another version too, last, with why they can't
+  be invited. They were not shown at all.
+- **Marvel Super Heroes vs. Street Fighter EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/mshvsf-ex/),
+  USA and Japan: Norimaro, Cyber-Akuma and Apocalypse on the character screen, a console mode, two more colours a fighter
+  and eight speeds, with everything this port adds. Its kit makes `mshvsfex.zip` and `mshvsfej.zip` from your own `mshvsfj` set.
+- **Marvel Super Heroes vs. Street Fighter from Japan's last ROM set** (`games/mshvsfj`, `mshvsfj`, 970707), with Norimaro and
+  everything the European release has, in that game's tile, in the **Version** list.
+- **Open a saved scene from the game**: the in-game menu's **Capture > Saved scenes** lists the game's saved scenes, clips and
+  whole stages. Choose one and it opens in your browser, in the scene viewer. The game waits in its menu.
+- **A Tools tab in the launcher**, in place of the Library's Tools drawer: every game's saved scenes, each with its picture,
+  to open in the scene viewer, and every game's kept matches: **Watch** starts that game with the replay playing. Find your
+  games, Side art, the scene viewer by itself and Your files are there too.
 - **Arcade sticks whose directions stopped working while the buttons still did**: **Set up buttons** (launcher >
   Controllers) could miss the lever's directions or save them wrong, and kept only the d-pad or only the left stick, so a
   stick whose lever went back to its other mode lost its directions. It hears them now, and keeps both. A stick set up
   before needs **Set up** once more.
+- **Muscle Bomber Duo: Ultimate Team Battle**, an early version (issue #427, `games/mbombrd`, set `mbombrd`, World 931206): up to four
+  players, here or online, with free play, straight to the title and three cheats.
+- **Ring of Destruction: Slammasters II**, an early version (issue #427, `games/ringdest`, set `ringdest`, Europe 940902): two players, here or
+  online, with free play, straight to the title and four cheats. Training mode, the other modes and widescreen are to come.
 - **Saturday Night Slam Masters**, an early version (issue #427, `games/slammast`, set `slammastu`, USA 930713): up to four players,
   here or online, with free play, straight to the title and three cheats. The modes, widescreen and the Board page are to come.
 - **Captain Commando** (issue #309, `games/captcomm`, set `captcomm`, World 911202): four players at once, on one machine or
@@ -57,6 +108,16 @@
 - **Street Fighter Alpha EX** (by strygo too): the first Alpha with a console mode, its own training mode, Akuma, Dan and
   M. Bison on the character screen, and six colours a fighter. Its [kit](https://arcadepatches.com/sfa-ex/) makes
   `sfaexu.zip` from your own `sfzj` set.
+- **Vampire Savior Arrange** (by strygo too): the PlayStation 2 collection's Vampire Savior as an arcade set, with Donovan,
+  Huitzil, Pyron and Dee to choose, in training and the modes too. Its [kit](https://arcadepatches.com/vsav-arrange/) makes
+  `vsavs01.zip` from your own `vsavj` and `vsav2` sets and *Vampire: Darkstalkers Collection* disc. It is the first game here
+  for the CPS+, strygo's extension of the CPS-2.
+- **Vampire Savior 2 Arrange** and **Night Warriors 2 Arrange** (by strygo too), the collection's other two: Gallon, Aulbath,
+  Sasquatch and Dee in the first; Jedah, Lilith, Q-Bee, B.B. Hood, Dee and new fight rules in the second. Their kits
+  ([Savior 2](https://arcadepatches.com/vsav2-arrange/), [Hunter 2](https://arcadepatches.com/vhunt2-arrange/)) make
+  `vsav2s05.zip` and `vhunt2s02.zip`. All three Arranges play in Japanese as well.
+- Vampire Savior 2 and Vampire Hunter 2: a fighter standing through a hit while flashing another colour keeps that colour,
+  as on the board.
 
 ## 2.2.0
 

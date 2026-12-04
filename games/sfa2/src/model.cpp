@@ -33,7 +33,7 @@ namespace {
     // The characters in the menu's order (all the set's, sfa2.h)
     std::vector<Character> g_characters;
     // The "Animation" choice: standing as in a fight, or one of the three tables
-    constexpr uint32_t kNamesAnimations = At(0x02313E);
+    constexpr uint32_t kNamesAnimations[3] = {At(0x02313E), At(0x02316A), At(0x0231A4)};
     constexpr uint32_t kAnimationTables[3] = {At(0x09862C), At(0x09868C), At(0x09874C)};
     constexpr int kMostAnimations = 256;
     constexpr uint32_t kFrameBytes = 0x18, kFramePicture = 0x04, kFrameJump = 0x18, kFrameFollows = 0x02;
@@ -78,11 +78,20 @@ namespace {
     // Where an animation of the character's starts (0: there is none of that number)
     uint32_t AnimationAt(Machine &machine, int character, int table, int number) {
         uint32_t lists = kAnimationTables[table];
-        if (table == 0 && !cps2recomp::PatchedSet().empty()) {
-            // (the table the instruction at 02313E names: a patched set may have moved it)
-            lists = (static_cast<uint32_t>(machine.Fetch16(kNamesAnimations + 2)) << 16) | machine.Fetch16(kNamesAnimations + 4);
+        const bool patched = !cps2recomp::PatchedSet().empty();
+        if (patched) {
+            // (the table the instruction there names: a patched set may have moved it)
+            const uint32_t names = kNamesAnimations[table];
+            if (machine.Fetch16(names) == 0x207C) {
+                lists = (static_cast<uint32_t>(machine.Fetch16(names + 2)) << 16) | machine.Fetch16(names + 4);
+            }
         }
         const uint32_t list = Read32(machine, lists + static_cast<uint32_t>(character) * 4);
+        if (patched && list >= 0x080000 && list < 0x0E0000) {
+            // (a list of the patch's own has the frames' whole addresses: the English Restoration's three more forms)
+            const uint32_t frame = Read32(machine, list + static_cast<uint32_t>(number) * 4);
+            return IsFrame(machine, frame) ? frame : 0;
+        }
         if (!InRom(list)) {
             return 0;
         }

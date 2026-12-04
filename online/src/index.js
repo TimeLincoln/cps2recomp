@@ -27,7 +27,7 @@
 //                                                                     game a code is for, while it has room: the launcher's Join)
 //   GET  /v1/lobby?protocol=N                                      -> {matches: [{game, title, version, code, name, waiting}]}
 //   POST /v1/room                {secret, name, country, games, protocol, version, invitable, blocked, lobby}
-//                                                                  -> {id, players: [{id, name, games, country}], invitations: [{code, from,
+//                                                                  -> {id, players: [{id, name, games, country, version}], others: [as players, on another version], invitations: [{code, from,
 //                                                                     name, game, title, version}], matches}   (the waiting room:
 //                                                                     below; with `lobby: true`, also every game's open matches,
 //                                                                     as GET /v1/lobby says them: one request for the Online page)
@@ -42,7 +42,7 @@
 // when it starts or stops running.
 //
 // The waiting room (Room, a Durable Object) is the players whose launcher has its Online page open, each checking in
-// every 3 to 10 seconds, and gone 15 seconds after the last. A player is shown to the others with a name, and while they
+// every 3 to 10 seconds, and gone 30 seconds after the last. A player is shown to the others with a name, and while they
 // let others invite them; never their addresses. A player is known by an id the service makes from a secret only
 // their launcher has (so nobody can check in as them), and not kept anywhere but the Room's memory. A host may name
 // a player in the room to invite (`invite`, with its own `from` id and `name`): the invitation waits in the room for
@@ -103,7 +103,10 @@ function cleanName(text) {
 
 const kSeen = 25 * 1000; // (a listed host that has not asked for this long is not shown)
 const kTell = 3 * 1000; // (a match's host asking: the lobby told it is still there, at most this often)
-const kHere = 15 * 1000; // (a player in the waiting room, or an invitation, not seen for this long is gone)
+const kHere = 15 * 1000; // (an invitation, or a match's viewer, not seen for this long is gone)
+// A player in the waiting room not seen for this long is gone. A launcher behind another window checks in every 10 seconds
+// and waits up to 8 for an answer: one lost check-in is 28 seconds without one, and mustn't hide the player.
+const kStays = 30 * 1000;
 
 // A waiting room id, "3f9a0c1e2b4d": a player's secret's SHA-256, its first 12 hex digits
 async function playerId(secret) {
@@ -548,10 +551,10 @@ export class Room {
     this.invitations = new Map(); // the invited player's id -> Map(code -> {from, name, game, title, version, seen})
   }
 
-  // (the players and invitations not seen for kHere let go)
+  // (the players not seen for kStays and the invitations not seen for kHere let go)
   sweep(now) {
     for (const [id, player] of this.players) {
-      if (now - player.seen > kHere) {
+      if (now - player.seen > kStays) {
         this.players.delete(id);
       }
     }
@@ -655,20 +658,24 @@ export class Room {
       seen: now,
     };
     this.players.set(id, me);
-    const players = [];
+    // (those on another version apart, in `others`: a launcher from before it would offer to invite them, which can't be)
+    const players = [], others = [];
     for (const [other, player] of this.players) {
-      if (other !== id && player.invitable && player.protocol === me.protocol && player.version === me.version && !this.apart(id, other)) {
-        players.push({ id: other, name: player.name, games: player.games, ...(player.country ? { country: player.country } : {}) });
+      if (other !== id && player.invitable && !this.apart(id, other)) {
+        const same = player.protocol === me.protocol && player.version === me.version;
+        (same ? players : others).push({ id: other, name: player.name, games: same ? player.games : [], version: player.version,
+                                         ...(player.country ? { country: player.country } : {}) });
       }
     }
     players.sort((a, b) => a.name.localeCompare(b.name));
+    others.sort((a, b) => a.name.localeCompare(b.name));
     const invitations = [];
     for (const [code, invitation] of this.invitations.get(id) || []) {
       if (!this.apart(id, invitation.from)) {
         invitations.push({ code, from: invitation.from, name: invitation.name, game: invitation.game, title: invitation.title || invitation.game, version: invitation.version });
       }
     }
-    return json({ id, players: players.slice(0, 200), invitations });
+    return json({ id, players: players.slice(0, 200), invitations, others: others.slice(0, 100) });
   }
 }
 

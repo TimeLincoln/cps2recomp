@@ -58,7 +58,7 @@ void TitleBooted() {
 }
 
 void RegisterTitle() {
-    AddHook(HookAt(0x075BF2), "ShowTitle", [](M68K &) {
+    AddHook(HookAt(At(0x075BF2)), "ShowTitle", [](M68K &) {
         g_title = true;
         AttractTitle();
         return false;

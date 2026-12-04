@@ -110,6 +110,9 @@ public:
     // (a game with another set's graphics: which object entries and which tiles are drawn from them, the machine's
     // marks: Machine::objectsFromExtra, scrollFromExtra)
     const uint8_t (*objectsFromExtra)[0x400] = nullptr;
+    // (a CPS+: for each bank of object memory, a byte an entry, whose tiles are in the second half of the graphics; null on
+    // a CPS-2: Machine::SecondHalf)
+    const uint8_t *secondHalf[2] = {};
     const uint8_t *scrollFromExtra = nullptr;
     void SetExtraGraphics(const uint8_t *graphics, size_t size) {
         m_raster.SetExtraGraphics(graphics, size);
@@ -117,6 +120,9 @@ public:
     // (a CPS-1: its layers' enable bits, Board::enable)
     void SetCps1(const uint8_t *enable) {
         m_raster.SetCps1(enable);
+    }
+    void SetPlus() {
+        m_raster.SetPlus();
     }
     void SetGfx(const GfxTable *gfx) {
         m_raster.SetGfx(gfx);

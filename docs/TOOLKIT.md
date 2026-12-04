@@ -255,12 +255,20 @@ it is a game of its own (`games/sf2hf_csl`). To check one:
 - `--video check` over the movies: the hashes are of the board's memory, and do not show a picture drawn wrongly from it.
   A patch's own code may write the video's registers, so with a patched set the machine itself tells the native video
   (`Machine::TellVideo`). Look at a screenshot too.
-- A sound program it changes is run by the interpreter; the translated one and the sound driver are the game's own.
+- A sound program it changes is run by the interpreter, an instruction at a time; the translated one and the sound driver are
+  the game's own.
 - A character the patch adds goes in the lists of the modes only with that set (`PatchedSet()`, `kPatchedCharacters` in
   Zero 2 Alpha's `family.h`), and in the characters the rewrites are checked with.
 
+A patch made for the CPS+, strygo's extension of the CPS-2 (a second program ROM at A00000, 64 MB of graphics, a larger
+sound program: `machine/romset.h`), says `board = cpsplus` in its file, and lists the second ROM last in `program`. Vampire
+Savior Arrange is the first; Vampire Savior 2's and Vampire Hunter 2's are the same way (`kArrangeSets` in each `family.h`).
+The second ROM's code is the interpreter's; `Program()` and `InProgram()` reach its data. An object's tile has one more bit
+there: work it out with `native_video::FirstTile`.
+
 The launcher lists it under the game as a mod with its own settings and saves, and says which set is to be played
-(`--patched NAME`, or `none` for the game's own row). Online and in match replays it is known by its set's name, and plays
+(`--patched NAME`, or `none` for the game's own row). A patched set of a game that is another's `version_of` is in the same
+tile as that version. Online and in match replays it is known by its set's name, and plays
 only with itself.
 
 ## A CPS-1 game
