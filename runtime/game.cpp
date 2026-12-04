@@ -15,6 +15,13 @@
 
 namespace cps2recomp {
 
+static std::string g_patchedSet;
+const std::string &PatchedSet() {
+    return g_patchedSet;
+}
+void SetPatchedSet(const std::string &set) {
+    g_patchedSet = set;
+}
 Game &TheGame() {
     static Game game;
     return game;
@@ -103,14 +110,34 @@ PointerLoadFn PointerLoads(uint32_t &low, uint32_t &high) {
 uint32_t ProgramSize() {
     return g_programSize;
 }
+namespace {
+    bool g_plus = false;
+    uint8_t *g_window = nullptr;
+    uint32_t g_windowSize = 0, g_windowBase = 0;
+    bool InPlusWindow(uint32_t address) {
+        return address >= g_windowBase && address - g_windowBase < g_windowSize;
+    }
+} // namespace
+void SetPlusBoard(uint8_t *window, uint32_t size, uint32_t base) {
+    g_plus = true;
+    g_window = window;
+    g_windowSize = size;
+    g_windowBase = base;
+}
+bool PlusBoard() {
+    return g_plus;
+}
 uint8_t *Program(uint32_t address) {
+    if (InPlusWindow(address)) {
+        return g_window + (address - g_windowBase);
+    }
     if (g_extra && address >= g_extraBase && address - g_extraBase < g_extraSize) {
         return g_extra + (address - g_extraBase);
     }
     return g_program + address;
 }
 bool InProgram(uint32_t address) {
-    return address < g_programSize || (g_extra && address >= g_extraBase && address - g_extraBase < g_extraSize);
+    return address < g_programSize || InPlusWindow(address) || (g_extra && address >= g_extraBase && address - g_extraBase < g_extraSize);
 }
 
 namespace {

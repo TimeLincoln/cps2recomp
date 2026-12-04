@@ -28,8 +28,9 @@ namespace {
         return kColourSets + static_cast<uint32_t>(number * kColourSetsEach + set) * kColourSetSize;
     }
     std::vector<colours::Range> Ranges() {
-        return {{kColourSets, kColourSets + kCharacters * kColourSetsEach * kColourSetSize},
-                {kEffectColours, kEffectColours + kCharacters * kEffectPalettes * kColoursInPalette * 2}};
+        const uint32_t rows = static_cast<uint32_t>(Characters().back().number) + 1;
+        return {{kColourSets, kColourSets + rows * kColourSetsEach * kColourSetSize},
+                {kEffectColours, kEffectColours + rows * kEffectPalettes * kColoursInPalette * 2}};
     }
 
     // Player 1 in the set: its choice and the set it keeps, as the game would have them; its palettes are where
@@ -56,10 +57,10 @@ namespace {
 
 void RegisterColours() {
     colours::Description d;
-    for (int n = 0; n < kCharacters; n++) {
+    for (const auto &[n, name] : Characters()) {
         // (the names the game has in Japan, for files called by them)
         const char *abroad = n == 3 ? "Nash" : n == 10 ? "Vega" : nullptr;
-        d.characters.push_back({n, kCharacterNames[n], abroad});
+        d.characters.push_back({n, name, abroad});
     }
     d.setNames = {"P", "K", "PP", "KK", "AUTOP", "AUTOK"};
     d.palettesInSet = kPalettesInSet;

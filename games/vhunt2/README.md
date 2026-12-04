@@ -160,6 +160,25 @@ Vampire Hunter 2 comes with [CPS-2 Recomp](../../README.md#getting-started): ope
 beside Vampire Hunter 2. From a terminal, `cps2recomp-launcher --play vhunt2` starts it straight away; the game's own
 program (`vhunt2`, beside the launcher) runs by itself too: `vhunt2 --help` lists what it takes.
 
+### In English
+
+The [English Translation](https://arcadepatches.com/vhunt2-english/) by Steve Gordon (strygo) is the whole game in English, as *Night Warriors 2*, its 225 win quotes, endings and dialogue included. The patch is not included: get its kit
+there, make the set from your own `vhunt2.zip` as its readme says, and show the launcher the `vhunt2s01.zip` it makes (in
+`out/hbmame`), with `vhunt2.zip` beside it. It is then in the launcher's Version list on this game, with everything this port
+adds. Version rc3 is the one supported.
+
+### Night Warriors 2 Arrange
+
+[Night Warriors 2 Arrange](https://arcadepatches.com/vhunt2-arrange/) by Steve Gordon (strygo) is the arranged Vampire Hunter 2 of
+the PlayStation 2 collection as an arcade set, in English: Jedah, Lilith, Q-Bee, B.B. Hood and Dee join the character screen,
+and the fights have its own rules (no health that comes back, counter hits, trades). The patch is not included: its kit makes the set from your own
+*Vampire: Darkstalkers Collection* disc (Japan) and your `vhunt2.zip`, `vsav2.zip` and `vsavj.zip`, as its readme says. Show
+the launcher the `vhunt2s02.zip` it makes in `out/hbmame` (`vhunt2s03.zip` is the same in Japanese). It is then in the launcher's
+Version list on this game, with everything this port adds. Version rc5 is the one supported. The music is the arcade
+game's (the disc's plays on MiSTer only).
+
+![Night Warriors 2 Arrange's character screen](../../docs/screenshots/vhunt2/arrange-select.png)
+
 ## Building from source
 
 With your own ROM set in `rom/vhunt2/` (ignored by Git), from the repository's top:

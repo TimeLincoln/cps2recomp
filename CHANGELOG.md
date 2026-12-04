@@ -2,6 +2,74 @@
 
 ## Unreleased
 
+- **Open a saved scene from the game**: the in-game menu's **Capture > Saved scenes** lists the game's saved scenes, clips and
+  whole stages. Choose one and it opens in your browser, in the scene viewer. The game waits in its menu.
+- **A Tools tab in the launcher**, in place of the Library's Tools drawer: every game's saved scenes, each with its picture,
+  to open in the scene viewer, and every game's kept matches: **Watch** starts that game with the replay playing. Find your
+  games, Side art, the scene viewer by itself and Your files are there too.
+- **Arcade sticks whose directions stopped working while the buttons still did**: **Set up buttons** (launcher >
+  Controllers) could miss the lever's directions or save them wrong, and kept only the d-pad or only the left stick, so a
+  stick whose lever went back to its other mode lost its directions. It hears them now, and keeps both. A stick set up
+  before needs **Set up** once more.
+- **Saturday Night Slam Masters**, an early version (issue #427, `games/slammast`, set `slammastu`, USA 930713): up to four players,
+  here or online, with free play, straight to the title and three cheats. The modes, widescreen and the Board page are to come.
+- **Captain Commando** (issue #309, `games/captcomm`, set `captcomm`, World 911202): four players at once, on one machine or
+  online, with widescreen stages, free play, a start at any stage, score attack, a stage viewer, a custom soundtrack, side art,
+  the board's settings and cheats.
+- **Street Fighter II: Champion Edition from Japan's ROM set** (`games/sf2cej`, `sf2cejb`), with everything the World
+  release has. Its program is laid out differently, so it is a port of its own: in Champion Edition's tile, in the
+  **Version** list.
+- **Progear from Japan's ROM set** (`games/progearj`, `progearj`: *Progear no Arashi*), with everything the USA release has, in
+  Progear's tile, in the **Version** list.
+- **Progear with two players**, or player 2 alone: a game started at a later stage has its ships, infinite ships works and
+  the hit boxes are drawn.
+- **Hyper Fighting and Final Fight from Japan's ROM sets**: `sf2hfj` (*Street Fighter II′ Turbo*, with the Japanese board's
+  versus on 1 credit on the Board page) and `ffightj` (the Japanese story and introduction).
+- **An unpacked ROM set's files are found by their checksums** too, whatever they are called, as a zip's are.
+- **Bezels** (Display > Bezels and side art; issue #519): something beside a 4:3 picture on a wider window or screen, in
+  every game, off unless chosen. Black or White, four patterns the game draws itself (Dusk, Carbon, Neon grid, Brushed
+  metal), or **Your own**: the first .png or .bmp in a `bezels` folder beside the game's settings. The window opens 16:9
+  with them and the picture keeps its shape in the middle. Side art's pictures go over them, and Blurred game takes their
+  place. The Side art page is now called **Bezels and side art**, and a window takes its new shape as soon as either is
+  turned on or off.
+- **Choose the region in the launcher**: with several regions' ROM sets of a game (Marvel vs. Capcom's Europe and Japan,
+  say), in one zip or side by side, its page has a **Region** list.
+- **Online: fewer matches that connect only when the other player hosts.** A player joining a host on a strict network now
+  answers the address the host is really heard from. A host that has waited a while stays reachable: its port on the
+  router, and the relay's, are kept open.
+- **A new version is said in a pink banner under the launcher's tabs**, on every page, with Update and What's new, in place of
+  the Update drawer opening by itself in the Library.
+- **Progear: Japanese voices.** A switch on the Game page: the characters speak, as in the Japanese version. The voices are
+  in every version's ROMs, and the USA and Asian versions leave them out. Off unless chosen; online, the host's choice.
+- **The list of every game's songs** (docs/SONGS.md), for a custom soundtrack, now has Cyberbots, Dimahoo, Final Fight,
+  Progear and the two CSL editions of Hyper Fighting.
+- **Vampire Savior's English Restoration** (by Steve Gordon, strygo), a mod of Vampire Savior in the launcher: the
+  Japanese game with every win quote, ending and line of dialogue in English. Make it from your own `vsavj` set with the
+  kit at [arcadepatches.com](https://arcadepatches.com/vsav-restoration/) and show the launcher `vsavru.zip`, with
+  `vsavj.zip` beside it. Training, the modes, widescreen and online play work as in Vampire Savior; online, both players
+  need the same one of the two.
+- **Three more of strygo's English patches**, the same way: **Vampire Savior 2** (`vsav2s04.zip`, from `vsav2`), **Vampire
+  Hunter 2** as Night Warriors 2 (`vhunt2s01.zip`, from `vhunt2`), and **Street Fighter Zero 2 Alpha** with the Japanese
+  version's whole script (`sfz2alr.zip`, from `sfz2al`).
+- **Street Fighter Alpha 2 Gold** (by strygo too): the home version's Cammy and the rest in Zero 2 Alpha. The kit at
+  [arcadepatches.com](https://arcadepatches.com/sfa2-gold/) makes it from your own `sfz2al` set and *Street Fighter Alpha
+  Anthology* disc; show the launcher `sfa2g.zip`, with `sfz2al.zip` beside it.
+- **Street Fighter Alpha 2 EX** (by strygo too), the same way: Gold with a console mode, its own training mode, and more.
+  Its [kit](https://arcadepatches.com/sfa2-ex/) makes `sfa2ex.zip`.
+- **Street Fighter Alpha EX** (by strygo too): the first Alpha with a console mode, its own training mode, Akuma, Dan and
+  M. Bison on the character screen, and six colours a fighter. Its [kit](https://arcadepatches.com/sfa-ex/) makes
+  `sfaexu.zip` from your own `sfzj` set.
+- **Vampire Savior Arrange** (by strygo too): the PlayStation 2 collection's Vampire Savior as an arcade set, with Donovan,
+  Huitzil, Pyron and Dee to choose, in training and the modes too. Its [kit](https://arcadepatches.com/vsav-arrange/) makes
+  `vsavs01.zip` from your own `vsavj` and `vsav2` sets and *Vampire: Darkstalkers Collection* disc. It is the first game here
+  for the CPS+, strygo's extension of the CPS-2.
+- **Vampire Savior 2 Arrange** and **Night Warriors 2 Arrange** (by strygo too), the collection's other two: Gallon, Aulbath,
+  Sasquatch and Dee in the first; Jedah, Lilith, Q-Bee, B.B. Hood, Dee and new fight rules in the second. Their kits
+  ([Savior 2](https://arcadepatches.com/vsav2-arrange/), [Hunter 2](https://arcadepatches.com/vhunt2-arrange/)) make
+  `vsav2s05.zip` and `vhunt2s02.zip`. All three Arranges play in Japanese as well.
+- Vampire Savior 2 and Vampire Hunter 2: a fighter standing through a hit while flashing another colour keeps that colour,
+  as on the board.
+
 ## 2.2.0
 
 **Match replays, side art, less input lag, and the CPS-1 games timed to a real board.** Every fighting game now keeps

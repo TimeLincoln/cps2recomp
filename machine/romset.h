@@ -31,8 +31,15 @@ struct GfxRange {
     unsigned bank = 0;
 };
 
+// `board = cpsplus` is CPS+, strygo's extension of the CPS-2 for backports (their HBMAME driver cps2plus.cpp and jtcores
+// fork): everything is the CPS-2's, and
+// - the program goes on past its 4 MB in a second ROM of up to 4 MB, not enciphered, at A00000-DFFFFF;
+// - the graphics may be 64 MB: an object entry last written through 704000 or 70C000 (in place of 700000 and 708000), or
+//   a scroll tile with bit 9 of its attributes, has its tile in the second 32 MB;
+// - the sound program may be 512 KB (then 30 banks, and the status port reads the bank back), the samples 32 MB.
 struct Board {
     bool cps1 = false;
+    bool plus = false; // (CPS+)
     bool qsound = true; // (false: classic CPS-1's YM2151/OKI sound)
     uint8_t layerControl = 0x26;
     uint8_t priority[4] = {0x28, 0x2A, 0x2C, 0x2E};
@@ -41,6 +48,12 @@ struct Board {
     // Pairs of files the program list starts with, each the even bytes then the odd ones of the same words (MAME's
     // ROM_LOAD16_BYTE: game.cfg's `board = cps1 pairs=N`); the rest of the list whole words as usual
     int programPairs = 0;
+    // The CPS-B-21's multiplier: the registers of its two factors, then of the product's low and high words (byte
+    // offsets: `board = cps1-classic mult=06,04,02,00`; the defaults are the chip's as it comes)
+    uint8_t multiply[4] = {0x00, 0x02, 0x04, 0x06};
+    // A classic CPS-1 with players 3 and 4 on the C-board: the registers their controls are read at (byte offsets in the
+    // CPS-B's range: `board = cps1-classic in34=36,38`; 0: none, and 800176 gives Street Fighter II's kicks)
+    uint8_t players34[2] = {0, 0};
     // The chip's ID register, which some games check as they start (MAME's first two values for the chip: the
     // register's offset and what it reads; 0: none): two more values after cps_b's nine
     uint8_t idRegister = 0;
@@ -80,6 +93,7 @@ struct RomSet {
     // gives), and deciphered (what a program read gives)
     std::vector<uint8_t> program;
     std::vector<uint8_t> opcodes;
+    std::vector<uint8_t> window; // (CPS+: the ROM at A00000, read alike as data and as program)
     // Graphics: 16x16 tiles of 128 bytes each (see video/tiles.h for the layout)
     std::vector<uint8_t> graphics;
     // The Z80's ROM: the files one after the other. The first 0x8000 bytes are always mapped;
@@ -92,6 +106,10 @@ struct RomSet {
     // set's own)
     std::string set, name;
 
+    bool patched = false; // a patched set of the game (RomList::Other::patched)
+    uint32_t patchedCrc = 0; // ... and its program's CRC (a CPS+'s second ROM after it), as read
+    bool patchedSound = false; // ... with a sound program of its own, which the translated one is not
+
     uint32_t key[2] = {};     // the board's 64-bit key
     uint32_t encryptedEnd = 0; // program below this address is enciphered
 
@@ -99,6 +117,9 @@ struct RomSet {
     // (a CPS-1 with Kabuki: the sound program's first 0x8000 bytes as the Z80's opcode reads see them; soundProgram
     // has them as its other reads do. Empty: the program is not enciphered.)
     std::vector<uint8_t> soundOpcodes;
+    // (... and as the chip has them, enciphered: the 68000 reads the ROM past the Z80's Kabuki, and Slam Masters works
+    // out where its tables are from the sum of some of it)
+    std::vector<uint8_t> soundRaw;
 };
 
 // One file of the set and its CRC32
@@ -109,7 +130,7 @@ struct RomFile {
     // first)
     bool highFirst = false;
     // Files whose bytes are interleaved, written "a:crc+b:crc...": in the program, a pair whose first gives the even
-    // bytes and second the odd; in the graphics, eight files that each give one byte of the 64-bit words. Empty: one
+    // bytes and second the odd (anywhere in the list: Board::programPairs is only for those it starts with); in the graphics, eight files that each give one byte of the 64-bit words. Empty: one
     // file, this one.
     std::vector<RomFile> parts;
 };
@@ -119,12 +140,20 @@ struct RomList {
     // The set's name in ROM collections, and its parent set's (collections often keep the files a set
     // shares with its parent only in the parent's zip)
     std::string set, parent;
+    // One of `others` by name, which is then the only set taken (--patched; empty: whichever is found)
+    std::string only;
     // Other sets of the same game the port plays as well (game.cfg's other_set: another region, whose program
-    // is the same code, with the region in the header or in one instruction): their own program files and key,
-    // the rest the set's. Read when the set's own program is not there.
+    // is the same code, with the region in the header or in one instruction): their own program files and key, and
+    // their graphics where those are not the set's (`graphics` empty: they are); the rest the set's. Read when the
+    // set's own program is not there.
     struct Other {
         std::string set, name;
-        std::vector<RomFile> program, key;
+        std::vector<RomFile> program, key, graphics;
+        // A patched set (a community patch applied to the game's own set: games/<id>/patched): what else it changes, each
+        // list empty where it is the game's own
+        bool patched = false;
+        std::vector<RomFile> soundProgram, samples;
+        bool plus = false; // (... and its board is CPS+, the game's own a CPS-2)
     };
     std::vector<Other> others;
     // Where the first graphics file sits in the graphics space (a list that starts "@800000": boards with
@@ -132,8 +161,9 @@ struct RomList {
     size_t graphicsBase = 0;
     Board board;
 };
-// (board, cpsB: game.cfg's `board` and `cps_b`, or ""; others: its other_set, "set | name | program | key" with
-// " || " between two)
+// (board, cpsB: game.cfg's `board` and `cps_b`, or ""; others: its other_set, "set | name | program | key", or
+// with "| graphics" after it, " || " between two; a patched set has "| graphics | sound_program | samples", each empty
+// where it is the game's own, and "| board" where that is another: cpsplus)
 RomList ParseRomList(const char *program, const char *graphics, const char *soundProgram, const char *samples,
                      const char *key, const char *set = "", const char *parent = "", const char *board = "", const char *cpsB = "",
                      const char *others = "");
@@ -142,8 +172,13 @@ RomList ParseRomList(const char *program, const char *graphics, const char *soun
 // the parent's and the set's zips beside it, and a folder's files can be in such zips inside it). Files in
 // zips are found by checksum, whatever they are called. Nothing is written or changed. Where the set's own
 // program is not there, each of its others' is tried (RomSet::set says which was read).
+// `wanted` is the set the player chose of those (its own or one of its others'), or "": the one `path` gives. Its
+// program is looked for in that set's folder beside `path` too; when it is nowhere, the set is read as without it.
 // False with a message if a file is missing or is not the one expected.
-bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::string &error);
+bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::string &error, const std::string &wanted = "");
+// Which of the list's sets (its own first, then its others) LoadRomSet could read from `path` as `wanted`: those whose
+// program files and key are there, and the graphics where the sets' differ. The files they share are not looked at.
+std::vector<std::string> SetsThere(const std::string &path, const RomList &list);
 // The same for a set named without its ending ("sfa2u" beside the game: sfa2u.zip, else sfa2u.7z). `error` is the
 // first one's when none could be read.
 bool LoadFromArchive(const std::string &name, const RomList &list, RomSet &set, std::string &error);

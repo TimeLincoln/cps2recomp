@@ -372,8 +372,8 @@ namespace {
             SetLow8(c.d[1], 4);
         }
         SetLow16(c.d[0], static_cast<uint16_t>((static_cast<int16_t>(static_cast<int8_t>(Ram8(player + kCharacter))) << 3) + (c.d[1] & 0xFFFF)));
-        c.a[0] = kWalkSpeeds;
-        uint32_t speed = Mem32(c, kWalkSpeeds + static_cast<uint32_t>(static_cast<int16_t>(c.d[0] & 0xFFFF)));
+        TableInA0(c, At(0x0219D4), kWalkSpeeds);
+        uint32_t speed = Mem32(c, c.a[0] + static_cast<uint32_t>(static_cast<int16_t>(c.d[0] & 0xFFFF)));
         if (Ram8(player + kFacesRight)) {
             speed = 0u - speed;
         }
@@ -670,8 +670,12 @@ namespace {
         }
         SetLow8(c.d[0], Ram8(player + kCharacter));
         SetLow16(c.d[0], static_cast<uint16_t>((c.d[0] & 0xFFFF) << 2));
-        const uint32_t table = Ram8(player + kComputer) ? kComputerAttacks : kAttacks;
-        c.a[0] = Mem32(c, table + static_cast<uint32_t>(static_cast<int16_t>(c.d[0] & 0xFFFF)));
+        if (Ram8(player + kComputer)) {
+            TableInA0(c, At(0x021E48), kComputerAttacks);
+        } else {
+            TableInA0(c, At(0x021E3C), kAttacks);
+        }
+        c.a[0] = Mem32(c, c.a[0] + static_cast<uint32_t>(static_cast<int16_t>(c.d[0] & 0xFFFF)));
         Call(c, c.a[0]);
     }
 
@@ -816,8 +820,12 @@ namespace {
         SetRam8(player + 0x24C, 0);
         SetLow8(c.d[0], Ram8(player + kCharacter));
         SetLow16(c.d[0], static_cast<uint16_t>((c.d[0] & 0xFFFF) << 2));
-        const uint32_t table = Ram8(player + kComputer) ? kComputerSpecials : kSpecials;
-        c.a[0] = Mem32(c, table + static_cast<uint32_t>(static_cast<int16_t>(c.d[0] & 0xFFFF)));
+        if (Ram8(player + kComputer)) {
+            TableInA0(c, At(0x02201A), kComputerSpecials);
+        } else {
+            TableInA0(c, At(0x02200E), kSpecials);
+        }
+        c.a[0] = Mem32(c, c.a[0] + static_cast<uint32_t>(static_cast<int16_t>(c.d[0] & 0xFFFF)));
         Call(c, c.a[0]);
     }
 
@@ -1866,22 +1874,24 @@ namespace {
     constexpr uint32_t kKeepBothIn = At(0x0237BE);
 
     // By the character's own table (the computer's own, if it has one): kControl 4 (then KeepIn unless +67), 8
-    void ByCharacter(M68K &c, uint32_t table, uint32_t computerTable) {
+    // (`from`, `computerFrom`: the instructions that name them)
+    void ByCharacter(M68K &c, uint32_t from, uint32_t table, uint32_t computerFrom, uint32_t computerTable) {
         const uint32_t player = c.a[6];
         SetLow8(c.d[0], Ram8(player + kCharacter));
         SetLow16(c.d[0], static_cast<uint16_t>((c.d[0] & 0xFFFF) << 2));
-        c.a[0] = computerTable && Ram8(player + kComputer) ? computerTable : table;
+        const bool computer = computerTable && Ram8(player + kComputer);
+        TableInA0(c, computer ? computerFrom : from, computer ? computerTable : table);
         c.a[0] = Mem32(c, c.a[0] + static_cast<uint32_t>(static_cast<int16_t>(c.d[0] & 0xFFFF)));
         Call(c, c.a[0]);
     }
     void ControlFour(M68K &c) { // 022DAC
-        ByCharacter(c, At(0x097C6C), At(0x097CCC));
+        ByCharacter(c, At(0x022DB2), At(0x097C6C), At(0x022DBE), At(0x097CCC));
         if (!Ram8(c.a[6] + 0x67)) {
             Call(c, kKeepIn);
         }
     }
     void ControlEight(M68K &c) { // 022F1E
-        ByCharacter(c, At(0x097D2C), 0);
+        ByCharacter(c, At(0x022F24), At(0x097D2C), 0, 0);
     }
 
     // 022DD4. Held in a throw (kControl 6): its effects off; the round's first hit announced; while the window is
@@ -2231,6 +2241,8 @@ void RegisterPlayer() {
     AddRewrite(At(0x02149A), "PlayerFighting", PlayerFighting, kFreeFlags, 80);
     AddRewrite(At(0x022AEA), "QuickRecovery", QuickRecovery, kFreeFlags, 100);
     AddRewrite(At(0x022DD4), "HeldInThrow", HeldInThrow, kFreeFlags, 400);
+    // (Alpha 2 Gold has both of its tables elsewhere, longer: Cammy is in them)
+    RewriteWhen(At(0x022DD4), [](M68K &c) { return !c.patched; });
     AddRewrite(At(0x022F1E), "ControlEight", ControlEight, kFreeFlags, 40);
     AddRewrite(At(0x021732), "Standing", Standing, kFreeFlags, 200);
     AddRewrite(At(0x021880), "Crouching", Crouching, kFreeFlags, 200);

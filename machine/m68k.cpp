@@ -174,7 +174,7 @@ void M68K::Write(uint32_t address, unsigned size, uint32_t value) {
     if (size == 2) {
         BusWait(address + 2);
     }
-    if (nativeWrites && nativeVideo && native_video::IsVideoRegister(address)) {
+    if (nativeWrites && nativeVideo && !patched && native_video::IsVideoRegister(address)) {
         // (a rewrite's: the game's side is told first, as a watch tells it before an instruction)
         if (size == 2) {
             nativeVideo->GameWrites(*this, address & 0xFFFFFF, static_cast<uint16_t>(value >> 16), false);

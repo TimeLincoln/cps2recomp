@@ -6,6 +6,7 @@
 
 #include "../machine/machine.h"
 #include "auto_ahead.h"
+#include "bezel.h"
 #include "early_frame.h"
 #include "match_replay.h"
 #include "menu.h"
@@ -20,12 +21,14 @@
 #include "soundtrack.h"
 #include "video_record.h"
 #include "zoom.h"
+#include "../recomp-common/scene_page.h"
 
 #include <array>
 #include <cstdint>
 #include <cstdio>
 #include <deque>
 #include <filesystem>
+#include <future>
 #include <initializer_list>
 #include <iterator>
 #include <map>
@@ -53,6 +56,8 @@ private:
 
 struct Options {
     std::string romPath = "rom";
+    std::string patchedSet; // --patched: the patched set to play, whatever else is beside it; "none": never one; "": any
+    std::string romSet;        // --rom-set: which of the game's sets to play of those there (its own or an other_set; "": the one romPath gives)
     std::string extraRomPath;  // --rom2: the extra set (game.cfg's extra_set), if the game has one (default: beside --rom)
     std::map<std::string, std::string> guestRomPaths; // --guest ID=PATH: the sets of the games game.cfg's guests names (default: beside --rom)
     std::string eepromPath;    // the board's settings memory (created when missing)
@@ -203,6 +208,7 @@ struct Port {
     SideArt sideArt;
     bool sideArtTried = false;
     std::string SideArtFolder() const; // (side-art/ beside the saves)
+    std::string BezelFolder() const;   // (Your own bezel's, bezel.h: bezels/ beside settings.ini; "": no settings)
     void SideArtFrame();               // (a picture's time, with Side art on: loaded, chosen; frontend_sdl.cpp)
     // The scene export (scene.h, issue #366): Shift+F12 or the Scene export page's Save scene, the picture and each of the
     // board's layers by itself, in the player's folder's exports/scenes/; Ctrl+F12 or Record clip, the same for each frame
@@ -210,6 +216,18 @@ struct Port {
     SceneExport scene;
     void SaveScene();
     void SceneClip();
+    // Those saved, on the menu's Saved scenes page (SceneMenuRows, before it opens); one chosen is put in a page with the
+    // scene viewer on a thread (OpenScene; recomp-common's scene_page.h), and true with the page's path once, when it is
+    // there for the browser (SceneOpened; what went wrong is the menu's note)
+    std::vector<recomp::scenes::Saved> sceneList;
+    struct ScenePage {
+        std::filesystem::path page;
+        std::string why;
+    };
+    std::future<ScenePage> scenePage;
+    void SceneMenuRows();
+    void OpenScene(size_t which);
+    bool SceneOpened(std::string &page);
     // The video recording (video_record.h, issue #376): Alt+F12 or the Video page's Record video, what is played and
     // heard as an MP4 in the player's folder's videos/, until either again; or --record-video's file, the whole run
     VideoRecorder recorder;
@@ -639,10 +657,17 @@ void StartOnAndroid();
 // the window, and how many times the board's lines the window opens
 Scaling DisplayScaling();
 Shape DisplayShape();
-// The Side art page's choice (main.cpp): nothing beside the picture, the game's pictures (one each side, or one across
+// The page under Display of what fills the window beside the picture: the bezels and Side art
+inline constexpr const char *kBesidePage = "Bezels and side art";
+Bezel DisplayBezel(); // (its Bezels: bezel.h)
+// Its Side art's choice (main.cpp): nothing beside the picture, the game's pictures (one each side, or one across
 // both: side_art.h), or the game itself blurred (backdrop.h), which a game with no pictures has too
 enum class SideArtMode { Off, On, Split, Blurred };
 SideArtMode SideArtNow();
+// Something is to be shown beside the picture, so the window opens 16:9 at least
+inline bool BesideWanted() {
+    return DisplayBezel() != Bezel::Off || SideArtNow() != SideArtMode::Off;
+}
 // The size an SVG of the board's pixels is shown at (model/image_files.h, WriteSvg; issue #368): three times its rows
 // tall, its pixels as the Display page shows them (on the board's 4:3 screen narrower than tall; or square)
 inline void SvgSize(int columns, int rows, double &width, double &height) {

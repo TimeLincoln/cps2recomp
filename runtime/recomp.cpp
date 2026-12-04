@@ -57,6 +57,20 @@ namespace {
     }
 } // namespace
 
+void RunPatched(M68K &c, uint32_t address) {
+#ifdef CPS2RECOMP_CHECK
+    if (check::side) {
+        check::handed = true; // (there is nothing of the translation's left to compare: the interpreter runs the block)
+        return;
+    }
+#endif
+    c.pc = address;
+    do {
+        c.Interpret(c.pc);
+        c.interpreted++;
+    } while (!c.stopped && GetTables().Inside(c.pc));
+}
+
 namespace native {
     void NotHere(M68K &c, uint32_t routine) {
         fprintf(stderr, "translated routine %06X entered at %06X, where it has no block\n", routine, c.pc);
@@ -207,7 +221,8 @@ namespace {
         const Regs before = save();
         memcpy(ramBefore.data(), c.ram, 0x10000);
         static std::vector<uint8_t> videoBefore, videoRewrite;
-        const bool video = (hook.free & kChecksVideo) && c.video;
+        // (a patched set may keep variables of its own in video RAM: Alpha 2 EX's training does)
+        const bool video = ((hook.free & kChecksVideo) || c.patched) && c.video;
         if (video) {
             videoBefore.assign(c.video, c.video + c.videoSize);
         }
@@ -639,7 +654,7 @@ namespace native {
 // (doing a rare instruction for translated code) reads and writes as translated code does; during the real
 // run its writes are noted as well as done
 namespace check {
-    bool side = false, noting = false;
+    bool side = false, noting = false, handed = false;
     void Note(uint32_t address, unsigned size, uint32_t value) {
         if (size == 2) {
             g_interpreterWrites.push_back({address & 0xFFFFFE, 1, value >> 16});
@@ -705,6 +720,7 @@ void M68K::RunChecked(uint64_t until) {
         }
         const NativeFn fn = tables.At(pc);
         Regs before = save(), native;
+        check::handed = false;
         if (fn) {
             // The translated block on the side: its writes go to a list, nothing else changes
             g_nativeWrites.clear();
@@ -723,9 +739,11 @@ void M68K::RunChecked(uint64_t until) {
             m_cycles = 0;
             ExecuteOne();
             cycles += m_cycles;
-        } while (!stopped && tables.Inside(pc));
+            // (a patched set's call over the game's code can come back inside one of its instructions: a place no block
+            // starts at, where the translated code leaves off all the same. What follows is the interpreter's alone.)
+        } while (!stopped && tables.Inside(pc) && !(patched && fn && !check::handed && pc == native.pc && cycles == native.cycles));
         check::noting = false;
-        if (!fn) {
+        if (!fn || check::handed) {
             continue;
         }
         g_blocksChecked++;

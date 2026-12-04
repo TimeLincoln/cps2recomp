@@ -564,7 +564,7 @@ bool BoardTimingWanted() {
 #ifndef __ANDROID__
 // (side_art_blur: how wide Blurred game's blur is, backdrop.h's BackdropDivisor; changed live, as Side art is)
 static void SideArtBlurFeature() {
-    TheGame().features.push_back({"side_art_blur", "Side art", "Side art blur",
+    TheGame().features.push_back({"side_art_blur", kBesidePage, "Side art blur",
                                   "With Side art on Blurred game: how blurred the sides are. Medium: the game still made "
                                   "out behind the blur. Light: half as blurred, the game plainer. Heavy: twice as "
                                   "blurred, its shapes soft.",
@@ -708,6 +708,23 @@ void RegisterPortFeatures() {
                                       "the cabinet showed it. On its side: as the board draws it, for a screen turned on its side.",
                                       0, {"Upright", "On its side"}});
     }
+    // (the page of what fills the window beside the picture: kBesidePage)
+#ifdef __ANDROID__
+    TheGame().pages.push_back({kBesidePage, "Display", "What fills the screen beside the picture: bezels."});
+#elif defined(GAME_SIDE_ART_LINES)
+    TheGame().pages.push_back({kBesidePage, "Display", "What fills the window beside the picture: bezels, the game's own pictures, or a blur of the game."});
+#else
+    TheGame().pages.push_back({kBesidePage, "Display", "What fills the window beside the picture: bezels, or a blur of the game."});
+#endif
+    // (display_bezel: bezel.h, issue #519; the window opens 16:9 with one)
+    TheGame().features.push_back({"display_bezel", kBesidePage, "Bezels",
+                                  "What fills the window or screen beside a picture narrower than it (4:3 on a widescreen or "
+                                  "ultrawide screen). With bezels the window opens 16:9 and the picture keeps its shape in the "
+                                  "middle. Black or White, a pattern (Dusk, Carbon, Neon grid, Brushed metal), or Your own: the "
+                                  "first .png or .bmp in the bezels folder beside the game's settings, as large as covers the "
+                                  "screen, its middle in the middle (a 16:9 picture with a 4:3 hole suits a 16:9 screen).",
+                                  0, std::vector<const char *>(std::begin(kBezelChoices), std::end(kBezelChoices)),
+                                  std::vector<const char *>(std::begin(kBezelIds), std::end(kBezelIds))});
     // (side_art*: side_art.h, the game's own pictures beside the picture, made from the player's ROM set by this program
     // run again, by the launcher; not on Android, where it cannot be. Blurred game, backdrop.h, needs no pictures and is in
     // every game: one with none has only that. Kept by name (Feature::ids), so that a game's choice stays what it was when
@@ -728,24 +745,23 @@ void RegisterPortFeatures() {
                 pictures.push_back(name.c_str());
             }
         }
-        TheGame().pages.push_back({"Side art", "Display", "What fills the room beside the picture in a wide window: the game's own pictures, or a blur of the game."});
-        TheGame().features.push_back({"side_art", "Side art", "Side art",
+        TheGame().features.push_back({"side_art", kBesidePage, "Side art",
                                       "What fills the room a 4:3 picture leaves in a wide window (with widescreen on, only what is "
                                       "left beside its wider picture): the game's own pictures (its title, the art of its opening and "
                                       "its fighters' portraits), or a blur of the game itself. On: one each side. Split: one picture across both sides, its "
                                       "left half on the left and its right half on the right. Made from your ROM set on the launcher "
                                       "(Tools > Make side art), never while a game plays, and kept in the game's saves folder (side-art/); "
-                                      "your own left.png, right.png or split.png there is shown instead. Blurred game: no pictures "
-                                      "needed: each side shows the game's own picture as it plays, enlarged to cover the side, blurred "
-                                      "and dimmed. With it on the window opens 16:9.",
+                                      "your own left.png, right.png or split.png there is shown instead. Over the bezel, where there is "
+                                      "one. Blurred game: no pictures needed: each side shows the game's own picture as it plays, "
+                                      "enlarged to cover the side, blurred and dimmed, in place of the bezels. With it on the window opens 16:9.",
                                       0, {"Off", "On", "Split", "Blurred game"}, {"off", "on", "split", "blur"}, {"off", "on", "split"}});
         SideArtBlurFeature();
-        TheGame().features.push_back({"side_art_size", "Side art", "Side art size",
+        TheGame().features.push_back({"side_art_size", kBesidePage, "Side art size",
                                       "Fit: each picture whole, as large as fits, over a blurred copy of itself. Fill: made as large as "
                                       "fills the side, cut where it is larger.",
                                       0, {"Fit", "Fill"}});
         if (pictures.size() > 2) {
-            TheGame().features.push_back({"side_art_picture", "Side art", "Side art picture",
+            TheGame().features.push_back({"side_art_picture", kBesidePage, "Side art picture",
                                           fighters ? "Which pictures: Title and opening (the game's title on the left and a picture from "
                                                      "its opening on the right; Split: the title); Follow the fighters: in a match, each player's fighter's portrait "
                                                      "on their side (from character select), the game's own between matches; or one of them "
@@ -756,11 +772,10 @@ void RegisterPortFeatures() {
         }
     }
 #else
-    TheGame().pages.push_back({"Side art", "Display", "What fills the room beside the picture in a wide window: a blur of the game."});
-    TheGame().features.push_back({"side_art", "Side art", "Side art",
+    TheGame().features.push_back({"side_art", kBesidePage, "Side art",
                                   "What fills the room a 4:3 picture leaves in a wide window (with widescreen on, only what is left "
                                   "beside its wider picture). Blurred game: each side shows the game's own picture as it plays, "
-                                  "enlarged to cover the side, blurred and dimmed. With it on the window opens 16:9.",
+                                  "enlarged to cover the side, blurred and dimmed, in place of the bezels. With it on the window opens 16:9.",
                                   0, {"Off", "Blurred game"}, {"off", "blur"}});
     SideArtBlurFeature();
 #endif
@@ -982,6 +997,9 @@ void RegisterPortFeatures() {
 Scaling DisplayScaling() {
     return static_cast<Scaling>(std::clamp(FeatureValue("display_scaling"), 0, 2));
 }
+Bezel DisplayBezel() {
+    return static_cast<Bezel>(std::clamp(FeatureValue("display_bezel"), 0, static_cast<int>(std::size(kBezelChoices)) - 1));
+}
 SideArtMode SideArtNow() {
     const int choice = FeatureValue("side_art");
 #ifdef GAME_SIDE_ART_LINES
@@ -1058,6 +1076,16 @@ namespace {
 } // namespace
 #endif
 
+namespace {
+    std::string g_playedId = GAME_ID, g_playedName = GAME_NAME;
+}
+const std::string &PlayedId() {
+    return g_playedId;
+}
+const std::string &PlayedName() {
+    return g_playedName;
+}
+
 bool Port::Init(std::string &error) {
 #ifndef GAME_BOARD
 #define GAME_BOARD ""
@@ -1103,8 +1131,26 @@ bool Port::Init(std::string &error) {
         list.board.dip[2] = static_cast<uint8_t>(c);
     }
 #endif
-    if (!LoadRomSet(opt.romPath, list, roms, error)) {
+    if (opt.patchedSet == "none") {
+        std::erase_if(list.others, [](const RomList::Other &other) { return other.patched; });
+    } else {
+        list.only = opt.patchedSet;
+    }
+    if (!LoadRomSet(opt.romPath, list, roms, error, opt.romSet)) {
         return false;
+    }
+    if (roms.patched) {
+        SetPatchedSet(roms.set);
+        g_playedId = roms.set;
+        g_playedName = roms.name;
+#ifdef GAME_PATCHED_NAMES
+        static const char *const kNames[][2] = GAME_PATCHED_NAMES;
+        for (const auto &one : kNames) {
+            if (roms.set == one[0]) {
+                g_playedName = one[1];
+            }
+        }
+#endif
     }
     if (!roms.name.empty()) {
         fprintf(stderr, "%s: the set %s (%s)\n", GAME_NAME, roms.set.c_str(), roms.name.c_str());
@@ -1182,6 +1228,9 @@ bool Port::Init(std::string &error) {
     SetRam(machine->ram.data(), machine->videoRam.data());
     SetProgram(roms.program.data(), static_cast<uint32_t>(roms.program.size()));
     SetProgramOpcodes(roms.opcodes.data());
+    if (roms.board.plus) {
+        SetPlusBoard(roms.window.data(), static_cast<uint32_t>(roms.window.size()), Machine::kWindow);
+    }
 #ifdef GAME_EXTRA_SET
     {
         const uint32_t base = static_cast<uint32_t>(strtoul(GAME_EXTRA_BASE, nullptr, 16));
@@ -1209,8 +1258,18 @@ bool Port::Init(std::string &error) {
     if (TheGame().fighting) {
         menu.replaysTab = true;
         matches.folder = PlayerFolder().empty() ? "" : PlayerFolder() + "replays/";
-        menu.onOpen = [this] { MatchMenuRows(); };
     }
+#ifndef __ANDROID__
+    menu.scenesPage = !PlayerFolder().empty();
+#endif
+    menu.onOpen = [this] {
+        if (menu.replaysTab) {
+            MatchMenuRows();
+        }
+        if (menu.scenesPage) {
+            SceneMenuRows();
+        }
+    };
     // (during an online match, the menu leaves alone what the match decides for both players: Netplay::MatchDecides)
     OnlinePlayFrom([this] { return net != nullptr; });
     menu.matchDecides = [this](size_t feature) {
@@ -1236,6 +1295,13 @@ bool Port::Init(std::string &error) {
     } else {
         error = "--cpu: native, blocks, interp or check";
         return false;
+    }
+    // (a patched set's own sound program: the interpreter, run as the translated code is)
+    if (roms.patchedSound) {
+        if (machine->soundMode != Z80::Mode::Interpreter) {
+            machine->soundMode = Z80::Mode::Blocks;
+        }
+        opt.sound = "z80";
     }
     // The sound program as ordinary code where there is one for it, unless the Z80's code is what is being
     // looked at
@@ -1442,6 +1508,10 @@ std::string Port::ShaderPreset() const {
     return PathText(program / "shaders" / kShaderPresets[value - 1]);
 }
 
+std::string Port::BezelFolder() const {
+    return opt.settingsPath.empty() ? "" : PathText(TextPath(opt.settingsPath).parent_path() / "bezels");
+}
+
 std::string Port::SoundtrackFolder() const {
     if (!opt.soundtrack.empty()) {
         return opt.soundtrack;
@@ -1578,6 +1648,9 @@ void Port::MenuAct(Menu::Action action) {
         }
         break;
     }
+    case Menu::Action::Scene:
+        OpenScene(menu.Scene()); // (the menu stays open: the game waits while the player is in the browser)
+        return;
     case Menu::Action::Reset:
         MatchEnd();
         MatchStop(false);
@@ -2883,6 +2956,57 @@ void Port::SceneClip() {
     }
     shotTicks = kSpeedTicks;
     menu.recordingClip = scene.Recording();
+}
+
+void Port::SceneMenuRows() {
+    sceneList = recomp::scenes::List(TextPath(PlayerFolder()) / "exports");
+    menu.scenes.clear();
+    for (const recomp::scenes::Saved &one : sceneList) {
+        char stamp[32] = "", seconds[16] = "";
+        if (const std::tm *local = std::localtime(&one.when)) {
+            std::strftime(stamp, sizeof(stamp), "%b %d %H:%M", local);
+        }
+        snprintf(seconds, sizeof(seconds), "%.1f", one.seconds);
+        using Saved = recomp::scenes::Saved;
+        const std::string what = one.kind == Saved::Clip                           ? recomp::i18n::TrFormat("Clip, {} seconds", {seconds})
+                                 : one.kind == Saved::Stage && !one.stage.empty() ? recomp::i18n::TrFormat("Whole stage: {}", {one.stage})
+                                                                                   : std::string(recomp::Tr(one.kind == Saved::Stage ? "Whole stage" : "Scene"));
+        menu.scenes.push_back({std::string(stamp) + "  " + what, "Opens it in the scene viewer, in your browser. The game waits here."});
+    }
+    if (sceneList.empty()) {
+        menu.scenes.push_back({"No scenes saved yet", "Save scene and Record clip put them here, and the stage viewer's Save whole stage."});
+    }
+}
+
+void Port::OpenScene(size_t which) {
+    if (which >= sceneList.size() || scenePage.valid()) {
+        return;
+    }
+    menu.Note(recomp::Tr("Opening in your browser..."));
+    const char *base = SDL_GetBasePath();
+    const std::filesystem::path viewer = recomp::scenes::Shipped(base ? TextPath(base) : std::filesystem::path("."), "diorama.html");
+    const std::filesystem::path page = TextPath(PlayerFolder()) / "exports" / recomp::scenes::kPageFile;
+    scenePage = std::async(std::launch::async, [viewer, page, folder = sceneList[which].folder] {
+        ScenePage made{page, ""};
+        recomp::scenes::WritePage(viewer, folder, page, made.why);
+        return made;
+    });
+}
+
+bool Port::SceneOpened(std::string &page) {
+    if (!scenePage.valid() || scenePage.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+        return false;
+    }
+    const ScenePage made = scenePage.get();
+    page = PathText(made.page);
+    if (!made.why.empty()) {
+        fprintf(stderr, "scene viewer: %s\n", made.why.c_str());
+        menu.Note(recomp::Tr(made.why));
+        return false;
+    }
+    fprintf(stderr, "scene viewer: %s\n", page.c_str());
+    menu.Note(recomp::Tr("Opened in your browser."));
+    return true;
 }
 
 // The video's size, from the Video page's Video size: so many times the picture's lines (or 1080 lines), in its
@@ -5068,6 +5192,8 @@ void Port::RunFrame() {
         std::string why;
         if (!MatchPlay(opt.matchPlay, why)) {
             fprintf(stderr, "replay: %s\n", why.c_str());
+            shotSaid = recomp::Tr(why); // (started from the launcher's Tools: the player is told)
+            shotTicks = 4 * kSpeedTicks;
         }
         opt.matchPlay.clear();
     }
@@ -5647,6 +5773,8 @@ void Usage() {
     fprintf(stderr,
             "%s\n"
             "  --rom PATH             the ROM set (%s): a folder with its files, or its zip or 7z\n"
+            "  --patched NAME         only this patched set of the game (docs/TOOLKIT.md), or \"none\" of them\n"
+            "  --rom-set NAME         which of the game's sets to play (mvscj, say), when several regions' are there\n"
             "  --rom2 PATH            (a game that reads another set too) that set: a folder, zip or 7z (else\n"
             "                         beside --rom, by the set's name)\n"
             "  --guest ID=PATH        (a game that runs other games' boards beside it) the set of game ID: the same\n"
@@ -5767,11 +5895,15 @@ bool ParseArgs(int argc, char **argv, port::Options &o) {
     for (int i = 1; i < argc; i++) {
         const std::string a = argv[i];
         auto next = [&]() -> const char * { return i + 1 < argc ? argv[++i] : ""; };
-        if (a == "--rom" || a == "--rom2" || a == "--guest") {
+        if (a == "--rom" || a == "--rom-set" || a == "--patched" || a == "--rom2" || a == "--guest") {
             o.romArgs.insert(o.romArgs.end(), {a, i + 1 < argc ? argv[i + 1] : ""}); // (for Side art's run: side_art.h)
         }
         if (a == "--rom") {
             o.romPath = next();
+        } else if (a == "--patched") {
+            o.patchedSet = next();
+        } else if (a == "--rom-set") {
+            o.romSet = next();
         } else if (a == "--make-side-art") {
             o.sideArtOut = next();
         } else if (a == "--art-scan") {
@@ -6414,9 +6546,14 @@ int main(int argc, char **argv) {
             const int outWidth = p.opt.presentWidth > 0 ? p.opt.presentWidth
                                                         : static_cast<int>(std::lround(outHeight * port::PictureShape(shapeColumns, shapeLines, port::DisplayShape(), 4.0f / 3.0f)));
             const SDL_FRect where = port::FitPicture(outWidth, outHeight, shapeColumns, shapeLines, port::DisplayShape(), port::DisplayScaling());
+            // (the bezels under it, as the window has them: frontend_sdl.cpp; not Side art's pictures)
+            const bool blurred = port::SideArtNow() == port::SideArtMode::Blurred;
+            std::vector<uint32_t> bezel;
+            int bezelWidth = 0, bezelHeight = 0;
+            const bool bezels = port::MakeBezel(blurred ? port::Bezel::Off : port::DisplayBezel(), outWidth, outHeight, where, p.BezelFolder(), bezel, bezelWidth, bezelHeight);
             if (SDL_Init(SDL_INIT_VIDEO) &&
                 port::Presenter::Render(shown.data(), across, lines, outWidth, outHeight, where, port::DisplayScaling(), drawn, error, zoomed,
-                                        port::SideArtNow() == port::SideArtMode::Blurred ? FeatureValue("side_art_blur") : -1)) {
+                                        blurred ? FeatureValue("side_art_blur") : -1, bezels ? bezel.data() : nullptr, bezelWidth, bezelHeight)) {
                 WritePng(path.c_str(), drawn.data(), outWidth, outHeight);
                 return true;
             }
@@ -6428,6 +6565,9 @@ int main(int argc, char **argv) {
         while (!p.quit && (p.opt.frames == 0 || p.frame < p.opt.frames)) {
             const uint64_t workFrom = port::NowNs();
             const bool ran = p.Tick();
+            if (std::string page; p.SceneOpened(page)) {
+                page.clear(); // (no browser here: the page's place is on stderr)
+            }
             if (ran) {
                 p.AutoAheadFrame(port::NowNs() - workFrom); // (a check's forced cycle, CPS2RECOMP_AHEAD_FORCE_CYCLE; else the real time)
             }

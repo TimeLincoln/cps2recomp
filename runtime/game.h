@@ -179,6 +179,10 @@ struct Game {
     std::vector<Song> songs;
 };
 Game &TheGame();
+// The patched set played ("" for the game's own or another region's; docs/TOOLKIT.md): said before RegisterGame, so that
+// the game's sources can offer what the patch adds
+const std::string &PatchedSet();
+void SetPatchedSet(const std::string &set);
 // The game's sources fill it in (games/<id>/src; runtime/no_game.cpp when a game has none)
 void RegisterGame();
 
@@ -307,8 +311,12 @@ const std::vector<HudBox> &Boxes();
 void SetProgram(uint8_t *program, uint32_t size);
 void SetProgramOpcodes(uint8_t *opcodes);
 uint32_t ProgramSize();
-uint8_t *Program(uint32_t address); // (the extra set's too, where the 68000 sees it)
-bool InProgram(uint32_t address);   // (the game's program or the extra set's)
+uint8_t *Program(uint32_t address); // (the extra set's too, and a CPS+'s second ROM, where the 68000 sees them)
+bool InProgram(uint32_t address);   // (the game's program, the extra set's or a CPS+'s second ROM)
+// A CPS+ (machine/romset.h, Board::plus): its second program ROM, where the 68000 sees it. And is the board one? (for what
+// is told of an object by its tile: native_video::FirstTile)
+void SetPlusBoard(uint8_t *window, uint32_t size, uint32_t base);
+bool PlusBoard();
 // ... and as the 68000 reads it as program (deciphered: what a table read through the program counter gives)
 uint8_t *ProgramOpcodes(uint32_t address);
 // The extra set's program (game.cfg's extra_set; none: nullptr), as data and as program, and where the 68000 sees it

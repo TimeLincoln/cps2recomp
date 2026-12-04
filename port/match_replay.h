@@ -22,6 +22,7 @@
 // every few seconds says if a replay goes another way than the match did.
 #pragma once
 
+#include "replay_head.h"
 #include "rewind.h"
 
 #include <array>
@@ -42,6 +43,10 @@ constexpr const char *kReplayViewer = "Replay viewer";
 extern const char *const kReplayShown[9];
 // This build's version (port/netplay.cpp's, the one file given it): a replay is only its own version's
 std::string BuildVersion();
+// What is played, as online play and match replays know it: the game (its id and name), or a patched set of it (the
+// set's name, and its own: game.cfg's patched sets, RomSet::patched), which plays only with itself
+const std::string &PlayedId();
+const std::string &PlayedName();
 
 struct MatchReplay {
     using Pads = std::array<uint16_t, 4>;
@@ -60,17 +65,10 @@ struct MatchReplay {
     static constexpr int kHoldTicks = 16;       // a direction held this long, stopped, steps frame after frame
     static constexpr uint64_t kBarTicks = 240;  // the bar stays this long after the last press, while it plays
 
-    struct Data {
-        std::string game, version, label;
-        uint32_t stateVersion = 0;
-        int64_t when = 0;
-        uint32_t frames = 0, fought = 0;
-        bool online = false;
-        std::vector<std::pair<std::string, int>> features;
+    struct Data : ReplayHead {
         std::vector<uint8_t> state;
         std::map<uint32_t, Pads> changes;    // what the players held from each frame it changed at
         std::map<uint32_t, uint32_t> hashes; // the game after so many frames
-        std::set<uint32_t> rounds;           // the frames rounds began at
     };
     // A file, as the menu lists it
     struct Entry {

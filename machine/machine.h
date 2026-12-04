@@ -200,12 +200,16 @@ public:
     // Memory, as bytes in the 68000's order
     std::vector<uint8_t> ram;       // FF0000-FFFFFF
     std::vector<uint8_t> videoRam;  // 900000-92FFFF
-    std::vector<uint8_t> objectRam; // two banks of 0x2000
+    std::vector<uint8_t> objectRam; // two banks of 0x2000 (and a CPS+'s bits, SecondHalf)
     // The object list the next frame's picture will be made from (the board takes it at the start of the
     // frame): 1024 entries of four big-endian words, as Video::LatchObjects reads them
     const uint8_t *ObjectsToCome() const {
         return &objectRam[m_objectBank ? 0x2000 : 0];
     }
+    const uint8_t *SecondHalfToCome() const { // (of ObjectsToCome)
+        return m_roms.board.plus ? &objectRam[0x4000 + (m_objectBank ? 0x400 : 0)] : nullptr;
+    }
+    static constexpr uint32_t kWindow = 0xA00000; // where a CPS+'s second program ROM is seen (Board::plus)
     std::vector<uint8_t> extraRam;  // 660000-663FFF
     uint8_t soundRam[0x1000] = {};  // shared with the Z80 (its C000-CFFF)
     uint8_t soundRam2[0x1000] = {}; // the Z80's own (F000-FFFF)
@@ -245,6 +249,13 @@ private:
     const RomSet &m_roms;
     const RomSet *m_extra = nullptr;
     uint32_t m_extraBase = 0;
+    // A CPS+'s second program ROM (Board::plus), and whether its sound program is the large one
+    bool InWindow(uint32_t address) const {
+        return address >= kWindow && address - kWindow < m_roms.window.size();
+    }
+    bool BigSound() const {
+        return m_roms.board.plus && m_roms.soundProgram.size() == 0x80000;
+    }
     bool InExtra(uint32_t address) const {
         return m_extra && address >= m_extraBase && address - m_extraBase < m_extra->program.size();
     }
@@ -264,7 +275,14 @@ private:
             nativeVideo.VideoWritten(address); // (with the mark just made)
         }
     }
+    // (a CPS+'s extra tile bit for each entry of a bank, kept after the two banks in objectRam; null on a CPS-2)
+    uint8_t *SecondHalf(int bank) {
+        return m_roms.board.plus ? &objectRam[0x4000 + bank * 0x400] : nullptr;
+    }
     void ObjectWritten(int bank, uint32_t address) {
+        if (uint8_t *second = SecondHalf(bank)) {
+            second[(address & 0x1FFE) / 8] = (address & 0x4000) ? 1 : 0; // (the address written through: A14)
+        }
         if (m_extra && (address & 6) == 0) { // (an entry's first word)
             objectsFromExtra[bank][(address & 0x1FFE) / 8] = m_readExtra && cpu.cycles - m_readExtraAt < kExtraReadNear;
             m_readExtra = false;
@@ -344,6 +362,7 @@ private:
     void UpdateInterruptLevel();
     uint16_t ReadRegister(uint32_t address);
     void WriteRegister(uint32_t address, uint16_t value, uint16_t mask);
+    void TellVideo(uint32_t address, uint16_t value, bool byte);
     uint16_t Input(int port) const;
 };
 

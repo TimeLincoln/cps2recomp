@@ -23,6 +23,7 @@ inline constexpr Place kPlaceList[] = {
     {0x004B6C, 0x004EF4}, // an instruction, 12 on alike
     {0x005594, 0x005970}, // the round's steps' table: the same code before it (005978 on) by hand
     {0x00559C, 0x005978}, // the same bytes, once only
+    {0x005632, 0x005A0E}, // the instruction that names the same table, or calls the same routine: by hand
     {0x005820, 0x005C0A}, // the same bytes, once only
     {0x0058DE, 0x005CCC}, // the same code (tst.w 138(a5), the players' records) by hand
     {0x005A52, 0x005EB2}, // an instruction, 6 on alike
@@ -128,14 +129,19 @@ inline constexpr Place kPlaceList[] = {
     {0x021890, 0x021474}, // a place the code names so (2/2)
     {0x021990, 0x021574}, // an instruction, 4 on alike
     {0x0219A0, 0x021584}, // a place the code names so (2/2)
+    {0x0219D4, 0x0215B8}, // the instruction that names the same table, or calls the same routine: by hand
     {0x021A64, 0x021648}, // an instruction, 3 on alike
     {0x021A70, 0x021654}, // a place the code names so (2/2)
     {0x021D22, 0x021906}, // an instruction, 4 on alike
     {0x021D32, 0x021916}, // a place the code names so (2/2)
     {0x021E04, 0x0219E8}, // an instruction, 23 on alike
+    {0x021E3C, 0x021A20}, // the instruction that names the same table, or calls the same routine: by hand
+    {0x021E48, 0x021A2C}, // the instruction that names the same table, or calls the same routine: by hand
     {0x021E54, 0x021A38}, // an instruction, 4 on alike
     {0x021E64, 0x021A48}, // a place the code names so (2/2)
     {0x022000, 0x021BE4}, // an instruction, 10 on alike
+    {0x02200E, 0x021BF2}, // the instruction that names the same table, or calls the same routine: by hand
+    {0x02201A, 0x021BFE}, // the instruction that names the same table, or calls the same routine: by hand
     {0x022026, 0x021C0A}, // an instruction, 3 on alike
     {0x022032, 0x021C16}, // a place the code names so (2/2)
     {0x022094, 0x021C78}, // an instruction, 5 on alike
@@ -163,9 +169,13 @@ inline constexpr Place kPlaceList[] = {
     {0x022B5E, 0x022776}, // a place the code names so (2/2)
     {0x022D20, 0x022938}, // an instruction, 20 on alike
     {0x022DAC, 0x0229C4}, // the same entry of a jump table, 8 on alike
+    {0x022DB2, 0x0229CA}, // the instruction that names the same table, or calls the same routine: by hand
+    {0x022DBE, 0x0229D6}, // the instruction that names the same table, or calls the same routine: by hand
     {0x022DD4, 0x0229EC}, // the same entry of a jump table, 19 on alike
     {0x022F1E, 0x022B36}, // the same entry of a jump table, 5 on alike
+    {0x022F24, 0x022B3C}, // the instruction that names the same table, or calls the same routine: by hand
     {0x023136, 0x022D6E}, // an instruction, 12 on alike
+    {0x02313E, 0x022D76}, // the instruction that names the same table, or calls the same routine: by hand
     {0x02319C, 0x022DD4}, // an instruction, 15 on alike
     {0x0231D4, 0x022E0C}, // an instruction, 2 on alike
     {0x02322A, 0x022E62}, // an instruction, 7 on alike
@@ -444,6 +454,14 @@ inline constexpr const char *kCharacterNames[kCharacters] = {
 // Whose other form each of those after the first eighteen is (src/livetag.cpp: its call as it tags out is its first
 // form's)
 inline constexpr uint8_t kFormOf[kCharacters - 18] = {0x04, 0x11, 0x02, 0x10, 0x0F, 0x00, 0x0A, 0x0B, 0x01, 0x00};
+
+// A character a patched set of the game adds (docs/TOOLKIT.md, "Patched sets"): the set, the number and the name
+struct PatchedCharacter {
+    const char *set;
+    int number;
+    const char *name;
+};
+inline constexpr std::array<PatchedCharacter, 2> kPatchedCharacters = {{{"sfa2g", 30, "Cammy"}, {"sfa2ex", 30, "Cammy"}}};
 
 // The hidden characters the "Hidden characters" feature gives for one who chooses the first form (src/training.cpp),
 // and what it says. Ryu gives Evil Ryu (his EX form is a training session's and the modes' choice).

@@ -26,10 +26,6 @@ using namespace cps2recomp;
 namespace port {
 
 namespace {
-    constexpr char kMagic[4] = {'C', '2', 'R', 'P'};
-    constexpr uint32_t kFormat = 1;
-    constexpr const char *kExtension = ".c2r";
-
     struct Out {
         std::vector<uint8_t> bytes;
         void Raw(const void *p, size_t size) {
@@ -49,41 +45,6 @@ namespace {
             Raw(text.data(), text.size());
         }
     };
-    struct In {
-        const std::vector<uint8_t> &bytes;
-        size_t at = 0;
-        bool ok = true;
-        bool Raw(void *p, size_t size) {
-            if (!ok || size > bytes.size() - at) {
-                ok = false;
-                return false;
-            }
-            memcpy(p, bytes.data() + at, size);
-            at += size;
-            return true;
-        }
-        uint32_t U32() {
-            uint8_t b[4] = {};
-            Raw(b, 4);
-            return b[0] | (b[1] << 8) | (b[2] << 16) | (static_cast<uint32_t>(b[3]) << 24);
-        }
-        uint16_t U16() {
-            uint8_t b[2] = {};
-            Raw(b, 2);
-            return static_cast<uint16_t>(b[0] | (b[1] << 8));
-        }
-        std::string Text() {
-            const uint32_t size = U32();
-            if (!ok || size > bytes.size() - at) {
-                ok = false;
-                return {};
-            }
-            std::string text(reinterpret_cast<const char *>(bytes.data() + at), size);
-            at += size;
-            return text;
-        }
-    };
-
     bool Pack(const std::vector<uint8_t> &raw, std::vector<uint8_t> &packed, int level) {
         uLongf size = compressBound(static_cast<uLong>(raw.size()));
         packed.resize(size);
@@ -132,7 +93,7 @@ namespace {
             return false;
         }
         if (category == "Online" || category == "Replays" || category == kReplayViewer || category == "Sound" ||
-            category == "Arcade monitor" || category == "Side art" || (category == "Display" && name.rfind("widescreen", 0) != 0)) {
+            category == "Arcade monitor" || category == kBesidePage || (category == "Display" && name.rfind("widescreen", 0) != 0)) {
             return false;
         }
         static const char *const kOwn[] = {"run_ahead", "early_frame", "rewind", "practice_point", "rapid_fire", "socd", "keyboard_only",
@@ -155,16 +116,13 @@ const char *const kReplayShown[] = {"hit_boxes", "input_display", "frame_data", 
                                     "stun_readout", "custom_combo_readout", "throw_range", "attack_readout"};
 
 std::string MatchReplay::Length(uint32_t frames) {
-    const uint32_t seconds = frames / 60;
-    char text[24];
-    snprintf(text, sizeof(text), "%u:%02u", seconds / 60, seconds % 60);
-    return text;
+    return ReplayLength(frames);
 }
 
 bool MatchReplay::Write(const std::string &path, const Data &data) {
     Out head;
-    head.Raw(kMagic, 4);
-    head.U32(kFormat);
+    head.Raw(kReplayMagic, 4);
+    head.U32(kReplayFormat);
     head.Text(data.game);
     head.Text(data.version);
     head.U32(data.stateVersion);
@@ -215,35 +173,14 @@ bool MatchReplay::Write(const std::string &path, const Data &data) {
 
 bool MatchReplay::Read(const std::string &path, Data &data, bool headOnly, std::string &error) {
     std::vector<uint8_t> bytes;
-    if (!ReadAll(path, bytes, headOnly ? 65536 : SIZE_MAX)) {
+    if (!ReadAll(path, bytes, headOnly ? kReplayHeadMost : SIZE_MAX)) {
         error = "Can't read " + path;
         return false;
     }
-    In in{bytes};
-    char magic[4] = {};
-    in.Raw(magic, 4);
-    if (!in.ok || memcmp(magic, kMagic, 4) != 0 || in.U32() != kFormat) {
-        error = "Not a replay this version reads.";
-        return false;
-    }
+    ReplayIn in(bytes);
     data = {};
-    data.game = in.Text();
-    data.version = in.Text();
-    data.stateVersion = in.U32();
-    const uint64_t low = in.U32(), high = in.U32();
-    data.when = static_cast<int64_t>(low | (high << 32));
-    data.frames = in.U32();
-    data.fought = in.U32();
-    data.online = in.U32() != 0;
-    data.label = in.Text();
-    const uint32_t rounds = in.U32();
-    for (uint32_t n = 0; n < rounds && in.ok && n < 1000; n++) {
-        data.rounds.insert(in.U32());
-    }
-    const uint32_t features = in.U32();
-    for (uint32_t n = 0; n < features && in.ok; n++) {
-        std::string name = in.Text();
-        data.features.push_back({std::move(name), static_cast<int>(in.U32())});
+    if (!ReadReplayHead(in, data, error)) {
+        return false;
     }
     const uint32_t rawSize = in.U32(), packedSize = in.U32();
     if (!in.ok) {
@@ -258,7 +195,7 @@ bool MatchReplay::Read(const std::string &path, Data &data, bool headOnly, std::
         error = "The replay's file is cut short.";
         return false;
     }
-    In body{raw};
+    ReplayIn body(raw);
     data.state.resize(body.U32());
     body.Raw(data.state.data(), data.state.size());
     const uint32_t changes = body.U32();
@@ -293,7 +230,7 @@ std::vector<MatchReplay::Entry> MatchReplay::List(const std::string &folder) {
         return {};
     }
     for (const auto &file : std::filesystem::directory_iterator(TextPath(folder), ignored)) {
-        if (file.path().extension() != kExtension) {
+        if (file.path().extension() != kReplayExtension) {
             continue;
         }
         Data data;
@@ -302,17 +239,10 @@ std::vector<MatchReplay::Entry> MatchReplay::List(const std::string &folder) {
         if (!Read(path, data, true, error)) {
             continue;
         }
-        char stamp[32] = "";
-        const std::time_t when = static_cast<std::time_t>(data.when);
-        if (const std::tm *local = std::localtime(&when)) {
-            std::strftime(stamp, sizeof(stamp), "%b %d %H:%M", local);
-        }
         Entry entry;
         entry.path = path;
-        const size_t rounds = data.rounds.size();
-        entry.title = std::string(stamp) + "  " + Length(data.frames) + (data.label.empty() ? "" : "  " + data.label) +
-                      (rounds ? "  " + std::to_string(rounds) + (rounds == 1 ? " round" : " rounds") : "");
-        entry.playable = data.game == GAME_ID && data.version == BuildVersion() && data.stateVersion == Port::StateVersion();
+        entry.title = ReplayTitle(data);
+        entry.playable = data.game == PlayedId() && data.version == BuildVersion() && data.stateVersion == Port::StateVersion();
         if (!entry.playable) {
             entry.detail = "Kept by version " + data.version + ": only the version that kept a match can play it again.";
         } else {
@@ -352,7 +282,7 @@ void Port::MatchBegin(const std::vector<uint8_t> *from) {
         fprintf(stderr, "replay: a match begins (%s)\n", online ? "online" : "offline");
     }
     r.made = {};
-    r.made.game = GAME_ID;
+    r.made.game = PlayedId();
     r.made.version = BuildVersion();
     r.made.stateVersion = StateVersion();
     r.made.when = static_cast<int64_t>(std::time(nullptr));
@@ -412,7 +342,7 @@ void Port::MatchEnd(bool keep) {
     if (const std::tm *local = std::localtime(&when)) {
         std::strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", local);
     }
-    const std::string path = folder + stamp + kExtension;
+    const std::string path = folder + stamp + kReplayExtension;
     if (MatchReplay::Write(path, made)) {
         fprintf(stderr, "replay: kept %s (%s, %zu rounds, %zu changes of the controls)\n", path.c_str(), MatchReplay::Length(made.frames).c_str(),
                 made.rounds.size(), made.changes.size());
@@ -424,7 +354,7 @@ void Port::MatchEnd(bool keep) {
     // (the oldest go)
     std::vector<std::string> files;
     for (const auto &file : std::filesystem::directory_iterator(TextPath(folder), ignored)) {
-        if (file.path().extension() == kExtension) {
+        if (file.path().extension() == kReplayExtension) {
             files.push_back(PathText(file.path()));
         }
     }
@@ -647,7 +577,7 @@ bool Port::MatchPlay(const std::string &path, std::string &error) {
     if (!MatchReplay::Read(path, data, false, error)) {
         return false;
     }
-    if (data.game != GAME_ID || data.version != BuildVersion() || data.stateVersion != StateVersion()) {
+    if (data.game != PlayedId() || data.version != BuildVersion() || data.stateVersion != StateVersion()) {
         error = "Kept by version " + data.version + ": only the version that kept a match can play it again.";
         return false;
     }

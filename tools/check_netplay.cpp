@@ -40,6 +40,10 @@ std::vector<LocalAddress> local_addresses() {
 }
 
 namespace port {
+// (what is played, as the hello says it: port/main.cpp's, the game here)
+const std::string &PlayedId() { static const std::string id = GAME_ID; return id; }
+const std::string &PlayedName() { static const std::string name = GAME_NAME; return name; }
+
 struct NetplayTest {
     using Packet = std::vector<uint8_t>;
 
@@ -1157,6 +1161,11 @@ struct NetplayTest {
         Require(turn::Parse(wrapped.data(), wrapped.size(), sent) && sent.type == turn::kSend && sent.Address(turn::kPeer, ip, port) &&
                     ip == 0xC6336401 && sent.Find(turn::kDataAttr) && sent.Find(turn::kDataAttr)->size == 3,
                 "a packet for a peer was not a Send indication");
+        // (nothing to send for a while: a word to the server all the same, so the router keeps the port it knows this by)
+        turn::Parsed word;
+        const auto kept = client.Tick(16100);
+        Require(std::any_of(kept.begin(), kept.end(), [&](const auto &m) { return turn::Parse(m.data(), m.size(), word) && word.type == turn::kBinding; }),
+                "an idle relay's port was not kept open");
         // (a request unanswered: sent again, and after 5 seconds the relay is given up)
         turn::Client silent;
         silent.Start("user", "pass", 0, 9);
@@ -1203,6 +1212,106 @@ struct NetplayTest {
             Require(net.StrictNetwork() == (strict ? 1 : 0), strict ? "a strict network was not seen" : "a network keeping one address was called strict");
             Require(net.seenAs == "203.0.113.7:40000", "the address told the others changed with the second answer");
         }
+    }
+
+    // A strict host (its router gives each place it sends to a port of its own): its packets come to the joining side from
+    // another port than the one told, and the hello must go to that one. Not to any number of them, nor joining by address
+    static void StrictHost() {
+        for (const bool byCode : {true, false}) {
+            Netplay client(Settings(false));
+            std::string error;
+            UdpSocket told, real;
+            NetAddress toldAt, realAt, clientAt;
+            Require(client.socket.Open(0, error) && told.Open(0, error) && real.Open(0, error), "strict host sockets: " + error);
+            Require(UdpSocket::Resolve("127.0.0.1", told.LocalPort(), toldAt, error) &&
+                        UdpSocket::Resolve("127.0.0.1", real.LocalPort(), realAt, error) &&
+                        UdpSocket::Resolve("127.0.0.1", client.socket.LocalPort(), clientAt, error),
+                    "strict host addresses: " + error);
+            if (byCode) client.joinCode = "K7QM2X";
+            client.candidates = {toldAt};
+            client.greeting = Writer(kHello).out;
+            const Packet punch = Writer(kPunch).out;
+            real.Send(clientAt, punch.data(), punch.size());
+            uint8_t data[64];
+            NetAddress from;
+            int got = -1;
+            for (const uint64_t until = NowMs() + 2000; got < 0 && NowMs() < until;) {
+                got = client.socket.Receive(data, sizeof(data), from);
+                if (got < 0) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
+            Require(got == 5 && data[4] == kPunch && from == realAt, "the host's packet did not come as from its real port");
+            client.Punched(from);
+            if (!byCode) {
+                Require(client.candidates.size() == 1, "joining by address, another address was taken for the host's");
+                continue;
+            }
+            Require(Receive(real, 1)[0][4] == kHello, "no hello went to the port the strict host was heard from");
+            client.Punched(from);
+            client.Punched(toldAt);
+            Require(client.candidates.size() == 2, "an address already known was added again");
+            for (int n = 0; n < 50; ++n) {
+                NetAddress other;
+                Require(UdpSocket::Resolve("127.0.0.1", 20000 + n, other, error), "address: " + error);
+                client.Punched(other);
+            }
+            Require(client.candidates.size() == 1 + Netplay::kMostLearned, "any number of addresses were taken for the host's");
+        }
+    }
+
+    // A host waiting for a player: a STUN server is asked now and then (the router keeps the port), and another address in
+    // the answer is told to the service with the same code, once it says nobody has joined
+    static void WaitingHostAddress() {
+        Netplay host(Settings(true));
+        PollState(host);
+        UdpSocket stun;
+        std::string error;
+        NetAddress server, hostAt;
+        Require(stun.Open(0, error) && host.socket.Open(0, error), "keep-open sockets: " + error);
+        Require(UdpSocket::Resolve("127.0.0.1", stun.LocalPort(), server, error), "keep-open address: " + error);
+        host.stunServers = {server};
+        host.seenBy = server;
+        host.seenAs = "203.0.113.7:40000";
+        const uint64_t now = NowMs() + 100000;
+        host.stunSent = now - 1000;
+        host.KeepOpen(now);
+        uint8_t data[64];
+        Require(stun.Receive(data, sizeof(data), hostAt) < 0, "a STUN server was asked again too soon");
+        const auto answer = [&](int port) {
+            host.stunSent = now - Netplay::kKeepOpen - 1;
+            host.KeepOpen(now);
+            int got = -1;
+            for (const uint64_t until = NowMs() + 2000; got < 0 && NowMs() < until;) {
+                got = stun.Receive(data, sizeof(data), hostAt);
+                if (got < 0) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
+            Require(got == 20 && data[1] == 0x01, "a waiting host did not ask a STUN server again");
+            turn::Writer said(0x0101, host.stunId);
+            said.Address(0x0020, 0xCB007107, port);
+            Require(host.TakeStun(said.out.data(), static_cast<int>(said.out.size()), server), "the answer was not read");
+        };
+        answer(40000);
+        Require(!host.moved, "the same address counted as another");
+        answer(40009);
+        Require(host.moved && host.seenAs == "203.0.113.7:40009", "a changed address was not seen");
+        const auto poll = [&](const std::string &body) {
+            std::promise<Netplay::HttpAnswer> said;
+            said.set_value({200, body});
+            host.asking = said.get_future();
+            host.askedAt = now;
+            Require(host.Introduce(now, error), "the poll ended the introduction");
+        };
+        poll("{\"joined\":true,\"joiners\":[\"1 203.0.113.9:5000\"]}");
+        Require(host.intro == Netplay::Intro::Polling && host.moved, "the code was renewed with a player joining, who would be forgotten");
+        poll("{\"joined\":false,\"joiners\":[]}");
+        Require(host.intro == Netplay::Intro::Stun && !host.moved && !host.settings.renewCode.empty(),
+                "the service was not told the changed address with the same code");
+        // (the service not answering then: the code is kept, and tried again)
+        std::promise<Netplay::HttpAnswer> none;
+        none.set_value({0, ""});
+        host.asking = none.get_future();
+        host.intro = Netplay::Intro::Asking;
+        Require(host.Introduce(now, error) && host.intro == Netplay::Intro::Polling && host.moved && !host.code.empty(),
+                "a code not renewed at once was given up");
     }
 
     // Issue #448: the host moves the people between the sides in a match of four, as an event on its own stream, and
@@ -1490,6 +1599,8 @@ struct NetplayTest {
                  {"four-stream confirmed spectators and read-only controls", SpectatorControls},
                  {"host seat changes in a match of four, three or two, frame-exact and rolled back to", SeatChanges},
                  {"a strict network from two STUN servers' answers", StrictNetwork},
+                 {"a strict host, heard from another port than it told", StrictHost},
+                 {"a waiting host's port kept open, a changed address told", WaitingHostAddress},
                  {"the relay's TURN client: digests, private addresses, an allocation", TurnClient},
                  {"the router's forward: UPnP (a taken port, chunked description), NAT-PMP, a private address, no router", RouterForward}}) {
             run();

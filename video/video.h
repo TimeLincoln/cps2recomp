@@ -50,7 +50,8 @@ public:
     }
     // At the start of vertical blanking the board keeps a copy of the object list for the next picture (and,
     // with a second set of graphics, which of its entries are drawn from that: a byte an entry, or none)
-    void LatchObjects(const uint8_t *objectRam, const uint8_t *fromExtra = nullptr);
+    // (`second`: a CPS+'s, native_video::DecodeObjects)
+    void LatchObjects(const uint8_t *objectRam, const uint8_t *fromExtra = nullptr, const uint8_t *second = nullptr);
     // A second set of graphics (another set's, whose objects the game's sources mark: Machine::drawFromExtra)
     void SetExtraGraphics(const uint8_t *graphics, size_t size) {
         m_extraGraphics = graphics;
