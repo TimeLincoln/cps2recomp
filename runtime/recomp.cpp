@@ -565,13 +565,19 @@ void M68K::Run(uint64_t until, Mode mode) {
                 depth = 0;
                 fn(*this); // (which stops by at hooks itself)
                 Record(pc); // (where translated code came out, if no block starts there)
-                continue;
+                // (a patched set's code can have called it from where the game's own has the middle of a block: that block
+                // goes on to its end before the time is looked at, as it does in Mode::Blocks)
+                if (!patched || stopped || !tables.Inside(pc)) {
+                    continue;
+                }
+                goto inside;
             }
         }
         if (ownHooked ? OwnHook(pc) : !g_hooked.empty() && RunHook(*this, pc)) {
             continue;
         }
         // The interpreter: one instruction; on through the rest of a block when inside one
+    inside:
         do {
             m_cycles = 0;
             m_jumped = false;
