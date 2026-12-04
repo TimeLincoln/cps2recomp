@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Arcade sticks whose directions stopped working while the buttons still did**: **Set up buttons** (launcher >
+  Controllers) could miss the lever's directions or save them wrong, and kept only the d-pad or only the left stick, so a
+  stick whose lever went back to its other mode lost its directions. It hears them now, and keeps both. A stick set up
+  before needs **Set up** once more.
 - **Saturday Night Slam Masters**, an early version (issue #427, `games/slammast`, set `slammastu`, USA 930713): up to four players,
   here or online, with free play, straight to the title and three cheats. The modes, widescreen and the Board page are to come.
 - **Captain Commando** (issue #309, `games/captcomm`, set `captcomm`, World 911202): four players at once, on one machine or
