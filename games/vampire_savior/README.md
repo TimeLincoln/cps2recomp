@@ -277,6 +277,8 @@ not included: its kit makes the set from your own *Vampire: Darkstalkers Collect
 `vsav2.zip`, as its readme says. Show the launcher the `vsavs01.zip` it makes in `out/hbmame`. It is then in the launcher's Version list on Vampire Savior. Version rc6, USA, is the one supported. The music is the
 arcade game's (the disc's plays on MiSTer only).
 
+![Dee and Huitzil on Vampire Savior Arrange's character screen](../../docs/screenshots/vampire_savior/arrange-select.png)
+
 ## Building from source
 
 With your own ROM set in `rom/vampire_savior/` (ignored by Git), CMake, Ninja, SDL 3 and Python 3, from the
