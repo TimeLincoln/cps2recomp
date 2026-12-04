@@ -15,6 +15,13 @@
 
 namespace cps2recomp {
 
+static std::string g_patchedSet;
+const std::string &PatchedSet() {
+    return g_patchedSet;
+}
+void SetPatchedSet(const std::string &set) {
+    g_patchedSet = set;
+}
 Game &TheGame() {
     static Game game;
     return game;

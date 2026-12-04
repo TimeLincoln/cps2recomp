@@ -45,6 +45,17 @@
   kit at [arcadepatches.com](https://arcadepatches.com/vsav-restoration/) and show the launcher `vsavru.zip`, with
   `vsavj.zip` beside it. Training, the modes, widescreen and online play work as in Vampire Savior; online, both players
   need the same one of the two.
+- **Three more of strygo's English patches**, the same way: **Vampire Savior 2** (`vsav2s04.zip`, from `vsav2`), **Vampire
+  Hunter 2** as Night Warriors 2 (`vhunt2s01.zip`, from `vhunt2`), and **Street Fighter Zero 2 Alpha** with the Japanese
+  version's whole script (`sfz2alr.zip`, from `sfz2al`).
+- **Street Fighter Alpha 2 Gold** (by strygo too): the home version's Cammy and the rest in Zero 2 Alpha. The kit at
+  [arcadepatches.com](https://arcadepatches.com/sfa2-gold/) makes it from your own `sfz2al` set and *Street Fighter Alpha
+  Anthology* disc; show the launcher `sfa2g.zip`, with `sfz2al.zip` beside it.
+- **Street Fighter Alpha 2 EX** (by strygo too), the same way: Gold with a console mode, its own training mode, and more.
+  Its [kit](https://arcadepatches.com/sfa2-ex/) makes `sfa2ex.zip`.
+- **Street Fighter Alpha EX** (by strygo too): the first Alpha with a console mode, its own training mode, Akuma, Dan and
+  M. Bison on the character screen, and six colours a fighter. Its [kit](https://arcadepatches.com/sfa-ex/) makes
+  `sfaexu.zip` from your own `sfzj` set.
 
 ## 2.2.0
 

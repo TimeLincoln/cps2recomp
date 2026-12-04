@@ -58,6 +58,9 @@ namespace {
         std::istringstream in(text);
         std::string item;
         while (in >> item) {
+            if (item[0] == '@') {
+                continue; // (where a graphics list starts: another set's is where the game's own does)
+            }
             if (item.find('+') == std::string::npos) {
                 files.push_back(ParseFile(item));
                 continue;
@@ -580,6 +583,7 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
         set.set = other.set;
         set.name = other.name;
         set.patched = other.patched;
+        set.patchedSound = other.patched && !other.soundProgram.empty();
         taken = &other;
         graphics = other.graphics.empty() ? &list.graphics : &other.graphics;
         return true;
