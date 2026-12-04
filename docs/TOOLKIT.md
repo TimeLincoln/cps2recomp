@@ -255,7 +255,8 @@ it is a game of its own (`games/sf2hf_csl`). To check one:
 - `--video check` over the movies: the hashes are of the board's memory, and do not show a picture drawn wrongly from it.
   A patch's own code may write the video's registers, so with a patched set the machine itself tells the native video
   (`Machine::TellVideo`). Look at a screenshot too.
-- A sound program it changes is run by the interpreter; the translated one and the sound driver are the game's own.
+- A sound program it changes is run by the interpreter, an instruction at a time; the translated one and the sound driver are
+  the game's own.
 - A character the patch adds goes in the lists of the modes only with that set (`PatchedSet()`, `kPatchedCharacters` in
   Zero 2 Alpha's `family.h`), and in the characters the rewrites are checked with.
 

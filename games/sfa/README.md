@@ -205,6 +205,15 @@ Version list on this game, with everything this port adds. To have the console m
 or from the in-game menu) and set GAME MODE to CONSOLE on its EX page (under Configuration), then Save & Exit. Version
 rc4, USA, is the one supported.
 
+### Street Fighter Alpha's English Restoration
+
+[The English Restoration](https://arcadepatches.com/sfa-restoration/) by Steve Gordon (strygo) brings Street Fighter Zero's win quotes,
+rival dialogue and endings to Alpha in English, with red blood and Capcom's later fixes. Its kit makes three sets from your own
+`sfzj.zip`: `sfaru.zip` (USA), `sfzra.zip` (Asia: English, with the Zero title) and `sfzrj.zip` (the Japanese text, with the
+fixes). Show the launcher the one you want; it is then in the Version list. Version rc2 is the one supported.
+
+![Ryu's ending in the English Restoration](../../docs/screenshots/sfa/restoration.png)
+
 ## Building from source
 
 With your own ROM set in `rom/sfa/` (ignored by Git), CMake, Ninja, SDL 3 and Python 3,

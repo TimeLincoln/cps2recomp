@@ -178,6 +178,14 @@ and the test menu shows the board's own values.
 | Continue | Off, On | On |
 | Demo sound | Off, On | On |
 
+## Hyper Street Fighter II from Japan, in English
+
+[The English Restoration](https://arcadepatches.com/hsf2-restoration/) by Steve Gordon (strygo) is the Japanese release with its win
+quotes, endings, continue tips and Start messages in English. The patch is not included: its kit makes `hsf2re.zip` from your own `hsf2j.zip`, as its readme says. Show it to the launcher; it is then
+in the Version list on this game, with everything this port adds. Version rc3 is the one supported.
+
+![A win quote in the English Restoration](../../docs/screenshots/hsf2/restoration.png)
+
 ## What you need
 
 - The ROM set `hsf2` (*Hyper Street Fighter II: The Anniversary Edition*, USA 040202): `hsf2.zip` or a folder with

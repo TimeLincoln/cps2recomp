@@ -137,6 +137,16 @@ this set (peon2/fbneo-training-mode, `games/ssf2t`) named some of them first; ea
   - *The computer*: +38E to 0 and back when the game lets the player change hands (battle.cpp's HandOver), the
     computer set up by `src/computer.cpp` as for the fighting modes.
 
+## The English Restoration (`patched/`)
+
+- `ssf2tgmc` (rc5), of `ssf2xj`: made from the Japanese set, whose code is this game's but for a few words.
+- No change is inside a rewritten routine or at an address the sources name.
+- Its staff roll is black, and that is the patch's (rc5): its new code at 001A96 sets the palette base to an empty bank (9020)
+  while the game is faded out (FFE166 1, FFE168 0), and the game shows the whole staff roll in that state. The interpreter
+  alone does the same; the game's own set shows the roll.
+- Checked 2026-12-04: `--cpu native` and `--cpu blocks` the same over versus (12,000 frames) and the ladder (40,000);
+  `--video check` over versus; online's rollback.
+
 ## Checks
 
 Run on 2026-10-25, macOS (Apple silicon), each alone:

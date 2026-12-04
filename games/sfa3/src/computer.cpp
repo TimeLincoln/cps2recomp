@@ -40,9 +40,13 @@ namespace {
     constexpr uint32_t kSidesRecord = 0x02E8C0;   // A0: the record of the player's side (A5+156, or +158 for side 1)
 
     // The scripts' tables, by character (a long each): the four banks', and the characters' own test of whether a
-    // special can be done now (a routine each)
-    constexpr uint32_t kPlans = 0x0DF492, kTactics = 0x0DF512, kReactionScripts = 0x0DF592, kAnswers = 0x0DF612;
-    constexpr uint32_t kCanDoSpecial = 0x0DF412;
+    // special can be done now (a routine each). Each is the instruction that names the table (movea.l #table, An), not the
+    // table: a patched set may have its tables elsewhere (the English Restoration does)
+    constexpr uint32_t kPlans = 0x032722, kTactics = 0x03275A, kReactionScripts = 0x0327B4, kAnswers = 0x032816;
+    constexpr uint32_t kCanDoSpecial = 0x0328A4;
+    uint32_t TableNamedAt(M68K &c, uint32_t instruction) {
+        return static_cast<uint32_t>(c.bus.Fetch16(instruction + 2)) << 16 | c.bus.Fetch16(instruction + 4);
+    }
     // Chance tables: a long for each level, of which a random bit says yes or no (Chance). By character (128 bytes
     // each): kCharacterChances, whether to break in and whether to Alpha counter. For everyone: the others.
     constexpr uint32_t kPlanOrTactic = 0x0C835A, kBrokenOffChances = 0x0C83DA, kGoToChances = 0x0C965A;
@@ -274,7 +278,7 @@ namespace {
     bool CanDoSpecial(M68K &c) {
         c.d[0] = static_cast<uint8_t>(Byte(c, kCharacter) << 2);
         c.flagX = (Byte(c, kCharacter) >> 6) & 1;
-        c.a[1] = Mem32(c, kCanDoSpecial + c.d[0]);
+        c.a[1] = Mem32(c, TableNamedAt(c, kCanDoSpecial) + c.d[0]);
         Call(c, c.a[1]);
         return !c.flagZ;
     }
@@ -450,8 +454,8 @@ namespace {
 
     // A script's table: the character's (D0 the character by four), then the entry at `offset` (a signed word
     // offset from the table)
-    void CharacterTable(M68K &c, uint32_t tables) {
-        c.a[0] = tables;
+    void CharacterTable(M68K &c, uint32_t instruction) {
+        c.a[0] = TableNamedAt(c, instruction);
         SetLow8(c.d[0], Byte(c, kCharacter));
         SetLow16(c.d[0], static_cast<uint16_t>(SignByte(c.d[0]) << 2));
         c.a[0] = Mem32(c, c.a[0] + SignWord(c.d[0]));

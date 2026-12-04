@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **More English Restorations** from [arcadepatches.com](https://arcadepatches.com/), by strygo: the Japanese releases of *Super Street Fighter II*, *Super
+  Street Fighter II X* (as *Grand Master Challenge*), *Hyper Street Fighter II*, *Street Fighter Zero* and *Street Fighter Zero 3*
+  in English. Each kit makes its set from your own Japanese one; the games' READMEs say which.
 - **The Marvel games' English Restorations**, strygo's patches from [arcadepatches.com](https://arcadepatches.com/): the last
   Japanese releases of *Marvel Super Heroes*, *X-Men vs. Street Fighter* and *Marvel Super Heroes vs. Street Fighter* with their
   win quotes and endings in English. Their kits make `mshrest.zip`, `xmvsfre.zip` and `mshvsfru.zip` from your own sets.
