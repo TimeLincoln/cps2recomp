@@ -11,9 +11,9 @@
 
 - `make check` (interpreter against translated code) over the two-player movie (12,000 frames: the mode select, a match to its end);
   `check-rollback`; `check-online`; `--video gpu-check` over 4,000 frames; `--video check` over 9,000 frames of the attract show and a
-  14,000-frame match.
+  14,000-frame match. `check-blocks` over the two-player movie (61 million blocks).
 - **Not checked**: the one-player game to its end, the team battle, three and four players, the ending; the sound by ear; any play
-  by hand; `check-blocks`, `check-release`.
+  by hand; `check-release`.
 
 ## What is known of the game (`src/slammast.h`)
 

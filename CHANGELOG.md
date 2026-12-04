@@ -17,10 +17,19 @@
   and eight speeds, with everything this port adds. Its kit makes `mshvsfex.zip` and `mshvsfej.zip` from your own `mshvsfj` set.
 - **Marvel Super Heroes vs. Street Fighter from Japan's last ROM set** (`games/mshvsfj`, `mshvsfj`, 970707), with Norimaro and
   everything the European release has, in that game's tile, in the **Version** list.
+- **Open a saved scene from the game**: the in-game menu's **Capture > Saved scenes** lists the game's saved scenes, clips and
+  whole stages. Choose one and it opens in your browser, in the scene viewer. The game waits in its menu.
+- **A Tools tab in the launcher**, in place of the Library's Tools drawer: every game's saved scenes, each with its picture,
+  to open in the scene viewer, and every game's kept matches: **Watch** starts that game with the replay playing. Find your
+  games, Side art, the scene viewer by itself and Your files are there too.
 - **Arcade sticks whose directions stopped working while the buttons still did**: **Set up buttons** (launcher >
   Controllers) could miss the lever's directions or save them wrong, and kept only the d-pad or only the left stick, so a
   stick whose lever went back to its other mode lost its directions. It hears them now, and keeps both. A stick set up
   before needs **Set up** once more.
+- **Muscle Bomber Duo: Ultimate Team Battle**, an early version (issue #427, `games/mbombrd`, set `mbombrd`, World 931206): up to four
+  players, here or online, with free play, straight to the title and three cheats.
+- **Ring of Destruction: Slammasters II**, an early version (issue #427, `games/ringdest`, set `ringdest`, Europe 940902): two players, here or
+  online, with free play, straight to the title and four cheats. Training mode, the other modes and widescreen are to come.
 - **Saturday Night Slam Masters**, an early version (issue #427, `games/slammast`, set `slammastu`, USA 930713): up to four players,
   here or online, with free play, straight to the title and three cheats. The modes, widescreen and the Board page are to come.
 - **Captain Commando** (issue #309, `games/captcomm`, set `captcomm`, World 911202): four players at once, on one machine or

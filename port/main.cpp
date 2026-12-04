@@ -1258,8 +1258,18 @@ bool Port::Init(std::string &error) {
     if (TheGame().fighting) {
         menu.replaysTab = true;
         matches.folder = PlayerFolder().empty() ? "" : PlayerFolder() + "replays/";
-        menu.onOpen = [this] { MatchMenuRows(); };
     }
+#ifndef __ANDROID__
+    menu.scenesPage = !PlayerFolder().empty();
+#endif
+    menu.onOpen = [this] {
+        if (menu.replaysTab) {
+            MatchMenuRows();
+        }
+        if (menu.scenesPage) {
+            SceneMenuRows();
+        }
+    };
     // (during an online match, the menu leaves alone what the match decides for both players: Netplay::MatchDecides)
     OnlinePlayFrom([this] { return net != nullptr; });
     menu.matchDecides = [this](size_t feature) {
@@ -1638,6 +1648,9 @@ void Port::MenuAct(Menu::Action action) {
         }
         break;
     }
+    case Menu::Action::Scene:
+        OpenScene(menu.Scene()); // (the menu stays open: the game waits while the player is in the browser)
+        return;
     case Menu::Action::Reset:
         MatchEnd();
         MatchStop(false);
@@ -2943,6 +2956,57 @@ void Port::SceneClip() {
     }
     shotTicks = kSpeedTicks;
     menu.recordingClip = scene.Recording();
+}
+
+void Port::SceneMenuRows() {
+    sceneList = recomp::scenes::List(TextPath(PlayerFolder()) / "exports");
+    menu.scenes.clear();
+    for (const recomp::scenes::Saved &one : sceneList) {
+        char stamp[32] = "", seconds[16] = "";
+        if (const std::tm *local = std::localtime(&one.when)) {
+            std::strftime(stamp, sizeof(stamp), "%b %d %H:%M", local);
+        }
+        snprintf(seconds, sizeof(seconds), "%.1f", one.seconds);
+        using Saved = recomp::scenes::Saved;
+        const std::string what = one.kind == Saved::Clip                           ? recomp::i18n::TrFormat("Clip, {} seconds", {seconds})
+                                 : one.kind == Saved::Stage && !one.stage.empty() ? recomp::i18n::TrFormat("Whole stage: {}", {one.stage})
+                                                                                   : std::string(recomp::Tr(one.kind == Saved::Stage ? "Whole stage" : "Scene"));
+        menu.scenes.push_back({std::string(stamp) + "  " + what, "Opens it in the scene viewer, in your browser. The game waits here."});
+    }
+    if (sceneList.empty()) {
+        menu.scenes.push_back({"No scenes saved yet", "Save scene and Record clip put them here, and the stage viewer's Save whole stage."});
+    }
+}
+
+void Port::OpenScene(size_t which) {
+    if (which >= sceneList.size() || scenePage.valid()) {
+        return;
+    }
+    menu.Note(recomp::Tr("Opening in your browser..."));
+    const char *base = SDL_GetBasePath();
+    const std::filesystem::path viewer = recomp::scenes::Shipped(base ? TextPath(base) : std::filesystem::path("."), "diorama.html");
+    const std::filesystem::path page = TextPath(PlayerFolder()) / "exports" / recomp::scenes::kPageFile;
+    scenePage = std::async(std::launch::async, [viewer, page, folder = sceneList[which].folder] {
+        ScenePage made{page, ""};
+        recomp::scenes::WritePage(viewer, folder, page, made.why);
+        return made;
+    });
+}
+
+bool Port::SceneOpened(std::string &page) {
+    if (!scenePage.valid() || scenePage.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+        return false;
+    }
+    const ScenePage made = scenePage.get();
+    page = PathText(made.page);
+    if (!made.why.empty()) {
+        fprintf(stderr, "scene viewer: %s\n", made.why.c_str());
+        menu.Note(recomp::Tr(made.why));
+        return false;
+    }
+    fprintf(stderr, "scene viewer: %s\n", page.c_str());
+    menu.Note(recomp::Tr("Opened in your browser."));
+    return true;
 }
 
 // The video's size, from the Video page's Video size: so many times the picture's lines (or 1080 lines), in its
@@ -5128,6 +5192,8 @@ void Port::RunFrame() {
         std::string why;
         if (!MatchPlay(opt.matchPlay, why)) {
             fprintf(stderr, "replay: %s\n", why.c_str());
+            shotSaid = recomp::Tr(why); // (started from the launcher's Tools: the player is told)
+            shotTicks = 4 * kSpeedTicks;
         }
         opt.matchPlay.clear();
     }
@@ -6499,6 +6565,9 @@ int main(int argc, char **argv) {
         while (!p.quit && (p.opt.frames == 0 || p.frame < p.opt.frames)) {
             const uint64_t workFrom = port::NowNs();
             const bool ran = p.Tick();
+            if (std::string page; p.SceneOpened(page)) {
+                page.clear(); // (no browser here: the page's place is on stderr)
+            }
             if (ran) {
                 p.AutoAheadFrame(port::NowNs() - workFrom); // (a check's forced cycle, CPS2RECOMP_AHEAD_FORCE_CYCLE; else the real time)
             }
