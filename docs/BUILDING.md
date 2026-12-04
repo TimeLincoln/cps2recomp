@@ -30,6 +30,7 @@ the build tells you which one is missing or different.
 | [X-Men: Children of the Atom](../games/xmcota/README.md) | `xmcota` | `xmcota` (Euro 950331) |
 | [Marvel Super Heroes](../games/msh/README.md) | `msh` | `msh` (Europe 951024) |
 | [X-Men vs. Street Fighter](../games/xmvsf/README.md) | `xmvsf` | `xmvsf` (Europe 961004) |
+| [X-Men vs. Street Fighter (Japan)](../games/xmvsfj/README.md) | `xmvsfj` | `xmvsfj` (Japan 970113) |
 | [Marvel Super Heroes vs. Street Fighter](../games/mshvsf/README.md) | `mshvsf` | `mshvsf` (Europe 970625) |
 | [Marvel Super Heroes vs. Street Fighter (Japan)](../games/mshvsfj/README.md) | `mshvsfj` | `mshvsfj` (Japan 970707) |
 | [Marvel vs. Capcom](../games/mvsc/README.md) | `mvsc` | `mvsc` (Europe 980123) |

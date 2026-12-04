@@ -39,6 +39,7 @@ file). Only the versions named below work for each game, and this project cannot
 | [**X-Men: Children of the Atom**](games/xmcota/README.md) (1994) | `xmcota` (Euro 950331) | Juggernaut, Magneto and Akuma without codes |
 | [**Marvel Super Heroes**](games/msh/README.md) (1995) | `msh` (Europe 951024) | Dr. Doom and Thanos without codes |
 | [**X-Men vs. Street Fighter**](games/xmvsf/README.md) (1996) | `xmvsf` (Europe 961004) | Tag-team co-op, and 2 vs 2 for four players |
+| [**X-Men vs. Street Fighter (Japan)**](games/xmvsfj/README.md) (1996) | `xmvsfj` (Japan 970113) | The last release, and the [EX](games/xmvsfj/README.md#x-men-vs-street-fighter-ex) patch: Apocalypse to play, a console mode, four colours a fighter |
 | [**Marvel Super Heroes vs. Street Fighter**](games/mshvsf/README.md) (1997) | `mshvsf` (Europe 970625) | Tag-team co-op, and 2 vs 2 for four players |
 | [**Marvel Super Heroes vs. Street Fighter (Japan)**](games/mshvsfj/README.md) (1997) | `mshvsfj` (Japan 970707) | Norimaro, and the [EX](games/mshvsfj/README.md#marvel-super-heroes-vs-street-fighter-ex) patch: Cyber-Akuma and Apocalypse to play, a console mode, four colours a fighter |
 | [**Marvel vs. Capcom**](games/mvsc/README.md) (1998) | `mvsc` (Europe 980123) | Tag-team co-op, and 2 vs 2 for four players |
