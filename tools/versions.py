@@ -21,6 +21,8 @@ included.
 
 <!-- Made by tools/versions.py from games/*/game.cfg and games/*/patched/*.cfg: change those, not this. -->
 
+[![The title screen of every set, each under its set's name](screenshots/versions/titles.png)](screenshots/versions/titles.png)
+
 - [Regions](#regions)
 - [Patches](#patches)
 - [Mods with a program of their own](#mods-with-a-program-of-their-own)
