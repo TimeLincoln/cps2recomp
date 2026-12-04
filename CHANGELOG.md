@@ -49,6 +49,8 @@
 - **Street Fighter Alpha 2 Gold** (by strygo too): the home version's Cammy and the rest in Zero 2 Alpha. The kit at
   [arcadepatches.com](https://arcadepatches.com/sfa2-gold/) makes it from your own `sfz2al` set and *Street Fighter Alpha
   Anthology* disc; show the launcher `sfa2g.zip`, with `sfz2al.zip` beside it.
+- **Street Fighter Alpha 2 EX** (by strygo too), the same way: Gold with a console mode, its own training mode, and more.
+  Its [kit](https://arcadepatches.com/sfa2-ex/) makes `sfa2ex.zip`.
 
 ## 2.2.0
 

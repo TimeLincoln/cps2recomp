@@ -193,6 +193,27 @@ inline uint8_t Code8(M68K &c, uint32_t address) {
 inline uint16_t Code16(M68K &c, uint32_t address) {
     return static_cast<uint16_t>(c.ReadProgram(address, 1));
 }
+inline uint32_t Code32(M68K &c, uint32_t address) {
+    return (static_cast<uint32_t>(Code16(c, address)) << 16) | Code16(c, address + 2);
+}
+// What a patched set (game.h, PatchedSet) changes inside a routine rewritten here, read from its program, so that the
+// rewrite does as it does. A table the instruction at `instruction` puts in A0 (movea.l #table,A0; or a patch's own
+// routine called in its place, which does):
+inline void TableInA0(M68K &c, uint32_t instruction, uint32_t table) {
+    c.a[0] = table;
+    if (c.patched) {
+        const uint32_t named = Code32(c, instruction + 2);
+        if (Code16(c, instruction) == 0x4EB9) { // (jsr)
+            cps2recomp::Call(c, named);
+        } else {
+            c.a[0] = named;
+        }
+    }
+}
+// ... and the routine the instruction there calls (jsr routine)
+inline void CallFrom(M68K &c, uint32_t instruction, uint32_t routine) {
+    cps2recomp::Call(c, c.patched ? Code32(c, instruction + 2) : routine);
+}
 inline uint32_t Var(M68K &c, int32_t offset) {
     return (c.a[5] + static_cast<uint32_t>(offset)) & 0xFFFFFF;
 }

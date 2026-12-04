@@ -580,6 +580,7 @@ bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
         set.set = other.set;
         set.name = other.name;
         set.patched = other.patched;
+        set.patchedSound = other.patched && !other.soundProgram.empty();
         taken = &other;
         graphics = other.graphics.empty() ? &list.graphics : &other.graphics;
         return true;

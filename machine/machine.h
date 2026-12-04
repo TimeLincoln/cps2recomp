@@ -344,6 +344,7 @@ private:
     void UpdateInterruptLevel();
     uint16_t ReadRegister(uint32_t address);
     void WriteRegister(uint32_t address, uint16_t value, uint16_t mask);
+    void TellVideo(uint32_t address, uint16_t value, bool byte);
     uint16_t Input(int port) const;
 };
 

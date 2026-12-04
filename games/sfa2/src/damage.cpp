@@ -385,6 +385,11 @@ void RegisterDamage() {
     game.features.push_back({"no_stun", "Cheats", "No stun", "Player 1 is never stunned (no stun builds up)."});
     game.features.push_back({"no_stun_2", "Cheats", "No stun, player 2", "Player 2 is never stunned (no stun builds up)."});
     AddRewrite(At(0x0108E2), "TakeDamage", TakeDamage, kFreeFlags, 1320);
+    // (Alpha 2 EX's own training mode has its damage, stun and health by changes inside this routine: the game's code
+    // does it there. Its sign is in video RAM: "TRNG", and then not 0 while it is on)
+    RewriteWhen(At(0x0108E2), [](M68K &c) {
+        return !(c.patched && Mem32(c, 0x92F9F8) == 0x54524E47 && Mem8(c, 0x92F9FC));
+    });
 }
 
 } // namespace cps2recomp

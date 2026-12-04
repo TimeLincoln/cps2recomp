@@ -33,6 +33,7 @@ namespace {
     // The characters in the menu's order (all the set's, sfa2.h)
     std::vector<Character> g_characters;
     // The "Animation" choice: standing as in a fight, or one of the three tables
+    constexpr uint32_t kNamesAnimations = At(0x02313E);
     constexpr uint32_t kAnimationTables[3] = {At(0x09862C), At(0x09868C), At(0x09874C)};
     constexpr int kMostAnimations = 256;
     constexpr uint32_t kFrameBytes = 0x18, kFramePicture = 0x04, kFrameJump = 0x18, kFrameFollows = 0x02;
@@ -76,7 +77,12 @@ namespace {
     }
     // Where an animation of the character's starts (0: there is none of that number)
     uint32_t AnimationAt(Machine &machine, int character, int table, int number) {
-        const uint32_t list = Read32(machine, kAnimationTables[table] + static_cast<uint32_t>(character) * 4);
+        uint32_t lists = kAnimationTables[table];
+        if (table == 0 && !cps2recomp::PatchedSet().empty()) {
+            // (the table the instruction at 02313E names: a patched set may have moved it)
+            lists = (static_cast<uint32_t>(machine.Fetch16(kNamesAnimations + 2)) << 16) | machine.Fetch16(kNamesAnimations + 4);
+        }
+        const uint32_t list = Read32(machine, lists + static_cast<uint32_t>(character) * 4);
         if (!InRom(list)) {
             return 0;
         }
