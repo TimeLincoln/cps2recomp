@@ -236,7 +236,11 @@ each frame's layers in `scene.json`; the files are written by threads beside the
 The stage viewer's **Save whole stage** puts a stage together from one end to the other ([more](MODES.md#stage-viewer)).
 
 **The scene diorama** (`tools/diorama/diorama.html`, issue #380) shows what these save as cut-outs at their own depths:
-the launcher's **Open diorama** (Games page, Tools) opens it in the browser, as does opening the file itself, then open a saved folder (or drop it on the page). Each layer is put further back and made
+the in-game menu's **Capture > Saved scenes** lists the game's, and the launcher's **Tools** tab every game's; choosing one
+opens it in the browser (the game waits in its menu). A page opened from the disk can read no other file, so the scene is
+put inside a copy of the page, `exports/scene-viewer.html`, written over by the next one opened
+(`recomp-common/scene_page.h`). The Tools tab's **Open diorama** opens the page by itself, as does opening the file, then
+open a saved folder (or drop it on the page). Each layer is put further back and made
 larger by as much, so the front view (Game view) is the game's picture at any spread; turn it, pull the layers apart,
 hide or solo them, add shadows between them, haze or scanlines, take a photo at up to 4x, or record a video (MP4, or
 WebM where the browser makes no MP4: a clip once through, a scene or stage turning). The board's pixels are shown as on
