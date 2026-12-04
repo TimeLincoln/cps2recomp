@@ -40,6 +40,10 @@ std::vector<LocalAddress> local_addresses() {
 }
 
 namespace port {
+// (what is played, as the hello says it: port/main.cpp's, the game here)
+const std::string &PlayedId() { static const std::string id = GAME_ID; return id; }
+const std::string &PlayedName() { static const std::string name = GAME_NAME; return name; }
+
 struct NetplayTest {
     using Packet = std::vector<uint8_t>;
 

@@ -1076,6 +1076,16 @@ namespace {
 } // namespace
 #endif
 
+namespace {
+    std::string g_playedId = GAME_ID, g_playedName = GAME_NAME;
+}
+const std::string &PlayedId() {
+    return g_playedId;
+}
+const std::string &PlayedName() {
+    return g_playedName;
+}
+
 bool Port::Init(std::string &error) {
 #ifndef GAME_BOARD
 #define GAME_BOARD ""
@@ -1121,8 +1131,25 @@ bool Port::Init(std::string &error) {
         list.board.dip[2] = static_cast<uint8_t>(c);
     }
 #endif
+    if (opt.patchedSet == "none") {
+        std::erase_if(list.others, [](const RomList::Other &other) { return other.patched; });
+    } else {
+        list.only = opt.patchedSet;
+    }
     if (!LoadRomSet(opt.romPath, list, roms, error, opt.romSet)) {
         return false;
+    }
+    if (roms.patched) {
+        g_playedId = roms.set;
+        g_playedName = roms.name;
+#ifdef GAME_PATCHED_NAMES
+        static const char *const kNames[][2] = GAME_PATCHED_NAMES;
+        for (const auto &one : kNames) {
+            if (roms.set == one[0]) {
+                g_playedName = one[1];
+            }
+        }
+#endif
     }
     if (!roms.name.empty()) {
         fprintf(stderr, "%s: the set %s (%s)\n", GAME_NAME, roms.set.c_str(), roms.name.c_str());
@@ -5669,6 +5696,7 @@ void Usage() {
     fprintf(stderr,
             "%s\n"
             "  --rom PATH             the ROM set (%s): a folder with its files, or its zip or 7z\n"
+            "  --patched NAME         only this patched set of the game (docs/TOOLKIT.md), or \"none\" of them\n"
             "  --rom-set NAME         which of the game's sets to play (mvscj, say), when several regions' are there\n"
             "  --rom2 PATH            (a game that reads another set too) that set: a folder, zip or 7z (else\n"
             "                         beside --rom, by the set's name)\n"
@@ -5790,11 +5818,13 @@ bool ParseArgs(int argc, char **argv, port::Options &o) {
     for (int i = 1; i < argc; i++) {
         const std::string a = argv[i];
         auto next = [&]() -> const char * { return i + 1 < argc ? argv[++i] : ""; };
-        if (a == "--rom" || a == "--rom-set" || a == "--rom2" || a == "--guest") {
+        if (a == "--rom" || a == "--rom-set" || a == "--patched" || a == "--rom2" || a == "--guest") {
             o.romArgs.insert(o.romArgs.end(), {a, i + 1 < argc ? argv[i + 1] : ""}); // (for Side art's run: side_art.h)
         }
         if (a == "--rom") {
             o.romPath = next();
+        } else if (a == "--patched") {
+            o.patchedSet = next();
         } else if (a == "--rom-set") {
             o.romSet = next();
         } else if (a == "--make-side-art") {

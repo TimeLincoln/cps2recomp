@@ -247,6 +247,8 @@ public:
     uint32_t watchLow = 1, watchHigh = 0;
     // (CPS2RECOMP_PC_HISTORY=1: the places the run loop last came to, translated routines and instructions the
     // interpreter ran, printed when it meets something that is not an instruction)
+    // The program is a patched set's (RomSet::patched): translated code leaves the instructions it changed to the interpreter
+    bool patched = false;
     bool keepHistory = false;
     uint32_t history[64] = {};
     unsigned historyAt = 0;

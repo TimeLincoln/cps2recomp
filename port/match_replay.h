@@ -42,6 +42,10 @@ constexpr const char *kReplayViewer = "Replay viewer";
 extern const char *const kReplayShown[9];
 // This build's version (port/netplay.cpp's, the one file given it): a replay is only its own version's
 std::string BuildVersion();
+// What is played, as online play and match replays know it: the game (its id and name), or a patched set of it (the
+// set's name, and its own: game.cfg's patched sets, RomSet::patched), which plays only with itself
+const std::string &PlayedId();
+const std::string &PlayedName();
 
 struct MatchReplay {
     using Pads = std::array<uint16_t, 4>;

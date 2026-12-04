@@ -92,6 +92,7 @@ Machine::Machine(const RomSet &roms)
     cpu.rom = roms.program.data();
     cpu.opcodes = roms.opcodes.data();
     cpu.romSize = static_cast<uint32_t>(roms.program.size());
+    cpu.patched = roms.patched;
     if (SoundDriver::Knows(roms.soundProgram)) {
         soundDriver = std::make_unique<SoundDriver>(roms.soundProgram, soundRam, [this](uint8_t reg, uint16_t data, uint32_t gap) {
             if (soundSide == SoundSide::Check) {

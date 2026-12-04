@@ -60,7 +60,7 @@ void WideFrame(Machine &machine) {
     wide.side = FeatureOn("widescreen") && StageShown() ? kSide : 0;
     g_shift = wide.side ? EmptySide(machine, false) - EmptySide(machine, true) : 0;
     wide.scroll[1] = wide.scroll[2] = -g_shift;
-    wide.object = wide.side ? [](uint32_t, uint16_t, int) { return g_shift; } : nullptr;
+    wide.object = wide.side ? +[](uint32_t, uint16_t, int) { return g_shift; } : nullptr; // (+: a pointer, which GCC wants here)
     wide.signedCps1X = wide.side != 0;
 }
 
