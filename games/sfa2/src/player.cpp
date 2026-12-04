@@ -619,7 +619,7 @@ namespace {
             c.d[0] = 0;
             SetLow8(c.d[0], Ram8(player + kCharacter));
             SetLow16(c.d[0], static_cast<uint16_t>(static_cast<int16_t>(static_cast<int8_t>(c.d[0])) << 6));
-            c.a[0] = kBounceSpeeds + 0x20 + static_cast<uint32_t>(static_cast<int16_t>(c.d[0] & 0xFFFF));
+            c.a[0] = TableNamedAt(c, At(0x021C84), kBounceSpeeds) + 0x20 + static_cast<uint32_t>(static_cast<int16_t>(c.d[0] & 0xFFFF));
             uint32_t across = Mem32(c, c.a[0]);
             SetRam32(player + 0x44, Mem32(c, c.a[0] + 4));
             uint32_t acrossMore = Mem32(c, c.a[0] + 8);
@@ -856,7 +856,9 @@ namespace {
         auto over = [&] { SetRam8(player + kActionStep, static_cast<uint8_t>(Ram8(player + kActionStep) + 2)); };
         if (step == 0) {
             // 022036
-            SetRam8(player + kKnocksDown, 0);
+            if (family::kStunClearsKnockDown) {
+                SetRam8(player + kKnocksDown, 0);
+            }
             if (Ram8(player + kCharacter) == kShinAkuma) {
                 return Call(c, kStunOver);
             }
@@ -1162,11 +1164,11 @@ namespace {
         if (step == 0) {
             // 022612, 0226C0
             SetRam8(player + kActionStep, static_cast<uint8_t>(Ram8(player + kActionStep) + 2));
-            c.a[1] = kReelStarts;
+            c.a[1] = TableNamedAt(c, At(0x0226C0), kReelStarts);
             SetLow8(c.d[1], Ram8(player + kCharacter));
             SetLow16(c.d[1], static_cast<uint16_t>(static_cast<int16_t>(static_cast<int8_t>(c.d[1])) << 3));
             if (!(Ram16(player + kHealth) & 0x8000)) {
-                c.a[1] = Mem32(c, kReelStarts + static_cast<uint32_t>(static_cast<int16_t>(c.d[1] & 0xFFFF)));
+                c.a[1] = Mem32(c, c.a[1] + static_cast<uint32_t>(static_cast<int16_t>(c.d[1] & 0xFFFF)));
                 Call(c, c.a[1]);
             }
             step = 2;
@@ -1323,11 +1325,11 @@ namespace {
 
     // 0226C8: the character's own routine as a knock-down begins (not when knocked out)
     void DownStarts(M68K &c, uint32_t player) {
-        c.a[1] = kReelStartsDown;
+        c.a[1] = TableNamedAt(c, At(0x0226C8), kReelStartsDown);
         SetLow8(c.d[1], Ram8(player + kCharacter));
         SetLow16(c.d[1], static_cast<uint16_t>(static_cast<int16_t>(static_cast<int8_t>(c.d[1])) << 3));
         if (!(Ram16(player + kHealth) & 0x8000)) {
-            c.a[1] = Mem32(c, kReelStartsDown + static_cast<uint32_t>(static_cast<int16_t>(c.d[1] & 0xFFFF)));
+            c.a[1] = Mem32(c, c.a[1] + static_cast<uint32_t>(static_cast<int16_t>(c.d[1] & 0xFFFF)));
             Call(c, c.a[1]);
         }
     }
@@ -1527,12 +1529,12 @@ namespace {
             c.d[1] = 0;
             SetLow8(c.d[1], Ram8(player + kCharacter));
             SetLow16(c.d[1], static_cast<uint16_t>((c.d[1] & 0xFFFF) << 2));
-            c.a[0] = Mem32(c, At(0x09AE84) + static_cast<uint32_t>(static_cast<int16_t>(c.d[1] & 0xFFFF)));
+            c.a[0] = Mem32(c, TableNamedAt(c, At(0x022A24), At(0x09AE84)) + static_cast<uint32_t>(static_cast<int16_t>(c.d[1] & 0xFFFF)));
             Call(c, c.a[0]); // (the character's own: D1 its row)
             SetLow16(c.d[1], static_cast<uint16_t>((c.d[1] & 0xFFFF) << 3));
             SetLow16(c.d[0], static_cast<uint16_t>((c.d[0] & 0xFFFF) + (c.d[1] & 0xFFFF)));
-            c.a[0] = At(0x09814C);
-            SetRam16(player + kStunLeft, Mem16(c, At(0x09814C) + static_cast<uint32_t>(static_cast<int16_t>(c.d[0] & 0xFFFF))));
+            c.a[0] = TableNamedAt(c, At(0x022A34), At(0x09814C));
+            SetRam16(player + kStunLeft, Mem16(c, c.a[0] + static_cast<uint32_t>(static_cast<int16_t>(c.d[0] & 0xFFFF))));
             c.d[0] = 0x1A;
             return Call(c, kReelAnimation);
         case 0x0C: // 022A58. Recovered in the air: landing, in control

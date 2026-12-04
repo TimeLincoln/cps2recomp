@@ -64,6 +64,18 @@ inline std::vector<Character> Characters() {
     }
     return all;
 }
+// The character whose stage, call and name another form has: the first form's, by number
+inline int FirstForm(int character) {
+    if (character >= 18 && character < kCharacters) {
+        return family::kFormOf[character - 18];
+    }
+    for (const family::PatchedCharacter &one : family::kPatchedCharacters) {
+        if (one.number == character && one.first >= 0 && cps2recomp::PatchedSet() == one.set) {
+            return one.first;
+        }
+    }
+    return character;
+}
 // The stages are the first eighteen characters', in the same order
 inline constexpr const char *kStageNames[kStages] = {
     "Ryu's (moonlit snow)", "Ken's (the yacht)", "Akuma's (the cave)", "Charlie's (the hangar)", "Chun-Li's (the street market)",
@@ -162,6 +174,23 @@ constexpr int32_t kControls[2] = {AtA5(0x58), AtA5(0x5C)};
 // copies all five there (01240C). Effects that colour a player (02725C) take palettes of kEffectColours (16 a
 // character, 0x200 bytes) and put the set back from kColours when they end (027204).
 constexpr uint32_t kColourSets = At(0x26D0E0), kEffectColours = At(0x272AE0);
+// (a patched set may have them elsewhere, with rows for characters of its own: family.h)
+inline uint32_t ColourSets() {
+    for (const family::PatchedColours &one : family::kPatchedColours) {
+        if (cps2recomp::PatchedSet() == one.set) {
+            return one.sets;
+        }
+    }
+    return kColourSets;
+}
+inline uint32_t EffectColours() {
+    for (const family::PatchedColours &one : family::kPatchedColours) {
+        if (cps2recomp::PatchedSet() == one.set) {
+            return one.effects;
+        }
+    }
+    return kEffectColours;
+}
 constexpr int kColourSetsEach = 6, kPalettesInSet = 5, kColoursInPalette = 16, kEffectPalettes = 16;
 constexpr uint32_t kColourSetSize = kPalettesInSet * kColoursInPalette * 2;
 constexpr uint32_t kColourChoice = 0xA8;      // byte
@@ -209,6 +238,24 @@ inline void TableInA0(M68K &c, uint32_t instruction, uint32_t table) {
             c.a[0] = named;
         }
     }
+}
+// ... and the table it names (movea.l or lea #table,An: a patch may have it elsewhere, with rows for characters of its own)
+inline uint32_t TableNamedAt(M68K &c, uint32_t instruction, uint32_t table) {
+    if (c.patched) {
+        const uint16_t op = Code16(c, instruction);
+        if ((op & 0xF1FF) == 0x207C || (op & 0xF1FF) == 0x41F9) {
+            return Code32(c, instruction + 2);
+        }
+    }
+    return table;
+}
+// ... and does the patch call a routine of its own there (done now)?
+inline bool PatchCalls(M68K &c, uint32_t instruction) {
+    if (!c.patched || Code16(c, instruction) != 0x4EB9) {
+        return false;
+    }
+    cps2recomp::Call(c, Code32(c, instruction + 2));
+    return true;
 }
 // ... and the routine the instruction there calls (jsr routine)
 inline void CallFrom(M68K &c, uint32_t instruction, uint32_t routine) {

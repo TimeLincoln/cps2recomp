@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Street Fighter Zero 2**, the Japanese version of *Street Fighter Alpha 2* (`games/sfz2j`, `sfz2j`, 960430), with what the USA
+  release has, in that game's tile, in the **Version** list. And **its English Restoration**, strygo's patch from
+  [arcadepatches.com](https://arcadepatches.com/sfa2-restoration/): every win quote, story and ending page in English, and Evil Ryu,
+  EX Zangief and EX Dhalsim. Its kit makes `sfa2ru.zip`, `sfz2ra.zip` and `sfz2rj.zip` from your own `sfz2j` set.
+- **Zero 2 Alpha's tag team battle** shows the right name under the bar when a fighter tags in.
 - **Darkstalkers and Night Warriors no longer freeze after a throw** with No damage on, or in training and the other modes without knockouts.
 - **Vampire and Vampire Hunter**, the Japanese versions of *Darkstalkers* and *Night Warriors* (`games/vampj`, `vampj`, 940705, and
   `games/vhuntj`, `vhuntj`, 950316), with everything the European releases have, in those games' tiles, in the **Version** list. And
