@@ -24,7 +24,7 @@ namespace port {
 
 class Menu {
 public:
-    enum class Action { None, Save, Load, Coin, Start2, Test, Reset, ResetOptions, Command, Quit, OnlineCommand, Leave, Replay };
+    enum class Action { None, Save, Load, Coin, Start2, Test, Reset, ResetOptions, Command, Quit, OnlineCommand, Leave, Replay, Scene };
 
     Menu();
     // withStates: show the save state rows
@@ -99,6 +99,17 @@ public:
     std::vector<ReplayRow> replays;
     std::vector<ReplayPage> replayPages;
     bool replaysTab = false;
+    // The saved scenes (a page under Scene export; scenesPage: there is a browser to open one in), each a row that opens it
+    // in the scene viewer: set before the menu is opened, as the replays; Action::Scene with Scene(): which (none: the row
+    // that says there are none)
+    struct SceneRow {
+        std::string title, detail;
+    };
+    std::vector<SceneRow> scenes;
+    bool scenesPage = false;
+    size_t Scene() const {
+        return m_scene;
+    }
     std::function<void()> onOpen;
     size_t Replay() const {
         return m_replay;
@@ -161,7 +172,7 @@ private:
     recomp::Menu m_menu;
     recomp::Menu m_onlineMenu; // (made afresh at each OpenOnline: on its page, its first row)
     bool m_online = false;
-    size_t m_command = 0, m_replay = 0;
+    size_t m_command = 0, m_replay = 0, m_scene = 0;
     recomp::Hotkeys m_hotkeys;
     std::vector<std::string> m_ids; // (each menu feature's id, for the hotkeys)
     bool m_configured = false;      // (Configure has given m_menu the game's features)
