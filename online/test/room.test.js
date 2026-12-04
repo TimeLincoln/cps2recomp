@@ -20,3 +20,15 @@ test("a chosen country is passed on, in capitals; none or a bad one is not", asy
     assert.equal((await here("a", {})).players[0].country, undefined, JSON.stringify(country));
   }
 });
+
+test("one lost check-in from a launcher in the background doesn't hide its player; one gone is let go", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1e12 });
+  const room = new Room({ storage: { async get() {}, async put() {}, async setAlarm() {} } }, {});
+  const here = async (secret) => (await room.fetch(new Request("https://room/here", { method: "POST",
+    body: JSON.stringify({ secret: secret.repeat(16), name: secret, games: ["sfa3"], protocol: 10, version: "v" }) }))).json();
+  await here("b");
+  t.mock.timers.tick(28 * 1000); // (10 seconds, 8 without an answer, 10 more)
+  assert.deepEqual((await here("a")).players.map((p) => p.name), ["b"]);
+  t.mock.timers.tick(3 * 1000);
+  assert.deepEqual((await here("a")).players, []);
+});

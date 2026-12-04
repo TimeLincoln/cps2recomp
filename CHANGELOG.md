@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Online: players no longer drop out of each other's waiting room** because one check-in was slow or lost while their
+  launcher was behind another window.
 - **Arcade sticks whose directions stopped working while the buttons still did**: **Set up buttons** (launcher >
   Controllers) could miss the lever's directions or save them wrong, and kept only the d-pad or only the left stick, so a
   stick whose lever went back to its other mode lost its directions. It hears them now, and keeps both. A stick set up
