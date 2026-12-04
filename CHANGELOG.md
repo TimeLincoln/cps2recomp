@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Akishop PS360+ arcade sticks on Windows** work without Set up buttons, with the lever as the d-pad or the left stick:
+  the layout they had gave no directions with the left stick, and Down and Right for Down. A stick set up before needs
+  **Reset to default** (launcher > Controllers) to use it.
 - **Arcade sticks whose directions stopped working while the buttons still did**: **Set up buttons** (launcher >
   Controllers) could miss the lever's directions or save them wrong, and kept only the d-pad or only the left stick, so a
   stick whose lever went back to its other mode lost its directions. It hears them now, and keeps both. A stick set up
