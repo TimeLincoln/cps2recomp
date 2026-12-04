@@ -121,10 +121,22 @@ enum : uint16_t {
     kAkuma = 0x1E, kSakura = 0x20, kNorimaro = 0x22, kDan = 0x24, kCyberAkuma = 0x26, kMechZangief = 0x28,
     kDarkSakura = 0x2A, kShadow = 0x2C, kUSAgent = 0x2E, kMephisto = 0x30, kArmoredSpiderMan = 0x32
 };
-// The ones a player chooses on the board, with or without a code (not the last opponents, nor another release's)
+// Marvel Super Heroes vs. Street Fighter EX is being played (a patched set): Cyber-Akuma and Apocalypse are on the select
+// screen, and every character has four sets of colours
+inline bool Ex() {
+    for (const char *set : family::kExSets) {
+        if (cps2recomp::PatchedSet() == set) {
+            return true;
+        }
+    }
+    return false;
+}
+// The ones a player chooses on the board, with or without a code (not the last opponents, nor another release's). In EX
+// Cyber-Akuma too; Apocalypse is left out there as well, for the modes that choose for the player: his fight is his own
+// stage's alone.
 inline bool Choosable(int number) {
-    return (number & 1) == 0 && number >= kCyclops && number <= kArmoredSpiderMan && number != kNorimaro &&
-           number != kCyberAkuma;
+    return (number & 1) == 0 && number >= kCyclops && number <= kArmoredSpiderMan &&
+           (number != kNorimaro || family::kNorimaroPlays) && (number != kCyberAkuma || Ex());
 }
 // A word: who is in charge of the character, 0 itself (the player)
 constexpr uint32_t kControl = 0x06;
@@ -225,7 +237,12 @@ constexpr uint16_t kSoundQueueMask = 0x3F0;
 // palettes are in the buffer the board shows from: player 1's first character's at set 0C, player 2's at 0F, their
 // second characters' at 12 and 15 (0113E6 on).
 constexpr uint32_t kColourTable = At(0x1F172E);
-constexpr int kColourSetsEach = 2, kPalettesInSet = 3, kColoursInPalette = 16;
+// EX has four sets each (light or medium punch, kick, heavy punch, heavy kick), one character after another from Cyclops on
+// at the end of the program; its Apocalypse has the board's.
+inline int ColourSetsEach() {
+    return Ex() ? 4 : 2;
+}
+constexpr int kPalettesInSet = 3, kColoursInPalette = 16;
 constexpr uint32_t kColourSetSize = 0x60;
 constexpr uint32_t kColourChoice = 0x257, kPalette = 0x268;
 constexpr uint32_t kPaletteBuffer = 0x914000;

@@ -72,4 +72,10 @@ inline constexpr Place kPlaceList[] = {
 };
 inline constexpr auto kPlaces = std::to_array(kPlaceList);
 
+// Whether Norimaro is on the select screen (Japan's releases only)
+inline constexpr bool kNorimaroPlays = true;
+// Community patches of the set that add characters and colours (games/<id>/patched): Marvel Super Heroes vs. Street
+// Fighter EX, by strygo (mshvsf.h, Ex)
+inline constexpr std::array<const char *, 2> kExSets = {"mshvsfex", "mshvsfej"};
+
 } // namespace mshvsf::family

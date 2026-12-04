@@ -70,7 +70,11 @@ void DescribeEngine() {
             e.viewerOrder.push_back(n);
         }
     }
-    e.viewerOrder.insert(e.viewerOrder.end(), {kCyberAkuma / 2, kApocalypse / 2, kNorimaro / 2});
+    for (const int last : {kCyberAkuma, kApocalypse, kNorimaro}) {
+        if (!Choosable(last)) {
+            e.viewerOrder.push_back(last / 2);
+        }
+    }
     e.cameraRecord = CameraRecord;
     e.wideStages = kWideStages;
     e.wideStageCount = static_cast<int>(std::size(kWideStages));
