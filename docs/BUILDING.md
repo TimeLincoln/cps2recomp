@@ -29,6 +29,7 @@ the build tells you which one is missing or different.
 | [Super Gem Fighter Mini Mix](../games/pocket_fighter/README.md) | `pocket_fighter` | `sgemf` (USA 970904) |
 | [X-Men: Children of the Atom](../games/xmcota/README.md) | `xmcota` | `xmcota` (Euro 950331) |
 | [Marvel Super Heroes](../games/msh/README.md) | `msh` | `msh` (Europe 951024) |
+| [Marvel Super Heroes (Japan)](../games/mshj/README.md) | `mshj` | `mshj` (Japan 951117) |
 | [X-Men vs. Street Fighter](../games/xmvsf/README.md) | `xmvsf` | `xmvsf` (Europe 961004) |
 | [X-Men vs. Street Fighter (Japan)](../games/xmvsfj/README.md) | `xmvsfj` | `xmvsfj` (Japan 970113) |
 | [Marvel Super Heroes vs. Street Fighter](../games/mshvsf/README.md) | `mshvsf` | `mshvsf` (Europe 970625) |

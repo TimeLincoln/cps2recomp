@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Marvel Super Heroes EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/msh-ex/), USA and Japan: Anita,
+  Dr. Doom and Thanos on the character screen, a console mode and four colours a fighter, with everything this port adds. Its
+  kit makes `mshexu.zip` and `mshexj.zip` from your own `mshj` set.
+- **Marvel Super Heroes from Japan's last ROM set** (`games/mshj`, `mshj`, 951117), with everything the European release has, in
+  that game's tile, in the **Version** list.
 - **X-Men vs. Street Fighter EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/xmvsf-ex/), USA and
   Japan: Apocalypse and Akuma on the character screen, a console mode, two more colours a fighter and eight turbo speeds,
   with everything this port adds. Its kit makes `xmvsfex.zip` and `xmvsfexj.zip` from your own `xmvsfj` set.
