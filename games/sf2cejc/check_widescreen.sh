@@ -15,7 +15,7 @@ port=${B:-build/$GAME}/$GAME
 status=0
 dir=$(mktemp -d)
 for stage in 1 2 3 4 5 6 7 8 9 10 11 12; do
-    SF2CEJ_HOME=$dir/home_s$stage $port --rom "${ROM:-rom/$GAME}" --headless --frames 3900 --features free_play,widescreen \
+    SF2CEJC_HOME=$dir/home_s$stage $port --rom "${ROM:-rom/$GAME}" --headless --frames 3900 --features free_play,widescreen \
         --movie games/$GAME/movies/corners.txt --keys "3:fstage=$stage,5:ctraining_start" --shot-every 100:$dir/s${stage}_ > /dev/null 2>&1 &
 done
 wait
@@ -76,7 +76,7 @@ for run in walls none; do
     [ $run = walls ] && features=$features,widescreen,widescreen_walls
     dumps=""
     for f in 4000 8000 12000 16000 20000 24000 28000 32000 36000; do dumps="$dumps --dump-ram $f:$dir/${run}_$f"; done
-    SF2CEJ_HOME=$dir/home_$run $port --rom "${ROM:-rom/$GAME}" --headless --frames 40000 --features $features \
+    SF2CEJC_HOME=$dir/home_$run $port --rom "${ROM:-rom/$GAME}" --headless --frames 40000 --features $features \
         --movie games/$GAME/movies/ladder.txt $dumps > /dev/null 2>&1 &
 done
 wait
@@ -86,7 +86,7 @@ for f in 4000 8000 12000 16000 20000 24000 28000 32000 36000; do
 done
 [ $same = yes ] && echo "invisible walls: the game's memory is the board's at every 4,000 frames of the ladder"
 # The ladder with widescreen on: no instruction to the interpreter
-out=$(SF2CEJ_HOME=$dir/home_w $port --rom "${ROM:-rom/$GAME}" --headless --frames 40000 --features free_play,no_damage,one_hit,widescreen \
+out=$(SF2CEJC_HOME=$dir/home_w $port --rom "${ROM:-rom/$GAME}" --headless --frames 40000 --features free_play,no_damage,one_hit,widescreen \
     --movie games/$GAME/movies/ladder.txt --stats 2>&1)
 echo "$out" | grep "ran in the interpreter\|code in RAM"
 # (the game calls small routines it writes into video RAM, 910900 and 918900: those only, none of the ROM's)

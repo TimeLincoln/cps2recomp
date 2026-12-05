@@ -5,6 +5,10 @@
 - **Darkstalkers EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/dstlk-ex/), USA and Japan: Huitzil and Pyron
   on the character screen with Arcade runs of their own, a console mode, restored moves and the Night Warriors colours, with
   everything this port adds. Its kit makes `dstlkex.zip` and `dstlkexj.zip` from your own `vampj` set.
+- **Three USA versions**, in their games' tiles, in the **Version** list, with what those games have: *Vampire Savior* (`vsavu`,
+  970519, with the names the game has outside Japan; Europe's, Asia's, Hispanic America's and Brazil's sets in its **Region**
+  list), *Super Street Fighter II Turbo* (`ssf2tur1`, 940223, with the World set) and *Super Puzzle Fighter II Turbo*
+  (`spf2tu`, 960620).
 - **Thirteen more regions' sets**, in their games' **Region** lists: *Progear* (Europe), *Marvel Super Heroes* (Hispanic, Brazil),
   *X-Men vs. Street Fighter* (Europe and USA of 960910), *Ring of Destruction* (Hispanic, Brazil), *Cyberbots* (USA), *Street
   Fighter II* (USA 910522), *Champion Edition* (USA 920513), *Hyper Fighting* (USA), and *Slam Masters* (World) with Japan's
