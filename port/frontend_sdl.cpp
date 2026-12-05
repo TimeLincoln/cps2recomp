@@ -7,6 +7,7 @@
 #include "../assets/icon/icon_png.h"
 #include "../recomp-common/icon.h"
 #include "../recomp-common/arcade_screen.h"
+#include "../recomp-common/borderless.h"
 #include "../recomp-common/crt_picture.h"
 #include "bindings.h"
 #include "gamepad_slots.h"
@@ -82,6 +83,19 @@ namespace {
         return screen;
     }
 
+    // Full screen as the Display page's "Full screen as" says (BorderlessFullScreen, recomp-common's borderless.h): SDL's
+    // full screen (given the Arcade monitor's mode first), or a window with no edges as large as the screen. Every way
+    // into full screen and out goes through GoFullScreen, and every question whether the window is full screen asks
+    // IsFullScreen (a borderless window has no full screen flag).
+    recomp::sdl::BorderlessWindow g_borderless;
+    bool IsFullScreen(SDL_Window *window) {
+        return g_borderless.IsFullScreen(window);
+    }
+    void GoFullScreen(SDL_Window *window, bool full) {
+        g_borderless.Go(window, full, BorderlessFullScreen(), recomp::sdl::ChosenDisplay(DisplayScreen()),
+                        [](SDL_Window *w, bool on) { Arcade().SetFullscreen(w, ArcadeChosen(), on); });
+    }
+
     bool KeyBound(SDL_Scancode key) {
         return keyboard.Bound(key);
     }
@@ -143,7 +157,7 @@ namespace {
     }
     void KeepPlacement(SDL_Window *window) {
         const std::filesystem::path file = PlacementFile();
-        if (file.empty() || (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN)) {
+        if (file.empty() || IsFullScreen(window)) {
             return;
         }
         Placement at;
@@ -322,8 +336,10 @@ int RunWindowed(Port &port) {
         fullscreen = true; // (a phone's whole screen, its bars hidden)
         const bool fullscreenNow = true;
 #else
-        // (an arcade resolution: made a window, given its mode, then made full screen)
-        const bool fullscreenNow = fullscreen && ArcadeResolution() == ArcadeMode::Off;
+        // (an arcade resolution: made a window, given its mode, then made full screen; a borderless window: made a
+        // window, then made to cover the screen)
+        const bool borderless = fullscreen && BorderlessFullScreen();
+        const bool fullscreenNow = fullscreen && ArcadeResolution() == ArcadeMode::Off && !borderless;
 #endif
         SDL_SetNumberProperty(properties, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER,
                               SDL_WINDOW_RESIZABLE | (fullscreenNow ? SDL_WINDOW_FULLSCREEN : 0) | (at && at->maximized ? SDL_WINDOW_MAXIMIZED : 0) |
@@ -333,8 +349,15 @@ int RunWindowed(Port &port) {
         recomp::sdl::SetWindowIcon(made, kIconPng, kIconPngSize); // (assets/icon: the task bar's, a Linux desktop's)
 #ifndef __ANDROID__
         if (made) {
-            Arcade().SetFullscreen(made, ArcadeChosen(), fullscreen);
-            if (fullscreen && !fullscreenNow) {
+            Arcade().SetFullscreen(made, ArcadeChosen(), fullscreen && !borderless);
+            if (borderless) {
+                // (made again, for or without a shader: as large as the screen again, where it was before kept)
+                if (g_borderless.On()) {
+                    recomp::sdl::BorderlessWindow::Cover(made, recomp::sdl::ChosenDisplay(DisplayScreen()));
+                } else {
+                    GoFullScreen(made, true);
+                }
+            } else if (fullscreen && !fullscreenNow) {
                 SDL_SetWindowFullscreen(made, true);
             }
         }
@@ -378,7 +401,7 @@ int RunWindowed(Port &port) {
             SDL_GetWindowPosition(window, &at.x, &at.y);
             SDL_GetWindowSize(window, &width, &at.height);
             at.maximized = SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED;
-            const bool fullscreen = SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN;
+            const bool fullscreen = IsFullScreen(window);
             SDL_DestroyWindow(window);
             window = makeWindow(false, &at, width, at.height, fullscreen);
             if (!window) {
@@ -437,7 +460,7 @@ int RunWindowed(Port &port) {
         SDL_GetWindowPosition(window, &at.x, &at.y);
         SDL_GetWindowSize(window, &width, &at.height);
         at.maximized = SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED;
-        const bool fullscreen = SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN;
+        const bool fullscreen = IsFullScreen(window);
         port.gpuPicture.Close(); // (its resources are the presenter's device's)
         for (auto &g : port.guestPictures) {
             g.picture->Close();
@@ -848,7 +871,13 @@ int RunWindowed(Port &port) {
                 } else if (ev.key.scancode == SDL_SCANCODE_F11 || ev.key.scancode == SDL_SCANCODE_F12 || ev.key.scancode == SDL_SCANCODE_RETURN) {
                     using Shortcut = KeyboardInput::Shortcut;
                     switch (keyboard.KeyDown(ev.key.scancode, ev.key.mod, ev.key.repeat)) {
-                    case Shortcut::Fullscreen: SDL_SetWindowFullscreen(window, !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN)); break;
+                    case Shortcut::Fullscreen:
+#ifdef __ANDROID__
+                        SDL_SetWindowFullscreen(window, !IsFullScreen(window));
+#else
+                        GoFullScreen(window, !IsFullScreen(window));
+#endif
+                        break;
                     case Shortcut::Screenshot: port.Screenshot(); break;
                     case Shortcut::Scene: port.SaveScene(); break;
                     case Shortcut::Clip: port.SceneClip(); break;
@@ -1123,7 +1152,7 @@ int RunWindowed(Port &port) {
             const int size = port.opt.scale > 0 ? port.opt.scale : WindowSize();
             if (now != shownColumns || DisplayShape() != shownShape || size != shownSize || Turned() != shownTurned ||
                 BesideWanted() != shownBeside) {
-                if (!(SDL_GetWindowFlags(window) & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MAXIMIZED))) {
+                if (!IsFullScreen(window) && !(SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED)) {
                     int windowWidth = 0, windowHeight = 0;
                     SDL_GetWindowSize(window, &windowWidth, &windowHeight);
                     if (size != shownSize || Turned() != shownTurned) {
@@ -1140,29 +1169,27 @@ int RunWindowed(Port &port) {
         }
         followShader();
 #ifndef __ANDROID__
-        // The Arcade monitor page's screen or resolution changed (the menu can put them back to off): the window to that
-        // screen, full screen in that mode
+        // The Arcade monitor page's screen or resolution, or the Display page's Full screen as, changed (the menu can put
+        // them back to off): the window to that screen, full screen in that mode (or as a borderless window)
         if (window) {
             static int shownScreen = DisplayScreen();
             static ArcadeMode shownArcade = ArcadeResolution();
             static bool shownSwitchres = SwitchresChosen();
-            if (DisplayScreen() != shownScreen || ArcadeResolution() != shownArcade || SwitchresChosen() != shownSwitchres) {
-                const bool full = SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN;
-                if (full) {
-                    SDL_SetWindowFullscreen(window, false);
-                    SDL_SyncWindow(window);
-                }
+            static bool shownBorderless = BorderlessFullScreen();
+            if (DisplayScreen() != shownScreen || ArcadeResolution() != shownArcade || SwitchresChosen() != shownSwitchres ||
+                BorderlessFullScreen() != shownBorderless) {
+                const bool full = IsFullScreen(window);
+                GoFullScreen(window, false);
                 if (DisplayScreen() != shownScreen) {
                     recomp::sdl::CentreOnScreen(window, DisplayScreen());
                 }
-                Arcade().SetFullscreen(window, ArcadeChosen(), full);
-                if (full) {
-                    SDL_SetWindowFullscreen(window, true);
-                }
+                Arcade().SetFullscreen(window, ArcadeChosen(), false); // (the mode kept for full screen; a mode Switchres made taken back)
+                GoFullScreen(window, full);
                 SDL_SyncWindow(window);
                 shownScreen = DisplayScreen();
                 shownArcade = ArcadeResolution();
                 shownSwitchres = SwitchresChosen();
+                shownBorderless = BorderlessFullScreen();
             }
         }
 #endif
@@ -1328,7 +1355,7 @@ int RunWindowed(Port &port) {
                 port.menu.Note(recomp::Tr("No browser could be opened."));
             }
 #ifndef __APPLE__
-            else if ((SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) && !getenv("GAMESCOPE_WAYLAND_DISPLAY")) {
+            else if (IsFullScreen(window) && !getenv("GAMESCOPE_WAYLAND_DISPLAY")) {
                 SDL_MinimizeWindow(window);
             }
 #endif
