@@ -238,7 +238,8 @@ there are files), off in Pure.
 - The ROM set `vsavj` (*Vampire Savior: The Lord of Vampire*, Japan 970519): `vsavj.zip` (with
   `vsav.zip` beside it if your collection keeps the shared files there) or a folder with the set's
   files, including `vsavj.key`. The launcher checks every file by checksum and tells you which is
-  missing or different. Sets of other regions and revisions are refused (but for the [English Restoration](#in-english)): the port is made from this
+  missing or different. The USA's `vsavu` plays as [a version of its own](../vsavu/README.md), and with it the European,
+  Asian, Hispanic and Brazilian sets of the same date. Sets of other revisions are refused (but for the [English Restoration](#in-english)): the port is made from this
   one version's program, and its training features use addresses found in it.
 - One of: macOS 13 or later (Apple silicon or Intel); Linux x86_64 or SteamOS; Windows 10 or 11,
   64-bit.

@@ -18,6 +18,7 @@ the build tells you which one is missing or different.
 | [Street Fighter II: Hyper Fighting CSL Remix Edition](../games/sf2hf_cslr/README.md) | `sf2hf_cslr` | `sf2hf_cslr` (CSL Remix Edition) |
 | [Super Street Fighter II](../games/ssf2/README.md) | `ssf2` | `ssf2` (World 931005) |
 | [Super Street Fighter II Turbo](../games/ssf2t/README.md) | `ssf2t` | `ssf2xjr1` (Japan 940223) |
+| [Super Street Fighter II Turbo (USA 940223)](../games/ssf2tur1/README.md) | `ssf2tur1` | `ssf2tur1` (USA 940223) |
 | [Hyper Street Fighter II](../games/hsf2/README.md) | `hsf2` | `hsf2` (USA 040202) |
 | [Street Fighter Alpha](../games/sfa/README.md) | `sfa` | `sfa` (Europe 950727) |
 | [Street Fighter Alpha 2](../games/sfa2/README.md) | `sfa2` | `sfa2u` (USA 960430) |
@@ -33,6 +34,7 @@ the build tells you which one is missing or different.
 | [Cyberbots](../games/cybots/README.md) | `cybots` | `cybots` (Europe 950424) |
 | [Cyberbots (Japan)](../games/cybotsj/README.md) | `cybotsj` | `cybotsj` (Japan 950420) |
 | [Vampire Savior](../games/vampire_savior/README.md) | `vampire_savior` | `vsavj` (Japan 970519) |
+| [Vampire Savior (USA)](../games/vsavu/README.md) | `vsavu` | `vsavu` (USA 970519) |
 | [Super Gem Fighter Mini Mix](../games/pocket_fighter/README.md) | `pocket_fighter` | `sgemf` (USA 970904) |
 | [X-Men: Children of the Atom](../games/xmcota/README.md) | `xmcota` | `xmcota` (Euro 950331) |
 | [Marvel Super Heroes](../games/msh/README.md) | `msh` | `msh` (Europe 951024) |
@@ -44,6 +46,7 @@ the build tells you which one is missing or different.
 | [Marvel Super Heroes vs. Street Fighter (Japan)](../games/mshvsfj/README.md) | `mshvsfj` | `mshvsfj` (Japan 970707) |
 | [Marvel vs. Capcom](../games/mvsc/README.md) | `mvsc` | `mvsc` (Europe 980123) |
 | [Super Puzzle Fighter II Turbo](../games/puzzle_fighter/README.md) | `puzzle_fighter` | `spf2t` (Europe 960529) |
+| [Super Puzzle Fighter II Turbo (USA)](../games/spf2tu/README.md) | `spf2tu` | `spf2tu` (USA 960620) |
 | [Giga Wing](../games/gigawing/README.md) | `gigawing` | `gigawing` (USA 990222) |
 | [Progear](../games/progear/README.md) | `progear` | `progearu` (USA 010117) |
 | [Progear (Japan)](../games/progearj/README.md) | `progearj` | `progearj` (Japan 010117) |

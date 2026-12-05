@@ -1,6 +1,6 @@
 # Regions and patches
 
-Every ROM set CPS-2 Recomp plays: 110 of Capcom's and 41 patched ones, and 2 mods. No game files and no patches are
+Every ROM set CPS-2 Recomp plays: 118 of Capcom's and 41 patched ones, and 2 mods. No game files and no patches are
 included.
 
 <!-- Made by tools/versions.py from games/*/game.cfg and games/*/patched/*.cfg: change those, not this. -->
@@ -33,6 +33,7 @@ regions: they run on the same program, and play as the board plays in that regio
 | [Night Warriors Japan](../games/vhuntj/README.md) | `vhuntj` (Japan 950316) | – |
 | [Vampire Hunter 2](../games/vhunt2/README.md) | `vhunt2` (Japan 970929) | – |
 | [Vampire Savior](../games/vampire_savior/README.md) | `vsavj` (Japan 970519) | – |
+| [Vampire Savior USA](../games/vsavu/README.md) | `vsavu` (USA 970519) | `vsav` (Europe 970519), `vsava` (Asia 970519), `vsavh` (Hispanic 970519), `vsavb` (Brazil 970519) |
 | [Vampire Savior 2](../games/vsav2/README.md) | `vsav2` (Japan 970913) | – |
 | [Vampire Savior Definitive](../games/vsav_definitive/README.md) | `vsavj` (Japan 970519), with `vsav2` | – |
 
@@ -82,6 +83,7 @@ regions: they run on the same program, and play as the board plays in that regio
 | [Street Fighter II The World Warrior](../games/sf2/README.md) | `sf2` (World 910522) | `sf2ug` (USA 910522, Rev. G) |
 | [Super Street Fighter II](../games/ssf2/README.md) | `ssf2` (World 931005) | – |
 | [Super Street Fighter II Turbo](../games/ssf2t/README.md) | `ssf2xjr1` (Japan 940223) | `ssf2ta` (Asia 940223), `ssf2xj` (Japan 940311) |
+| [Super Street Fighter II Turbo USA](../games/ssf2tur1/README.md) | `ssf2tur1` (USA 940223) | `ssf2t` (World 940223) |
 
 ### Other games
 
@@ -102,6 +104,7 @@ regions: they run on the same program, and play as the board plays in that regio
 | [Progear Japan](../games/progearj/README.md) | `progearj` (Japan 010117) | – |
 | [Super Gem Fighter Mini Mix](../games/pocket_fighter/README.md) | `sgemf` (USA 970904) | `pfghtj` (Japan 970904), `sgemfa` (Asia 970904), `sgemfh` (Hispanic 970904) |
 | [Super Puzzle Fighter II Turbo](../games/puzzle_fighter/README.md) | `spf2t` (Europe 960529) | `spf2ta` (Asia 960529) |
+| [Super Puzzle Fighter II Turbo USA](../games/spf2tu/README.md) | `spf2tu` (USA 960620) | – |
 | [The Punisher](../games/punisher/README.md) | `punisheru` (USA 930422) | – |
 | [The Punisher Japan](../games/punisherj/README.md) | `punisherj` (Japan 930422) | – |
 
