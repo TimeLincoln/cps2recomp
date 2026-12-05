@@ -59,7 +59,8 @@ the launcher; it is then in the Version list. Version rc1 is the one supported.
 
 - The ROM set `mshj` (*Marvel Super Heroes*, Japan 951117): `mshj.zip` or a folder with its files,
   including `mshj.key`. A merged zip with its clones in it works too: the launcher finds each file by checksum. Japan's
-  first release (`mshjr1`, 951024) plays in the [European port](../msh/README.md).
+  first release (`mshjr1`, 951024) plays in the [European port](../msh/README.md). The Hispanic and Brazilian sets of
+  951117 (`mshh`, `mshb`) play here, in the **Region** list.
 - One of: macOS 13 or later; Linux x86_64 or SteamOS; Windows 10 or 11, 64-bit.
 - A gamepad or stick with six buttons is recommended.
 - **Online**, both players need this version, and the same EX one if it is EX.

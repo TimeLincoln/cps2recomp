@@ -47,7 +47,7 @@ file). Only the versions named below work for each game, and this project cannot
 | [**Marvel vs. Capcom**](games/mvsc/README.md) (1998) | `mvsc` (Europe 980123) | Tag-team co-op, and 2 vs 2 for four players |
 | [**Super Puzzle Fighter II Turbo**](games/puzzle_fighter/README.md) (1996) | `spf2t` (Europe 960529) | A puzzle training mode and CPU battle |
 | [**Darkstalkers: The Night Warriors**](games/dstlk/README.md) (1994) | `dstlk` (Europe 940705) | Huitzil and Pyron at a switch |
-| [**Vampire: The Night Warriors**](games/vampj/README.md) (1994) | `vampj` (Japan 940705) | Darkstalkers' Japanese version; in English too, with the [English Restoration](games/vampj/README.md#in-english) patch |
+| [**Vampire: The Night Warriors**](games/vampj/README.md) (1994) | `vampj` (Japan 940705) | Darkstalkers' Japanese version; in English too, with the [English Restoration](games/vampj/README.md#in-english) patch, and the [EX](games/vampj/README.md#darkstalkers-ex) patch: Huitzil and Pyron to play, a console mode |
 | [**Night Warriors: Darkstalkers' Revenge**](games/nwarr/README.md) (1995) | `nwarr` (Europe 950316) | Huitzil and Pyron at a switch |
 | [**Vampire Hunter: Darkstalkers' Revenge**](games/vhuntj/README.md) (1995) | `vhuntj` (Japan 950316) | Night Warriors' Japanese version; in English too, with the [English Restoration](games/vhuntj/README.md#in-english) patch |
 | [**Cyberbots: Fullmetal Madness**](games/cybots/README.md) (1995) | `cybots` (Europe 950424) | Giant robots on four buttons; Super-8, Gaits, Warlock and Killer Bee at a switch |

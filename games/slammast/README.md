@@ -12,7 +12,8 @@ game for up to four players.
 > the collection's other games have yet (widescreen, modes, the Board page), and nobody has played it through by hand.
 
 **No game files are included.** You need your own copy of the game: the arcade ROM set `slammastu` (USA 930713), from a
-board you own. This project cannot help you get one.
+board you own. The World set (`slammast`) and Japan's *Muscle Bomber* (`mbomberj`) of the same date play too, in the
+**Region** list. This project cannot help you get one.
 
 This project is not affiliated with, endorsed by, or sponsored by Capcom. *Saturday Night Slam Masters* and *Muscle
 Bomber* are trademarks of Capcom.

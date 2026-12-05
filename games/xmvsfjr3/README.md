@@ -30,7 +30,8 @@ of Marvel Characters, Inc. and Capcom Co., Ltd.
 ## What you need
 
 - The ROM set `xmvsfjr3`: `xmvsfjr3.zip` or a folder with its files, including `xmvsfjr3`'s key file. A merged zip with its
-  clones in it works too: the launcher finds each file by checksum.
+  clones in it works too: the launcher finds each file by checksum. The European and USA sets of the same date
+  (`xmvsfr1`, `xmvsfur2`) play too, in the **Region** list.
 - One of: macOS 13 or later; Linux x86_64 or SteamOS; Windows 10 or 11, 64-bit.
 - A gamepad or stick with six buttons or more is recommended.
 - **Online**, both players need this version.
