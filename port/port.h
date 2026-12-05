@@ -683,6 +683,7 @@ int WindowSize();
 int CrtOutput();
 enum class ArcadeMode { Off, Board, Super };
 ArcadeMode ArcadeResolution();
+bool BorderlessFullScreen(); // (the Display page's Full screen as: a borderless window, never with an arcade resolution)
 bool ArcadeSyncChosen();
 bool SwitchresChosen();
 int ArcadeMonitor();

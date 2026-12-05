@@ -26,6 +26,7 @@
 #include "../runtime/guest.h"
 #include "port.h"
 #include "../recomp-common/arcade_screen.h"
+#include "../recomp-common/borderless.h"
 #include "../recomp-common/folders.h"
 #include "../recomp-common/menu.h"
 #include "../recomp-common/proxy.h"
@@ -955,6 +956,12 @@ void RegisterPortFeatures() {
                                   "elsewhere they can be a frame later. On a screen slower than 60 Hz the game slows to it. Off: "
                                   "each picture shown as soon as it's made.",
                                   0});
+#ifndef __ANDROID__
+    // (display_borderless: frontend_sdl.cpp, GoFullScreen; recomp-common's borderless.h)
+    static const std::string borderlessText = recomp::sdl::BorderlessDescription("F11 and Alt+Enter", true);
+    TheGame().features.push_back({recomp::sdl::kBorderlessFeature, "Display", recomp::sdl::kBorderlessName, borderlessText.c_str(), 0,
+                                  {recomp::sdl::kBorderlessChoices[0], recomp::sdl::kBorderlessChoices[1]}});
+#endif
     TheGame().features.push_back({"window_size", "Display", "Window size",
                                   "How large the window opens, in times the board's 224 lines (it can be made any size by "
                                   "dragging its edges; full screen is on the launcher's first page and F11).",
@@ -1020,6 +1027,9 @@ int CrtOutput() {
 }
 ArcadeMode ArcadeResolution() {
     return CrtOutput() ? ArcadeMode::Super : ArcadeMode::Off; // (recomp::sdl::CrtMode, in the port's own enum)
+}
+bool BorderlessFullScreen() {
+    return FeatureValue("display_borderless") == 1 && ArcadeResolution() == ArcadeMode::Off; // (an arcade resolution takes the screen over)
 }
 int DisplayScreen() {
     return recomp::sdl::CrtScreen(FeatureValue("crt_display"), CrtOutput());
@@ -5739,7 +5749,7 @@ std::string LauncherFeatureList() {
     // recomp-common settings.h's kFeatureLauncher. The board's own settings are its own card on the game's page, and
     // Keyboard only is on the Controllers page: launcher/src/description.cpp)
     static const char *const kInLauncher[] = {
-        "window_size", "display_drawn", "display_vsync", "overlay_opacity",                //  the window and how it is drawn
+        "window_size", "display_drawn", "display_vsync", "display_borderless", "overlay_opacity",                //  the window and how it is drawn
         "crt_output", "crt_display",                                                 // the arcade monitor's mode
         "online_first_to", "online_unlisted", "online_host_delay", "online_people",   // set before hosting
         "online_chat_private", "online_mute_spectators",              // the spectators' chat (and the match's menu)
