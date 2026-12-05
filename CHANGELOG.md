@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Touch controls: 3P and 3K buttons**, all three punches or all three kicks at once, above the punches,
+  in every game with the six buttons, for moves that take more than one (ES and EX moves).
 - **Nine more Japanese versions**, in their games' tiles, in the **Version** or **Region** list, with what those games have: *Cadillacs: Kyouryuu
   Shin Seiki* (`dinoj`, 930201), *The Punisher* (`punisherj`, 930422), *Daimakaimura* (`daimakair`, the resale version, with a stage
   to start at), *Street Fighter II′* (`sf2cejc`, 920803), *X-Men vs. Street Fighter* (`xmvsfjr3`, 960910), *Street Fighter Zero 2 Alpha*

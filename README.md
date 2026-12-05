@@ -219,7 +219,8 @@ together).
    like. They are copied into the app's folder.
 3. Press **Play** beside a game.
 
-The games show a stick and buttons on the screen; a gamepad connected over Bluetooth or USB works too, and takes their
+The games show a stick and buttons on the screen (in the fighting games also **3P** and **3K**, all three punches or
+kicks at once); a gamepad connected over Bluetooth or USB works too, and takes their
 place. Back, or the screen's **Menu**, opens the in-game menu.
 
 ### Steam Deck
