@@ -5,6 +5,26 @@
 - **A mod's or another version's own page opens in the launcher** (**ROM set, board and more**), where its custom
   soundtrack's folder and its board's settings are: for the CSL editions and the others, the button did nothing when
   the game they belong to was set up too.
+- **Darkstalkers EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/dstlk-ex/), USA and Japan: Huitzil and Pyron
+  on the character screen with Arcade runs of their own, a console mode, restored moves and the Night Warriors colours, with
+  everything this port adds. Its kit makes `dstlkex.zip` and `dstlkexj.zip` from your own `vampj` set.
+- **Three USA versions**, in their games' tiles, in the **Version** list, with what those games have: *Vampire Savior* (`vsavu`,
+  970519, with the names the game has outside Japan; Europe's, Asia's, Hispanic America's and Brazil's sets in its **Region**
+  list), *Super Street Fighter II Turbo* (`ssf2tur1`, 940223, with the World set) and *Super Puzzle Fighter II Turbo*
+  (`spf2tu`, 960620).
+- **Thirteen more regions' sets**, in their games' **Region** lists: *Progear* (Europe), *Marvel Super Heroes* (Hispanic, Brazil),
+  *X-Men vs. Street Fighter* (Europe and USA of 960910), *Ring of Destruction* (Hispanic, Brazil), *Cyberbots* (USA), *Street
+  Fighter II* (USA 910522), *Champion Edition* (USA 920513), *Hyper Fighting* (USA), and *Slam Masters* (World) with Japan's
+  *Muscle Bomber*. Each plays online against the game's own set.
+- **Start up** (the launcher's Settings tab): open the launcher with the computer, open it full screen (with a close button
+  while it is full screen), and start a game full screen as soon as it opens; quitting the game comes back to the launcher.
+  With Restart and shut down on, the game's menu has a System tab with Restart the computer and Shut down the computer, in
+  red, each asking for a second press, and the launcher has the same buttons.
+- **Card size** (the launcher's Filter & Sort): Small, as the game cards were, Medium or Large.
+- **Borderless full screen** (Display > **Full screen as**): **Borderless window** makes full screen a window with no edges as
+  large as the screen, for HDR made by the graphics card, overlays and recorders (the launcher's Full screen, F11 and Alt+Enter).
+- **Touch controls: 3P and 3K buttons**, all three punches or all three kicks at once, above the punches,
+  in every game with the six buttons, for moves that take more than one (ES and EX moves).
 - **Nine more Japanese versions**, in their games' tiles, in the **Version** or **Region** list, with what those games have: *Cadillacs: Kyouryuu
   Shin Seiki* (`dinoj`, 930201), *The Punisher* (`punisherj`, 930422), *Daimakaimura* (`daimakair`, the resale version, with a stage
   to start at), *Street Fighter II′* (`sf2cejc`, 920803), *X-Men vs. Street Fighter* (`xmvsfjr3`, 960910), *Street Fighter Zero 2 Alpha*

@@ -12,6 +12,7 @@
 #include "places.h"
 
 #include <cstdint>
+#include <string>
 
 namespace nwarr {
 
@@ -43,6 +44,13 @@ constexpr uint32_t kRoundClock = At(0xFF8E09), kClockFrames = At(0xFF8E15);
 // and the only writer of it in a fight is 0C1384 (sub.w d4,0x42(a4)), with --watch on it through a fight. The FBNeo
 // training script for this set names the health byte FF83CB and FF88CB.
 constexpr uint32_t kPlayer1 = At(0xFF8388), kPlayerSize = family::kPlayerSize;
+// Darkstalkers EX, USA or Japan, is played (games/vampj/patched): Huitzil and Pyron are on its character screen, and it
+// reads the characters' colours through its own code
+inline bool IsEx() {
+    const std::string &set = cps2recomp::PatchedSet();
+    return set == "dstlkex" || set == "dstlkexj";
+}
+
 inline uint32_t Player(int n) {
     return kPlayer1 + static_cast<uint32_t>(n) * kPlayerSize;
 }

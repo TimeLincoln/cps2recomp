@@ -1,6 +1,6 @@
 # Regions and patches
 
-Every ROM set CPS-2 Recomp plays: 97 of Capcom's and 39 patched ones, and 2 mods. No game files and no patches are
+Every ROM set CPS-2 Recomp plays: 118 of Capcom's and 41 patched ones, and 2 mods. No game files and no patches are
 included.
 
 <!-- Made by tools/versions.py from games/*/game.cfg and games/*/patched/*.cfg: change those, not this. -->
@@ -33,6 +33,7 @@ regions: they run on the same program, and play as the board plays in that regio
 | [Night Warriors Japan](../games/vhuntj/README.md) | `vhuntj` (Japan 950316) | – |
 | [Vampire Hunter 2](../games/vhunt2/README.md) | `vhunt2` (Japan 970929) | – |
 | [Vampire Savior](../games/vampire_savior/README.md) | `vsavj` (Japan 970519) | – |
+| [Vampire Savior USA](../games/vsavu/README.md) | `vsavu` (USA 970519) | `vsav` (Europe 970519), `vsava` (Asia 970519), `vsavh` (Hispanic 970519), `vsavb` (Brazil 970519) |
 | [Vampire Savior 2](../games/vsav2/README.md) | `vsav2` (Japan 970913) | – |
 | [Vampire Savior Definitive](../games/vsav_definitive/README.md) | `vsavj` (Japan 970519), with `vsav2` | – |
 
@@ -41,13 +42,13 @@ regions: they run on the same program, and play as the board plays in that regio
 | Game | Made from | Also plays |
 | --- | --- | --- |
 | [Marvel Super Heroes](../games/msh/README.md) | `msh` (Europe 951024) | `mshu` (USA 951024), `mshjr1` (Japan 951024), `msha` (Asia 951024), `mshbr1` (Brazil 951024) |
-| [Marvel Super Heroes Japan](../games/mshj/README.md) | `mshj` (Japan 951117) | – |
+| [Marvel Super Heroes Japan](../games/mshj/README.md) | `mshj` (Japan 951117) | `mshh` (Hispanic 951117), `mshb` (Brazil 951117) |
 | [Marvel Super Heroes vs. Street Fighter](../games/mshvsf/README.md) | `mshvsf` (Europe 970625) | `mshvsfu1` (USA 970625), `mshvsfj2` (Japan 970625), `mshvsfh` (Hispanic 970625), `mshvsfa` (Asia 970625), `mshvsfb1` (Brazil 970625) |
 | [Marvel Super Heroes vs. Street Fighter Japan](../games/mshvsfj/README.md) | `mshvsfj` (Japan 970707) | – |
 | [Marvel vs. Capcom](../games/mvsc/README.md) | `mvsc` (Europe 980123) | `mvscu` (USA 980123), `mvscj` (Japan 980123), `mvsca` (Asia 980123), `mvsch` (Hispanic 980123), `mvscb` (Brazil 980123) |
 | [X-Men vs. Street Fighter](../games/xmvsf/README.md) | `xmvsf` (Europe 961004) | `xmvsfur1` (USA 961004), `xmvsfjr2` (Japan 961004), `xmvsfar1` (Asia 961004), `xmvsfh` (Hispanic 961004) |
 | [X-Men vs. Street Fighter Japan](../games/xmvsfj/README.md) | `xmvsfj` (Japan 970113) | – |
-| [X-Men vs. Street Fighter Japan 960910](../games/xmvsfjr3/README.md) | `xmvsfjr3` (Japan 960910) | – |
+| [X-Men vs. Street Fighter Japan 960910](../games/xmvsfjr3/README.md) | `xmvsfjr3` (Japan 960910) | `xmvsfr1` (Europe 960910), `xmvsfur2` (USA 960910) |
 | [X-Men: Children of the Atom](../games/xmcota/README.md) | `xmcota` (Europe 950331) | `xmcotah` (Hispanic 950331), `xmcotab` (Brazil 950331) |
 
 ### Slam Masters
@@ -55,8 +56,8 @@ regions: they run on the same program, and play as the board plays in that regio
 | Game | Made from | Also plays |
 | --- | --- | --- |
 | [Muscle Bomber Duo](../games/mbombrd/README.md) | `mbombrd` (World 931206) | – |
-| [Ring of Destruction](../games/ringdest/README.md) | `ringdest` (Europe 940902) | – |
-| [Saturday Night Slam Masters](../games/slammast/README.md) | `slammastu` (USA 930713) | – |
+| [Ring of Destruction](../games/ringdest/README.md) | `ringdest` (Europe 940902) | `ringdesth` (Hispanic 940902), `ringdestb` (Brazil 940902) |
+| [Saturday Night Slam Masters](../games/slammast/README.md) | `slammastu` (USA 930713) | `slammast` (World 930713), `mbomberj` (Japan 930713) |
 
 ### Street Fighter Alpha
 
@@ -75,13 +76,14 @@ regions: they run on the same program, and play as the board plays in that regio
 | Game | Made from | Also plays |
 | --- | --- | --- |
 | [Hyper Street Fighter II](../games/hsf2/README.md) | `hsf2` (USA 040202) | `hsf2a` (Asia 040202), `hsf2j` (Japan 040202) |
-| [Street Fighter II Champion Edition](../games/sf2ce/README.md) | `sf2ce` (World 920513) | – |
+| [Street Fighter II Champion Edition](../games/sf2ce/README.md) | `sf2ce` (World 920513) | `sf2ceub` (USA 920513) |
 | [Street Fighter II Champion Edition Japan](../games/sf2cej/README.md) | `sf2cejb` (Japan 920513) | – |
 | [Street Fighter II Champion Edition Japan 920803](../games/sf2cejc/README.md) | `sf2cejc` (Japan 920803) | – |
-| [Street Fighter II Hyper Fighting](../games/sf2hf/README.md) | `sf2hf` (World 921209) | `sf2hfj` (Japan 921209) |
-| [Street Fighter II The World Warrior](../games/sf2/README.md) | `sf2` (World 910522) | – |
+| [Street Fighter II Hyper Fighting](../games/sf2hf/README.md) | `sf2hf` (World 921209) | `sf2hfj` (Japan 921209), `sf2hfu` (USA 921209) |
+| [Street Fighter II The World Warrior](../games/sf2/README.md) | `sf2` (World 910522) | `sf2ug` (USA 910522, Rev. G) |
 | [Super Street Fighter II](../games/ssf2/README.md) | `ssf2` (World 931005) | – |
 | [Super Street Fighter II Turbo](../games/ssf2t/README.md) | `ssf2xjr1` (Japan 940223) | `ssf2ta` (Asia 940223), `ssf2xj` (Japan 940311) |
+| [Super Street Fighter II Turbo USA](../games/ssf2tur1/README.md) | `ssf2tur1` (USA 940223) | `ssf2t` (World 940223) |
 
 ### Other games
 
@@ -91,17 +93,18 @@ regions: they run on the same program, and play as the board plays in that regio
 | [Cadillacs and Dinosaurs](../games/dino/README.md) | `dino` (World 930201) | – |
 | [Cadillacs and Dinosaurs Japan](../games/dinoj/README.md) | `dinoj` (Japan 930201) | – |
 | [Captain Commando](../games/captcomm/README.md) | `captcomm` (World 911202) | `captcommj` (Japan 911202) |
-| [Cyberbots: Fullmetal Madness](../games/cybots/README.md) | `cybots` (Europe 950424) | – |
+| [Cyberbots: Fullmetal Madness](../games/cybots/README.md) | `cybots` (Europe 950424) | `cybotsu` (USA 950424) |
 | [Cyberbots: Fullmetal Madness Japan](../games/cybotsj/README.md) | `cybotsj` (Japan 950420) | – |
 | [Dimahoo](../games/dimahoo/README.md) | `dimahoou` (USA 000121) | `dimahoo` (Europe 000121), `gmahou` (Japan 000121) |
 | [Final Fight](../games/ffight/README.md) | `ffight` (World, set 1) | `ffightj` (Japan) |
 | [Ghouls n Ghosts](../games/ghouls/README.md) | `ghouls` (World) | – |
 | [Ghouls n Ghosts Japan](../games/daimakair/README.md) | `daimakair` (Japan Resale Ver.) | – |
 | [Giga Wing](../games/gigawing/README.md) | `gigawing` (USA 990222) | `gigawinga` (Asia 990222), `gigawingh` (Hispanic 990222), `gigawingb` (Brazil 990222), `gigawingj` (Japan 990223) |
-| [Progear](../games/progear/README.md) | `progearu` (USA 010117) | `progeara` (Asia 010117) |
+| [Progear](../games/progear/README.md) | `progearu` (USA 010117) | `progeara` (Asia 010117), `progear` (Europe 010117) |
 | [Progear Japan](../games/progearj/README.md) | `progearj` (Japan 010117) | – |
 | [Super Gem Fighter Mini Mix](../games/pocket_fighter/README.md) | `sgemf` (USA 970904) | `pfghtj` (Japan 970904), `sgemfa` (Asia 970904), `sgemfh` (Hispanic 970904) |
 | [Super Puzzle Fighter II Turbo](../games/puzzle_fighter/README.md) | `spf2t` (Europe 960529) | `spf2ta` (Asia 960529) |
+| [Super Puzzle Fighter II Turbo USA](../games/spf2tu/README.md) | `spf2tu` (USA 960620) | – |
 | [The Punisher](../games/punisher/README.md) | `punisheru` (USA 930422) | – |
 | [The Punisher Japan](../games/punisherj/README.md) | `punisherj` (Japan 930422) | – |
 
@@ -115,6 +118,8 @@ game's zip beside it. Only the version in the table works: an earlier or later o
 
 | Patch | Set | Version | What it is | Made from your own |
 | --- | --- | --- | --- | --- |
+| [Darkstalkers EX](https://arcadepatches.com/dstlk-ex/) | `dstlkex` | rc1 | Console mode, Huitzil and Pyron to play, Night Warriors colours and restored moves, with the English Restoration | `vampj` |
+| [Vampire EX (Japan)](https://arcadepatches.com/dstlk-ex/) | `dstlkexj` | rc1 | The same, in Japanese | `vampj` |
 | [Darkstalkers English Restoration](https://arcadepatches.com/dstlk-restoration/) | `vamprest` | rc2 | The Japanese game in English | `vampj` |
 | [Night Warriors English Restoration](https://arcadepatches.com/nwarr-restoration/) | `nwarrru` | rc2 | The Japanese game in English | `vhuntj` |
 | [Vampire Hunter 2 English Translation](https://arcadepatches.com/vhunt2-english/) | `vhunt2s01` | rc3 | The Japan-only game in English, as Night Warriors 2 | `vhunt2` |

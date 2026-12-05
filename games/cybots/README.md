@@ -104,7 +104,7 @@ all; the two ice stages show the game's own colours, made for their light. A `cy
 ## What you need
 
 - The ROM set `cybots` (*Cyberbots: Fullmetal Madness*, Europe 950424): `cybots.zip` or a folder with the set's files,
-  including `cybots.key`. The launcher checks every file by checksum and tells you which is missing or different.
+  including `cybots.key`. The USA's set of the same date (`cybotsu`) plays too, in the **Region** list. The launcher checks every file by checksum and tells you which is missing or different.
 - One of: macOS 13 or later (Apple silicon or Intel); Linux x86_64 or SteamOS; Windows 10 or 11, 64-bit.
 - A gamepad or stick with four buttons or more is recommended.
 

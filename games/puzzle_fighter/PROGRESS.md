@@ -141,6 +141,10 @@ the parent set. The other regions (`spf2tu` USA 960620, `spf2xj` Japan 960531, `
 
 ## Readable code (`src/`, checked by `make check-rewrites`)
 
+The sources name the ROM's places as `At(0x...)` (`src/places.h`, 2026-12-05): the USA release (`games/spf2tu`) builds them
+too, from its list of where each place is in its program (its `family.h`). For this game the list is empty, and the code is
+what it was (the versus movie's hash log the same before and after).
+
 | Routine | Address | File |
 | --- | --- | --- |
 | How well the computer plays: StartSkill, HoldToStage, LevelForMatch, GiveLevel, SkillAfterMatch, EaseSkill, SkillForChain, SkillAfterContinue, AddSkill, ClampSkill, LevelFromSkill | 01565A ... 0157F0 | `difficulty.cpp` |

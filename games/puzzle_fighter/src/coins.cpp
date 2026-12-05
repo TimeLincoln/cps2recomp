@@ -39,8 +39,8 @@ void RegisterCoins() {
     // The settings memory, read and written directly (board.h). The two routines are Capcom's for every
     // CPS-2 game; these are where this game has them and their variables.
     SettingsMemory memory;
-    memory.readWords = HookAt(0x01E62C);
-    memory.writeWords = HookAt(0x01E6F4);
+    memory.readWords = HookAt(At(0x01E62C));
+    memory.writeWords = HookAt(At(0x01E6F4));
     memory.buffer = -0x6F70;
     memory.count = -0x6F6A;
     memory.start = -0x6F66;

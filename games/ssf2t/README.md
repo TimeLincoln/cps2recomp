@@ -209,7 +209,8 @@ in the Version list on this game, with everything this port adds. Version rc5 is
 - The ROM set `ssf2xjr1` (*Super Street Fighter II X: Grand Master Challenge*, Japan 940223): `ssf2xjr1.zip` or a folder
   with the set's files, including `ssf2xj.key`. The launcher checks every file by checksum and tells you which is
   missing or different. These sets work too: `ssf2ta` (Asia 940223), the same release for Asia, and `ssf2xj` (Japan
-  940311), a later revision whose code is the same and a few of its tables are not. Other revisions are refused: the
+  940311), a later revision whose code is the same and a few of its tables are not. The USA's `ssf2tur1` (940223) plays as
+  [a version of its own](../ssf2tur1/README.md), with the World's `ssf2t` of the same date. Other revisions are refused: the
   port is made from this program, and its features use addresses found in it.
 - One of: macOS 13 or later (Apple silicon or Intel); Linux x86_64 or SteamOS; Windows 10 or 11, 64-bit.
 - A gamepad or stick with six buttons is recommended.

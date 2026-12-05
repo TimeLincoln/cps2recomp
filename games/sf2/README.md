@@ -58,8 +58,8 @@ and the rest work as on the [Super Turbo page](../ssf2t/README.md), with these d
 ## What you need
 
 - The ROM set `sf2` (*Street Fighter II: The World Warrior*, World 910522): `sf2.zip` or a folder with its files.
-  A merged zip with its clones in it works too: the launcher finds each file by checksum. Other regions and revisions
-  are refused.
+  A merged zip with its clones in it works too: the launcher finds each file by checksum. The USA's `sf2ug` (910522)
+  plays too, in the **Region** list. Other regions and revisions are refused.
 - One of: macOS 13 or later; Linux x86_64 or SteamOS; Windows 10 or 11, 64-bit.
 - A gamepad or stick with six buttons is recommended.
 
