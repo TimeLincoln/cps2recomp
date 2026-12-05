@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Start up** (the launcher's Settings tab): open the launcher with the computer, open it full screen, and start a game
+  full screen as soon as it opens; quitting the game comes back to the launcher. With Restart and shut down on, the
+  game's menu has a System tab with Restart the computer and Shut down the computer, in red, each asking for a second
+  press, and the launcher has the same buttons.
+- **Card size** (the launcher's Filter & Sort): Small, as the game cards were, Medium or Large.
 - **Touch controls: 3P and 3K buttons**, all three punches or all three kicks at once, above the punches,
   in every game with the six buttons, for moves that take more than one (ES and EX moves).
 - **Nine more Japanese versions**, in their games' tiles, in the **Version** or **Region** list, with what those games have: *Cadillacs: Kyouryuu
