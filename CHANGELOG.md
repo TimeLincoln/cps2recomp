@@ -13,6 +13,11 @@
   *X-Men vs. Street Fighter* (Europe and USA of 960910), *Ring of Destruction* (Hispanic, Brazil), *Cyberbots* (USA), *Street
   Fighter II* (USA 910522), *Champion Edition* (USA 920513), *Hyper Fighting* (USA), and *Slam Masters* (World) with Japan's
   *Muscle Bomber*. Each plays online against the game's own set.
+- **Start up** (the launcher's Settings tab): open the launcher with the computer, open it full screen (with a close button
+  while it is full screen), and start a game full screen as soon as it opens; quitting the game comes back to the launcher.
+  With Restart and shut down on, the game's menu has a System tab with Restart the computer and Shut down the computer, in
+  red, each asking for a second press, and the launcher has the same buttons.
+- **Card size** (the launcher's Filter & Sort): Small, as the game cards were, Medium or Large.
 - **Borderless full screen** (Display > **Full screen as**): **Borderless window** makes full screen a window with no edges as
   large as the screen, for HDR made by the graphics card, overlays and recorders (the launcher's Full screen, F11 and Alt+Enter).
 - **Touch controls: 3P and 3K buttons**, all three punches or all three kicks at once, above the punches,
