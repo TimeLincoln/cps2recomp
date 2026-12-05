@@ -9,6 +9,8 @@
   *X-Men vs. Street Fighter* (Europe and USA of 960910), *Ring of Destruction* (Hispanic, Brazil), *Cyberbots* (USA), *Street
   Fighter II* (USA 910522), *Champion Edition* (USA 920513), *Hyper Fighting* (USA), and *Slam Masters* (World) with Japan's
   *Muscle Bomber*. Each plays online against the game's own set.
+- **Borderless full screen** (Display > **Full screen as**): **Borderless window** makes full screen a window with no edges as
+  large as the screen, for HDR made by the graphics card, overlays and recorders (the launcher's Full screen, F11 and Alt+Enter).
 - **Touch controls: 3P and 3K buttons**, all three punches or all three kicks at once, above the punches,
   in every game with the six buttons, for moves that take more than one (ES and EX moves).
 - **Nine more Japanese versions**, in their games' tiles, in the **Version** or **Region** list, with what those games have: *Cadillacs: Kyouryuu
