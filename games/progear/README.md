@@ -71,8 +71,8 @@ its inputs, its settings memory and QSound.
 - The ROM set `progearu` (*Progear*, USA 010117): `progearu.zip` (with `progear.zip` beside it if your collection
   keeps the shared graphics and sound there) or a folder with the set's files, the key file `progearu.key` among them.
   Older collections call this set `progear` (its key `progear.key`): such a zip plays as it is; in a folder, name the
-  key `progearu.key`. The Asian set (`progeara`) of the same date plays
-  too, and the Japanese one (`progearj`) as [a version of its own](../progearj/README.md). The launcher checks every file by checksum and tells you which is missing or different.
+  key `progearu.key`. The Asian (`progeara`) and European sets of the same date play too (today's `progear`, files
+  `pgae.03` and `pgae.04`), and the Japanese one (`progearj`) as [a version of its own](../progearj/README.md). The launcher checks every file by checksum and tells you which is missing or different.
 - One of: macOS 13 or later (Apple silicon or Intel); Linux x86_64 or arm64, or SteamOS; Windows 10 or 11, 64-bit.
 - For two players: two gamepads, or keys chosen for the second player on the Controllers page.
 

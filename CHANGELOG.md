@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Darkstalkers EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/dstlk-ex/), USA and Japan: Huitzil and Pyron
+  on the character screen with Arcade runs of their own, a console mode, restored moves and the Night Warriors colours, with
+  everything this port adds. Its kit makes `dstlkex.zip` and `dstlkexj.zip` from your own `vampj` set.
+- **Thirteen more regions' sets**, in their games' **Region** lists: *Progear* (Europe), *Marvel Super Heroes* (Hispanic, Brazil),
+  *X-Men vs. Street Fighter* (Europe and USA of 960910), *Ring of Destruction* (Hispanic, Brazil), *Cyberbots* (USA), *Street
+  Fighter II* (USA 910522), *Champion Edition* (USA 920513), *Hyper Fighting* (USA), and *Slam Masters* (World) with Japan's
+  *Muscle Bomber*. Each plays online against the game's own set.
 - **Touch controls: 3P and 3K buttons**, all three punches or all three kicks at once, above the punches,
   in every game with the six buttons, for moves that take more than one (ES and EX moves).
 - **Nine more Japanese versions**, in their games' tiles, in the **Version** or **Region** list, with what those games have: *Cadillacs: Kyouryuu

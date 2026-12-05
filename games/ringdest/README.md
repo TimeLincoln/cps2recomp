@@ -12,7 +12,7 @@ Muscle Bomber* in Japan) for macOS, Linux (Steam Deck included) and Windows, mad
 > nobody has played it through by hand.
 
 **No game files are included.** You need your own copy of the game: the arcade ROM set `ringdest` (Europe 940902), from a
-board you own. This project cannot help you get one.
+board you own. The Hispanic and Brazilian sets of the same date (`ringdesth`, `ringdestb`) play too, in the **Region** list. This project cannot help you get one.
 
 This project is not affiliated with, endorsed by, or sponsored by Capcom. *Ring of Destruction* and *Slam Masters* are
 trademarks of Capcom.
