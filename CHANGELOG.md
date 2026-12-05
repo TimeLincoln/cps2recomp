@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A mod's or another version's own page opens in the launcher** (**ROM set, board and more**), where its custom
+  soundtrack's folder and its board's settings are: for the CSL editions and the others, the button did nothing when
+  the game they belong to was set up too.
 - **Darkstalkers EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/dstlk-ex/), USA and Japan: Huitzil and Pyron
   on the character screen with Arcade runs of their own, a console mode, restored moves and the Night Warriors colours, with
   everything this port adds. Its kit makes `dstlkex.zip` and `dstlkexj.zip` from your own `vampj` set.
