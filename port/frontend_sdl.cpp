@@ -738,8 +738,12 @@ int RunWindowed(Port &port) {
             }
             if (port.typing && ev.type == SDL_EVENT_KEY_DOWN) {
                 if (ev.key.scancode == SDL_SCANCODE_RETURN || ev.key.scancode == SDL_SCANCODE_KP_ENTER) {
-                    port.Say();
+                    // (put away first: Say() ends the typing itself, and chatOpen(false) after it did nothing, so the
+                    // Enter still held went to the game as Start, and the system's text input stayed open)
+                    const std::string line = port.typed;
                     chatOpen(false);
+                    port.typed = line;
+                    port.Say();
                 } else if (ev.key.scancode == SDL_SCANCODE_ESCAPE || ev.key.scancode == SDL_SCANCODE_AC_BACK) {
                     chatOpen(false);
                 } else if (ev.key.scancode == SDL_SCANCODE_BACKSPACE && !port.typed.empty()) {
