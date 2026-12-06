@@ -32,6 +32,9 @@ namespace {
         if (category == recomp::layout::kBoard || category == "Arcade monitor") {
             return false; // (the board's operator settings: the launcher's Board card; the CRT: its Settings)
         }
+        if (category == cps2recomp::kAdvanced) {
+            return false; // (a game's Advanced options: set once, on its page in the launcher)
+        }
         if (category == "Online") {
             return name == "online_first_to"; // (beside Host a match; the rest: the launcher and the match's menu)
         }

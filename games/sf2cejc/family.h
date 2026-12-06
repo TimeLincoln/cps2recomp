@@ -256,6 +256,10 @@ inline constexpr uint16_t kSoundEntry = 2, kSoundQueueMask = 0x7E, kTuneOff = 0x
 // The words holding the camera's place across (RAM dumps through a fight: the camera's own and one more)
 inline constexpr uint32_t kCameraCopies[] = {0xFF8BC4, 0xFF8CE0};
 
+// The row scroll's buffer moved on (src/row_scroll.cpp): the game's andi.b #$30,$FF802F, after the addi.b #$10 that leaves
+// it 0x40 for one instruction; and the vertical blank's interrupt, which hands $FF802E to the board (800108)
+inline constexpr uint32_t kRowScrollStep = 0x09F5A2, kBlankInterrupt = 0x0005C6;
+
 // The routines that have an object drawn only while it is near the board's picture (Super Turbo's 003036, 00306E and
 // 0030A6, and a fourth of the World Warrior's line: 0 where a game has none): where each tests the object's place
 // across, and where they all go on to have it drawn. src/widescreen.cpp widens them.
