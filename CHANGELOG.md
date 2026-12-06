@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2.3.1
+
+**Android only.** The launcher opens again on Android: 2.3.0's closed as soon as it opened, on every phone and
+handheld. Nothing else changed; the other systems stay on 2.3.0.
+
 - **Hyper Fighting's and Champion Edition's one-frame background glitch, as the board has it**: now and then, when the game
   is still busy as a frame ends, the whole stage background jumps to another view for one frame. The port never showed it.
   **Fix the one-frame background glitch**, in the game's new **Advanced** section in the launcher, stops it: on in
