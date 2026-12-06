@@ -4,8 +4,8 @@
 
 **Fixes for Android and Windows.** On Android, 2.3.0's launcher closed as soon as it opened, on every phone and
 handheld. On Windows the game could not find the player's folder, so the Replays tab said "No folder to keep matches
-in" and kept no matches, and save states, screenshots and videos went to the wrong folder. Hyper Fighting and Champion Edition also get the board's one-frame
-background glitch, with an option that fixes it. **Online, both players need this version.**
+in" and kept no matches, and save states, screenshots and videos went to the wrong folder. Hyper Fighting and
+Champion Edition also get the board's one-frame background glitch, with an option that fixes it. **Online, both players need this version.**
 
 - **Fix: the Android launcher closed as it opened**: Vampire Savior (Japan) and its mods share one program, and asking it
   for its features from two threads at once broke it. Each program is now asked once.
