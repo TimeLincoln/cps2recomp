@@ -775,7 +775,7 @@ const launcher::Collection& launcher::describe_collection() {
              {"2x", "3x", "4x", "5x", "6x", "As each game is set"}, 5},
             // (the Display page's Shader, port/main.cpp display_shader: the same choices, in the same order)
             {"shader", "Shader", "Every game through the same shader, or each as its own Display page has it. For this run only.",
-             {"Off", "CRT", "CRT Lottes", "CRT Royale", "CRT Guest", "CRT Light", "Scanlines: light", "Scanlines: strong", "Scanlines: OSSC",
+             {"Off", "CRT Geom", "CRT Lottes", "CRT Royale", "CRT Guest", "CRT Light", "Scanlines: light", "Scanlines: strong", "Scanlines: OSSC",
               "Scanlines: dark", "xBRZ", "ScaleFX", "Your own", "As each game is set"},
              13},
             // (port/zoom.h: --zoom 1:3, the camera on both fighters from the start; 1:4, by their distance)
