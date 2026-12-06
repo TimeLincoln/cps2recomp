@@ -1,7 +1,15 @@
 # Changelog
 
-## Unreleased
+## 2.3.1
 
+**A fix for Windows: replays, save states and screenshots had no folder.** On Windows the game could not find the
+player's folder, so the Replays tab said "No folder to keep matches in" and kept no matches, and save states,
+screenshots and videos went to the wrong folder. Hyper Fighting and Champion Edition also get the board's one-frame
+background glitch, with an option that fixes it. **Online, both players need this version.**
+
+- **Fix: on Windows, the player's folder was not found**: matches were not kept for the Replays tab, and save states,
+  screenshots, videos and side art went to the folder the game was started in. Extra sets and guest games beside the
+  ROM set are found on Windows too.
 - **Hyper Fighting's and Champion Edition's one-frame background glitch, as the board has it**: now and then, when the game
   is still busy as a frame ends, the whole stage background jumps to another view for one frame. The port never showed it.
   **Fix the one-frame background glitch**, in the game's new **Advanced** section in the launcher, stops it: on in
