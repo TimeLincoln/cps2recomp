@@ -486,8 +486,8 @@ launcher::Description describe_game(const GameInfo& game) {
     patched = patched_set_of(game);
 #endif
     d.arguments = [switches, extra, guests, patched](const launcher::Launch& launch) {
-        std::vector<std::string> args = {"--rom", launch.file, "--eeprom", (launch.folder / "saves" / "eeprom.bin").u8string(),
-                                         "--settings", (launch.folder / "settings.ini").u8string()};
+        std::vector<std::string> args = {"--rom", launch.file, "--eeprom", (launch.folder / "saves" / "eeprom.bin").generic_u8string(),
+                                         "--settings", (launch.folder / "settings.ini").generic_u8string()};
         if (!patched.empty()) {
             args.insert(args.end(), {"--patched", patched});
         }
