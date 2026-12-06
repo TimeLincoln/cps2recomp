@@ -57,6 +57,16 @@
 
 using namespace cps2recomp;
 
+// The last folder separator in a path: '/' anywhere, '\\' too on Windows (the launcher's paths there, or a file picked
+// by hand, can be written with it); npos if none
+static size_t LastSlash(const std::string &path) {
+#ifdef _WIN32
+    return path.find_last_of("/\\");
+#else
+    return path.find_last_of('/');
+#endif
+}
+
 // (what the scene export says, in the language chosen: its words, then two spaces and the folder)
 static std::string SaidOfScene(const std::string &said) {
     const size_t at = said.find("  ");
@@ -1179,10 +1189,10 @@ bool Port::Init(std::string &error) {
         std::string path = opt.extraRomPath;
         if (path.empty()) {
             std::string folder = opt.romPath;
-            while (!folder.empty() && folder.back() == '/') {
+            while (!folder.empty() && LastSlash(folder) == folder.size() - 1) {
                 folder.pop_back();
             }
-            const size_t slash = folder.find_last_of('/');
+            const size_t slash = LastSlash(folder);
             folder = slash == std::string::npos ? "." : folder.substr(0, slash);
             path = folder + "/" + GAME_EXTRA_SET;
         }
@@ -1198,10 +1208,10 @@ bool Port::Init(std::string &error) {
     // game's id, or its set's name). None is needed: without one, the game's sources leave out what they would show of it.
     {
         std::string folder = opt.romPath;
-        while (!folder.empty() && folder.back() == '/') {
+        while (!folder.empty() && LastSlash(folder) == folder.size() - 1) {
             folder.pop_back();
         }
-        const size_t slash = folder.find_last_of('/');
+        const size_t slash = LastSlash(folder);
         folder = slash == std::string::npos ? "." : folder.substr(0, slash);
         static const GuestGame kGuests[] = GAME_GUEST_TABLE;
         for (const GuestGame &guest : kGuests) {
@@ -2865,7 +2875,7 @@ void Port::MenuPicture(std::vector<uint32_t> &pixels, uint32_t &width, uint32_t 
 }
 
 std::string Port::PlayerFolder() const {
-    const size_t slash = opt.eepromPath.find_last_of('/');
+    const size_t slash = LastSlash(opt.eepromPath);
     return slash == std::string::npos ? "" : opt.eepromPath.substr(0, slash + 1);
 }
 
@@ -3064,7 +3074,7 @@ void Port::StopVideo() {
     menu.recordingVideo = false;
     fprintf(stderr, "video: %s %s (%.1f s%s)\n", saved ? "saved" : "not saved", path.c_str(), seconds,
             dropped ? (", " + std::to_string(dropped) + " pictures left out").c_str() : "");
-    const size_t slash = path.find_last_of('/');
+    const size_t slash = LastSlash(path);
     shotSaid = saved ? std::string(recomp::Tr("VIDEO SAVED")) + "  videos/" + (slash == std::string::npos ? path : path.substr(slash + 1))
                      : recomp::Tr("VIDEO NOT SAVED");
     shotTicks = kSpeedTicks;
@@ -3432,7 +3442,7 @@ void Port::ReplayMake() {
     replay.made.clear();
     replay.state.clear();
     fprintf(stderr, "replay: %s %s (%.1f s)\n", saved ? "saved" : "not saved", path.c_str(), seconds);
-    const size_t slash = path.find_last_of('/');
+    const size_t slash = LastSlash(path);
     shotSaid = saved ? std::string(recomp::Tr("REPLAY SAVED")) + "  videos/" + (slash == std::string::npos ? path : path.substr(slash + 1))
                      : recomp::Tr("REPLAY NOT SAVED");
     shotTicks = kSpeedTicks;
