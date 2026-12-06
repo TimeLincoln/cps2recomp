@@ -33,6 +33,7 @@
 #include <iterator>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -502,6 +503,8 @@ struct Port {
     std::map<std::string, int> ownFeatures; // (as they were before the match's: put back by BackToSolo)
     std::string hostNote;                   // (why the hosting stopped, said for a few seconds: until hostNoteUntil)
     uint64_t hostNoteUntil = 0;
+    std::set<uint64_t> boardNoted;          // (online: the frames whose board events were said in the chat, once each)
+    bool boardNote = false;                 // (a board setting changed in the menu: said in hostNote once it closes)
     // Esc's question answered yes: the match left, and the game with it unless it was hosted from the menu
     void LeaveOnline();
     // Online, the modes played in a match (Netplay::Command): an event of `player`'s, run on both sides before the

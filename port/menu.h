@@ -20,6 +20,10 @@
 #include <string>
 #include <vector>
 
+namespace cps2recomp {
+struct Feature;
+}
+
 namespace port {
 
 class Menu {
@@ -117,6 +121,8 @@ public:
     // During an online match: whether the match decides this feature (TheGame().features' place) for both players. The
     // menu then shows it as the match has it and doesn't change it (a change on one side alone would leave the games apart).
     std::function<bool(size_t feature)> matchDecides;
+    // A row of the board's settings (the Board page) changed: they are taken when the board starts, so the player is told
+    std::function<void()> boardChanged;
     int Slot() const {
         return m_menu.Slot();
     }
@@ -179,5 +185,8 @@ private:
     bool m_hotkeysLoaded = false;
     bool m_withStates = true;
 };
+
+// Whether the in-game menu has a row for the feature (the online match's menu takes each player's own of them as well)
+bool InGameMenuRow(const cps2recomp::Feature &feature);
 
 } // namespace port

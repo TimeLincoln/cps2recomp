@@ -29,8 +29,8 @@ namespace {
     // state, which Start and Reset set: never a row.
     bool InGameMenu(const cps2recomp::Feature &feature) {
         const std::string name = feature.name, category = feature.category;
-        if (category == recomp::layout::kBoard || category == "Arcade monitor") {
-            return false; // (the board's operator settings: the launcher's Board card; the CRT: its Settings)
+        if (category == "Arcade monitor") {
+            return false; // (the CRT: its Settings)
         }
         if (category == cps2recomp::kAdvanced) {
             return false; // (a game's Advanced options: set once, on its page in the launcher)
@@ -73,6 +73,13 @@ namespace {
     enum { kCoin = 1, kStart2, kTest, kLeave };
 
 } // namespace
+
+bool InGameMenuRow(const cps2recomp::Feature &feature) {
+    return InGameMenu(feature);
+}
+
+// (what a row of the board's settings adds to its description: when it is taken)
+constexpr const char *kBoardWhen = "Taken when the board starts: Reset game (or quitting and starting the game again) puts it in.";
 
 void Menu::OpenOnline(Online online) {
     m_menu.Close();
@@ -225,6 +232,9 @@ void Menu::Configure(bool withStates) {
         m_ids.push_back(game.features[i].name);
         const cps2recomp::Feature &feature = game.features[i];
         std::string description = feature.description;
+        if (!strcmp(feature.category, recomp::layout::kBoard)) {
+            description += std::string(" ") + kBoardWhen;
+        }
         if (decided && decided(i)) {
             description += " During an online match it stays as the match has it (the host's, set before hosting, or off "
                            "for both), and can't be changed here.";
@@ -306,12 +316,17 @@ void Menu::Configure(bool withStates) {
         const size_t feature = featureOf(row);
         return feature == SIZE_MAX ? 0 : cps2recomp::FeatureSetting(cps2recomp::TheGame().features[feature].name);
     };
-    config.setValue = [decided, featureOf](size_t row, int value) {
+    config.setValue = [this, decided, featureOf](size_t row, int value) {
         const size_t feature = featureOf(row);
         if (feature == SIZE_MAX || (decided && decided(feature)) || ReadOnly(cps2recomp::TheGame().features[feature].name)) {
             return;
         }
-        cps2recomp::SetFeatureValue(cps2recomp::TheGame().features[feature].name, value);
+        const cps2recomp::Feature &f = cps2recomp::TheGame().features[feature];
+        const bool changed = cps2recomp::FeatureSetting(f.name) != value;
+        cps2recomp::SetFeatureValue(f.name, value);
+        if (changed && !strcmp(f.category, recomp::layout::kBoard) && boardChanged) {
+            boardChanged();
+        }
     };
     // (of a long choice, those the launcher leaves in the menu: settings.ini's [menu], recomp-common/settings.h)
     {

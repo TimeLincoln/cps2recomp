@@ -138,6 +138,9 @@ namespace {
     // Whether a "set" event may change the feature: one of the host's options of a mode's page
     bool OnlineHostRow(const Feature *feature) {
         Port::OnlineRow kind;
+        if (feature && !strcmp(feature->category, "Board") && Netplay::MatchDecides(*feature)) {
+            return true; // (the board's settings: the host's for both, taken when the board starts: the "reboot" event)
+        }
         return feature && OnlineModeOf(*feature) && OnlineModeRow(*feature, kind) && kind == Port::OnlineRow::Host;
     }
     // The board's player at a side's first or second place in a match of `players` (-1: none; a side of one has no
@@ -1301,6 +1304,8 @@ bool Port::Init(std::string &error) {
     menu.matchDecides = [this](size_t feature) {
         return net && !connecting && feature < TheGame().features.size() && Netplay::MatchDecides(TheGame().features[feature]);
     };
+    // (a board setting changed in the menu: said on the screen once it closes, as it is taken only when the board starts)
+    menu.boardChanged = [this] { boardNote = true; };
     // The 68000 and the Z80 are run the same way; each falls back to its interpreter if the build has no
     // translated code for it
     if (opt.cpu.empty()) {
@@ -1873,6 +1878,11 @@ int ScreenSide(int player) {
 } // namespace
 
 bool Port::Tick() {
+    if (boardNote && !menu.IsOpen()) {
+        boardNote = false;
+        hostNote = "BOARD SETTINGS CHANGED: RESET THE GAME TO PUT THEM IN";
+        hostNoteUntil = tick + 420;
+    }
     if (ProgramEnded() >= 0) {
         quit = true; // (the game's sources are done: runtime/game.h, EndProgram)
         return false;
@@ -4453,6 +4463,7 @@ void Port::BackToSolo(bool stillHosting) {
     rejoin.clear();
     chat.clear();
     chatHistory.clear();
+    boardNoted.clear();
     for (const auto &[name, value] : ownFeatures) {
         SetFeatureForNow(name.c_str(), value);
     }
@@ -4623,6 +4634,26 @@ void Port::OnlineEvent(int player, int side, const std::string &text, uint64_t e
                 SetFeatureForNow(feature->name, value);
                 onlineGameChanged = true;
                 fprintf(stderr, "online: the host set %s=%d at frame %llu\n", row.c_str(), value, static_cast<unsigned long long>(at));
+                if (!strcmp(feature->category, "Board") && boardNoted.insert(at).second) {
+                    // (said once, though a rollback runs the frame again: both players are told it waits for a restart)
+                    const std::string choice = value < static_cast<int>(feature->choices.size()) ? recomp::Tr(feature->choices[value])
+                                               : value ? "On" : "Off";
+                    AddChat(recomp::i18n::TrFormat("The host set {} to {}: taken when the host restarts the board.",
+                                                   {recomp::Tr(feature->title), choice}),
+                            tick + kChatTicks, false);
+                }
+            }
+        } else if (name == "reboot" && player == 0) {
+            // (the host's Restart the board: the board switched off and on for both, the board's settings taken; a mode
+            // or training session that ran ends, as Back to Versus ends it; the set's score stays)
+            onlineModeLog[at] = 0;
+            onlineGameChanged = true;
+            SetFeature("training_mode", false);
+            if (!battle::StartOnline(*machine, 0, 1)) machine->Reset();
+            onlineReselect = {};
+            if (boardNoted.insert(at).second) {
+                fprintf(stderr, "online: the host restarted the board at frame %llu\n", static_cast<unsigned long long>(at));
+                AddChat(recomp::Tr("The host restarted the board."), tick + kChatTicks, false);
             }
         } else if (name == "again" && (player == 0 || player == 1)) {
             // (a player changed the running mode's picks or options: it starts again for both, with them)
@@ -4900,6 +4931,64 @@ void Port::OpenOnlineMenu() {
         }
         onlineRows.push_back({"", OnlineRow::Fixed, 0});
         online.features.push_back({Menu::kOnlinePage, "Duo controls", "The host selects this rule before the match.", {duo}});
+    }
+    constexpr const char *kBoardPage = "Board";
+    // (the board's settings, a two-player match's: the host's for both, changed by the host's "set" events and taken when
+    // the board starts, which the host's Restart the board does for both; the other player sees them)
+    if (two && std::any_of(TheGame().features.begin(), TheGame().features.end(),
+                           [](const Feature &f) { return !strcmp(f.category, kBoardPage); })) {
+        online.pages.push_back({kBoardPage, Menu::kOnlinePage,
+                                host ? "The board's settings for both players. A change is taken when the board starts: Restart "
+                                       "the board, below, does that for both."
+                                     : "The board's settings, as the host sets them. A change is taken when the host restarts the board.",
+                                false});
+        for (const Feature &feature : TheGame().features) {
+            if (!strcmp(feature.category, kBoardPage) && Netplay::MatchDecides(feature)) {
+                row(feature, kBoardPage, host ? OnlineRow::Host : OnlineRow::Fixed, 0, {},
+                    std::string(recomp::Tr(feature.description)) + " " +
+                        recomp::Tr(host ? "Taken when the board starts: Restart the board." : "The host sets this."));
+            }
+        }
+        if (host) {
+            onlineActions.push_back([this] {
+                net->Command("reboot=1");
+                menu.Close();
+            });
+            online.commands.push_back({kBoardPage, "Restart the board",
+                                       "Starts the board again for both players, as if switched off and on, with the settings "
+                                       "above. Each presses Start to come back in; the set's score stays as it is."});
+        }
+    }
+    // (this player's own options, which the match leaves to each: run-ahead, early frame, the picture and the sound. Changed
+    // here they change only this machine's screen and speakers, never the game both play: Netplay::MatchDecides)
+    {
+        const auto pageOf = [](const Feature &feature) -> std::string {
+            return !strcmp(feature.category, "Game") ? "Input lag" : feature.category;
+        };
+        std::vector<std::string> pages;
+        for (const Feature &feature : TheGame().features) {
+            const std::string name = feature.name, category = feature.category;
+            if (!InGameMenuRow(feature) || Netplay::MatchDecides(feature) ||
+                (feature.flags & (kFeatureOwn | kFeatureTraining | kFeatureSession | kFeatureLauncherOnly)) || category == "Online" ||
+                category == "Replays" || category == kReplayViewer || name == "rewind" || name == "practice_point" ||
+                name == "court_camera" || (name.size() > 5 && name.compare(name.size() - 5, 5, "_best") == 0)) {
+                continue;
+            }
+            const std::string page = pageOf(feature);
+            if (std::find(pages.begin(), pages.end(), page) == pages.end()) {
+                pages.push_back(page);
+                std::string parent = Menu::kOnlinePage, description = "Your own: only your screen and speakers change.";
+                for (const Page &p : TheGame().pages) {
+                    if (page == p.name) {
+                        if (*p.parent && std::find(pages.begin(), pages.end(), std::string(p.parent)) != pages.end()) parent = p.parent;
+                        if (*p.description) description = p.description;
+                    }
+                }
+                if (page == "Input lag") description = "Run-ahead and early frame: yours alone, on your machine. The other player's game is the same.";
+                online.pages.push_back({page, parent, description, true});
+            }
+            row(feature, page, OnlineRow::Own, 0, {}, std::string(recomp::Tr(feature.description)) + " " + recomp::Tr("Yours alone: the other player's isn't changed."));
+        }
     }
     online.value = [this](size_t row) {
         if (row >= onlineRows.size() || onlineRows[row].kind == OnlineRow::Fixed) return 0;
