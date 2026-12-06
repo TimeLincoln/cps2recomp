@@ -88,6 +88,7 @@ struct Description {
     // ... or, for a game that keeps it some other way, the same worked out from its memory (nullptr: the byte)
     uint8_t (*resultNow)() = nullptr;
     int roundsToWin = 2;            // rounds a player wins a match with (the board's usual: online play's win streaks)
+    int (*roundsToWinNow)() = nullptr; // or as the board is set now (Vampire Savior: its damage gauges, each a round)
     // Online sets (Casual's score, FT3, FT5, FT10): every fighting game's, from the round's result and the players' records
     // as the win streaks have them (false: none)
     bool onlineSets = true;

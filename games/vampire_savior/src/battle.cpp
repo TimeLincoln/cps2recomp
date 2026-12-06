@@ -8,6 +8,8 @@
 #include "modes.h"
 #include "widescreen.h"
 
+#include <algorithm>
+
 namespace cps2recomp {
 
 bool AttackInRange(M68K &c, uint32_t player); // fight.cpp
@@ -110,6 +112,9 @@ bool RingOutStep(M68K &c) {
 void RegisterBattle() {
     battle::Description d;
     d.result = At(0xFF810C); // (kRoundResult)
+    // (a match is won by emptying all the other's damage gauges, each a round with its own result: the board's setting,
+    // 0-3 for one to four, board.cpp; two on a new board. Taken as fixed at 2, a board set to four counted half the wins)
+    d.roundsToWinNow = [] { return std::clamp(Ram8(At(0xFF80A4)) + 1, 1, 4); };
     d.cameraX = kCameraX;
     d.cameraY = kCameraY;
     d.cameraLeft = kCameraLeft;
