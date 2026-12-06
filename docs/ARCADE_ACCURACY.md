@@ -422,6 +422,47 @@ clock: jtcps1 32.867 frames a second, CPS-2 Recomp 32.933 (the last tick a frame
 32.600 (4 frames), Fightcade 2 32.733 (2 frames). Where the copy of the core's state lands matters: each side's
 round must start on the core's frame (1,562), found by trying the frames around the first press.
 
+## Hyper Fighting's one-frame background glitch
+
+Players of real Hyper Fighting boards see the whole stage background jump to another view for one frame, now and then
+(about once a playthrough; MAME Testers [06981](https://mametesters.org/view.php?id=6981) and
+[08393](https://mametesters.org/view.php?id=8393)). The port has it too, as the board does, and an Advanced option that
+stops it (`fix_row_scroll_glitch`, [games/ssf2t/src/row_scroll.cpp](../games/ssf2t/src/row_scroll.cpp)): on in the
+Enhanced preset, since nothing of the play changes, and off in Pure, which stays the board's.
+
+**The cause.** The stage's floor slides by a row scroll table the game keeps four of (920000-923000), and it moves to the
+next each frame in two instructions: `addi.b #$10,$FF802F` then `andi.b #$30,$FF802F`. Between them the byte is 0x40 after the
+fourth table. The vertical blank's interrupt hands `$FF802E` to the row scroll base (800108) as it finds it, so an
+interrupt taken between the two points the board at 924000, past the tables, for that frame. It can only be taken there
+when the frame's work is still running at the vertical blank. Hyper Fighting has the two at 0A6428; Champion Edition at
+09DA46 (its Japanese sets 09F594 and 09F59C); the World Warrior has no such step.
+
+**Before.** Translated code takes interrupts only where a block starts, and the two instructions were one block: the port
+never showed it (0 times in 800,000 frames below), though the board does.
+
+**Now.** A hook at the second instruction starts a block there, so an interrupt asked for during the first is taken
+between them, as the 68000 takes it. Counted with `CPS2RECOMP_ROW_SCROLL_LOG=1` over 100,000 frames of made-up play
+(`--headless --frames 100000 --auto SEED`) a seed: Hyper Fighting seeds 1-8 (800,000 frames, 3.7 hours of play), Champion
+Edition seeds 1-24 (2.4 million frames, 11 hours):
+
+| Build | Hyper Fighting | Champion Edition |
+|---|---|---|
+| Before (the block not split) | 0 | not run |
+| Now | 15 | 8 |
+| The interpreter, an instruction at a time (`--cpu interp`) | 14 | 3 |
+
+Every one was the interrupt at the second instruction with the byte at 0x40. The interpreter takes interrupts between
+any two instructions, as the board does, and finds it too (Champion Edition's counts are few enough that 8 and 3 can be
+chance). Hyper Fighting has it about once in 15 minutes of play, Champion Edition several times less often, as players say
+(one owner saw it in Hyper Fighting and never in Champion Edition on the same board).
+
+**The option.** On, the interrupt finds the byte as the second instruction will leave it (0x40 & 0x30), so the board shows
+the table the game was moving to; the game's own `andi` then writes the same value. Seed 6 of Hyper Fighting, 100,000
+frames, off and on: every frame's state is the same but on the four caught frames, where only the row scroll base register
+differs (the frame after is the same again), and the pictures differ on those four frames alone. Frame 6819 (`--shot-every 1`):
+the background shows another part of the stage off, and the right one on. Translated code is the interpreter run the same way
+(`--cpu blocks`) through it, and online play's rollback (`--rollback-test 9`) the same as a plain run, off and on.
+
 ## Where it stands
 
 For Street Fighter Alpha 2's game logic, the arcade timing matches a cycle-level model of the board frame for

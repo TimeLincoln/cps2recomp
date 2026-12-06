@@ -16,6 +16,8 @@ void CoinsFrame(Machine &machine);
 void CoinsBeforeFrame(Machine &machine);
 void RegisterCheats(); // cheats.cpp
 void RegisterTitle(); // title.cpp
+void RegisterRowScroll(); // row_scroll.cpp
+void RowScrollFrame(Machine &machine);
 void TitleFrame(Machine &machine);
 void RegisterBoard(); // board.cpp
 void BoardBeforeFrame(Machine &machine);
@@ -56,6 +58,7 @@ void RegisterGame() {
     RegisterCoins();
     RegisterCheats();
     RegisterTitle();
+    RegisterRowScroll();
     RegisterBoard();
     RegisterMusic();
 #ifdef SSF2T_FAMILY_OWN_SOURCES
@@ -79,6 +82,7 @@ void RegisterGame() {
         BattleFrame(machine);
         ModelFrame(machine);
         TitleFrame(machine);
+        RowScrollFrame(machine);
         CoinsFrame(machine);
     };
     // (run-ahead: not in the modes, whose workings a save state does not wholly hold)

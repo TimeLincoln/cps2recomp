@@ -241,6 +241,9 @@ inline constexpr uint16_t kSoundEntry = 0x10, kSoundQueueMask = 0xFF0, kTuneOff 
 // Every word holding the camera's place across (the first the camera's own)
 inline constexpr uint32_t kCameraCopies[] = {0xFF8DD4, 0xFF8EEA, 0xFF8EEC, 0xFF8EEE, 0xFF8EF0}; // (Super Turbo's, 0x100 lower: places.py)
 
+// (none: this game's row scroll buffer is not moved in two steps; src/row_scroll.cpp)
+inline constexpr uint32_t kRowScrollStep = 0, kBlankInterrupt = 0;
+
 // The routines that have an object drawn only while it is near the board's picture (Super Turbo's 003036, 00306E and
 // 0030A6, and a fourth of the World Warrior's line: 0 where a game has none): where each tests the object's place
 // across, and where they all go on to have it drawn. src/widescreen.cpp widens them.

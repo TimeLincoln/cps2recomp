@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Hyper Fighting's and Champion Edition's one-frame background glitch, as the board has it**: now and then, when the game
+  is still busy as a frame ends, the whole stage background jumps to another view for one frame. The port never showed it.
+  **Fix the one-frame background glitch**, in the game's new **Advanced** section in the launcher, stops it: on in
+  Enhanced, off in Pure.
+
 ## 2.3.0
 
 **Captain Commando, the Slam Masters games, strygo's EX patches and English Restorations, and the Japanese and other

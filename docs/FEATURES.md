@@ -25,6 +25,11 @@ feature every game can have keeps one name and one list of choices everywhere. A
 its own that only shares a name with another game's (a record, an animation's number) with `OwnFeatures`
 (`kFeatureOwn`): it stays on that game's page.
 
+A game's **Advanced** options (`kAdvanced`, the category) are the rare, narrow ones: a fix for one game's own board fault,
+say (Hyper Fighting's background glitch, `fix_row_scroll_glitch`: [ARCADE_ACCURACY.md](ARCADE_ACCURACY.md)). They are set
+on the launcher alone, under their own heading after the game's other options, and are not in the in-game menu. Off, the
+game is as the board is (the Pure preset); one that changes only the picture can be on in Enhanced.
+
 A feature can be a choice of several things instead of on or off (`choices` in its entry; the first
 means off; `FeatureValue` gives the number chosen; `--features name=2`), can last for one run only
 (`kFeatureSession`: not kept in settings.ini, off again at Reset game), and the menu shows each category

@@ -5760,10 +5760,13 @@ std::string LauncherFeatureList() {
         "model_export_size",
     };
     for (recomp::FeatureInfo &f : list) {
-        if (std::any_of(std::begin(kInLauncher), std::end(kInLauncher), [&f](const char *name) { return f.name == name; })) {
+        // (and a game's Advanced options: a fix for one game's own board fault, say; on its page under their own heading)
+        if (f.category == kAdvanced || std::any_of(std::begin(kInLauncher), std::end(kInLauncher), [&f](const char *name) { return f.name == name; })) {
             f.flags |= recomp::kFeatureLauncher;
         }
     }
+    // (a game's Advanced options last, under their own heading at the end of its features)
+    std::stable_partition(list.begin(), list.end(), [](const recomp::FeatureInfo &f) { return f.category != kAdvanced; });
     return recomp::FeatureListText(list);
 }
 
