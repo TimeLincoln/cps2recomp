@@ -306,7 +306,8 @@ struct Port {
     // The keys that work while playing: 'p' stops and starts, 'o' goes on by a frame, '-' and '=' change the
     // speed, 'k' does the game's command with the key `n` (runtime/game.h, kKeyRestart...), 'n' asks a
     // Multi game run for its next game ('h': its fast forward on and off, for tests; 'z' the zoom pressed for player
-    // `n` + 1, 'm' its camera moved a step, `n` 1-4 left, right, up, down, for tests)
+    // `n` + 1, 'm' its camera moved a step, `n` 1-4 left, right, up, down, for tests; 'r' Reset game, F3: online for
+    // both players)
     void Key(char key, unsigned n = 0);
     void RunCommand(size_t index);
     // (rapid fire: how long each player has held each button)
@@ -554,6 +555,10 @@ struct Port {
         int32_t boot = -1; // (frames since the board started again, while both are being put in; -1: not)
     } onlineReselect;
     bool OnlineReselectHere() const;
+    // Reset game in a match of two (the match menu's row, F3): either player's, at once for both ("reset=1"), the board
+    // started again at the event's frame, any mode ended (OnlineEvent)
+    bool OnlineResetHere() const;
+    void OnlineResetGame();
     void OnlineReselectBoot();
     std::string TeamsSaid(const Netplay::Layout &layout) const; // ("Ann + Bob vs Cy + Di")
     std::vector<std::function<void()>> onlineActions; // (the menu's commands, in its order)

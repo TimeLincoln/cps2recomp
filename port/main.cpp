@@ -1776,8 +1776,17 @@ void Port::Key(char key, unsigned n) {
         net->Command("restart=" + std::to_string(session::RestartPlace(machine->players[side] & fight::kSticks)));
         return;
     }
+    if (key == 'r') {
+        // (F3, as in Fightcade and MAME: the game from the board's reset; online for both players at once)
+        if (net) {
+            OnlineResetGame();
+        } else {
+            MenuAct(Menu::Action::Reset);
+        }
+        return;
+    }
     if (net && key != 'z' && key != 'm' && key != 'l' && key != 'y') {
-        return; // (online: only the leave question, the zoom's, which does nothing: Zoom::Forbid, and training's Start over)
+        return; // (online: only the leave question, the zoom's, which does nothing: Zoom::Forbid, training's Start over and F3)
     }
     switch (key) {
     case 'p':
@@ -4597,6 +4606,19 @@ void Port::OnlineEvent(int player, int side, const std::string &text, uint64_t e
                 onlineReselect = {};
                 onlineReselect.boot = 0;
             }
+        } else if (name == "reset" && (player == 0 || player == 1)) {
+            // (either player's Reset game, F3 as in Fightcade: the board starts again for both at this frame, out of a
+            // stuck game; any mode ends, as Back to Versus ends it, and each presses Start to come back in)
+            fprintf(stderr, "online: player %d reset the game at frame %llu\n", player + 1, static_cast<unsigned long long>(at));
+            onlineGameChanged = true;
+            if (OnlineSetupScan(at + 1).mode != 0) {
+                onlineModeLog[at] = 0;
+                SetFeature("training_mode", false);
+            }
+            if (!battle::StartOnline(*machine, 0, 1)) {
+                machine->Reset(); // (a game without battle modes)
+            }
+            onlineReselect = {};
         } else if (name == "restart") {
             // (either player's Start over in a training session: both machines at the place its sender chose)
             const int place = atoi(item.c_str() + eq + 1);
@@ -4780,6 +4802,16 @@ void Port::OpenOnlineMenu() {
                                    "chooses this as well, the game starts again and both of you are put in to choose. "
                                    "The other player is told that you asked. The set's score stays as it is."});
     }
+    if (OnlineResetHere()) {
+        onlineActions.push_back([this] {
+            OnlineResetGame();
+            menu.Close();
+        });
+        online.commands.push_back({Menu::kOnlinePage, "Reset game",
+                                   "The game starts again from the board's reset, for both players at once, as F3 does in "
+                                   "Fightcade: for a game that got stuck. A mode running ends. The other player is told who "
+                                   "reset it. F3 does this while playing."});
+    }
     // A row of the game's feature, as `kind` says; a Fixed one shows its value alone, and isn't changed here
     auto row = [&](const Feature &feature, const std::string &page, OnlineRow kind, int mode, std::string title = {},
                    std::string description = {}) {
@@ -4961,6 +4993,14 @@ std::string Port::TeamsSaid(const Netplay::Layout &layout) const {
     return said;
 }
 
+bool Port::OnlineResetHere() const {
+    return net && !connecting && !net->Watching() && net->Players() == 2;
+}
+
+void Port::OnlineResetGame() {
+    if (OnlineResetHere()) net->Command("reset=1");
+}
+
 void Port::OnlineCommand(size_t index) {
     if (net && index < onlineActions.size()) {
         onlineActions[index]();
@@ -5020,6 +5060,8 @@ void Port::HearEvents() {
                 // too, Netplay::Frame)
                 streak[0] = streak[1] = roundsWon[0] = roundsWon[1] = 0;
                 said = "Teams: " + TeamsSaid(layout);
+            } else if (name == "reset" && (player == 0 || player == 1)) {
+                said = who + " reset the game";
             } else if (name == "restart") {
                 said = who + " started the round over";
             } else if (name == "mode" && player == 0 && OnlineModeHere(value)) {
