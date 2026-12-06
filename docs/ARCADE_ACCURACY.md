@@ -427,7 +427,8 @@ round must start on the core's frame (1,562), found by trying the frames around 
 Players of real Hyper Fighting boards see the whole stage background jump to another view for one frame, now and then
 (about once a playthrough; MAME Testers [06981](https://mametesters.org/view.php?id=6981) and
 [08393](https://mametesters.org/view.php?id=8393)). The port has it too, as the board does, and an Advanced option that
-stops it (`fix_row_scroll_glitch`, [games/ssf2t/src/row_scroll.cpp](../games/ssf2t/src/row_scroll.cpp)).
+stops it (`fix_row_scroll_glitch`, [games/ssf2t/src/row_scroll.cpp](../games/ssf2t/src/row_scroll.cpp)): on in the
+Enhanced preset, since nothing of the play changes, and off in Pure, which stays the board's.
 
 **The cause.** The stage's floor slides by a row scroll table the game keeps four of (920000-923000), and it moves to the
 next each frame in two instructions: `addi.b #$10,$FF802F` then `andi.b #$30,$FF802F`. Between them the byte is 0x40 after the

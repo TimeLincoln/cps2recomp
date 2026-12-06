@@ -20,6 +20,7 @@
 // start there: an interrupt asked for during the first is taken between them, as the board takes it (the default). The
 // option has the interrupt find the byte as the second instruction will leave it (0x40 & 0x30), so the board gets the
 // table the game was moving to; the game's own andi then writes the same value, and nothing of the game differs after.
+// It is on in the Enhanced preset (nothing of the game's play changes, only that frame's picture) and off in Pure.
 #include "ssf2t.h"
 
 #include <cstdio>
@@ -75,9 +76,9 @@ void RegisterRowScroll() {
                                   "The board now and then draws the stage's background in the wrong place for one frame, when the "
                                   "game is still busy as the frame ends. On, that frame is drawn as the game meant. Off is as the "
                                   "board does.",
-                                  // (online, the host's for both: the board's register differs for that frame; on each game's own page in
+                                  // (on in the Enhanced preset, off in Pure: the board's; online, the host's for both: the board's register differs for that frame; on each game's own page in
                                   // the collection's launcher, not set for all of them)
-                                  kFeatureMatch | kFeatureOwn});
+                                  kFeatureMatch | kFeatureOwn | kFeatureEnhanced});
 }
 
 } // namespace cps2recomp
