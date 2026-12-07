@@ -79,6 +79,15 @@ constexpr uint32_t kScore1 = 0x921D88, kScore2 = 0x921D8C;
 constexpr uint32_t kEvents = 0x922670;
 constexpr uint8_t kEventBoss = 0x80, kEventMiddle = 0x01;
 
+// Collision (modes.cpp draws it). Every object has its place (words at +4 across, +A up from the bottom: the picture's row is
+// 224 minus it) and, for being hit, extents (+16 right, +18 left, +1A up, +1C down). The plane is a point (his place; objects
+// 92267E and 92277E, 0x100 apart; bit 15 of the first word set, bit 11 clear) tested against the box of each enemy shot and
+// enemy (the routines at 904A, 90F8 and 92CE, the object is a6). The enemies and the bosses' parts (records of 0x80 bytes
+// from 925000) call the routines at 939E, 942A, 95FA, 9644, 98E0 and 9B4A, which test their box (a6) against the plane's
+// shots; the plane's shots are tested at 96F2 (lists from the table at 121994). Found by reading those routines and putting
+// the boxes over the picture on the first stages and the bosses. The boxes come from hooks that only look.
+// The object list is made from this frame's places: listLag 0.
+
 // The scroll screens that are the stage: 2 and 3 (scroll screen 1 is the panel)
 constexpr unsigned kStageLayers = 0xC;
 

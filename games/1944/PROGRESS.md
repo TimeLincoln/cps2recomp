@@ -30,7 +30,7 @@
 - **Players**: slots at 9223D8 and 9224D8, 0x100 apart: +04 X, +0A Y, +22 energy (the POW bar), +2C bombs. Score: BCD
   longs at 921D88 (P1) and 921D8C (P2).
 - **Collision** is made of parts: each player and enemy is several sprite objects (the list at +30 of the slot), tested
-  by the engine at 00E6xx. Not read yet: that is why this game has no hit boxes.
+  by the engine at 00E6xx. Read since: see Collision in loopmaster.h. Hit boxes (ship point and box tested, enemy shots, enemy and boss-part boxes; docs/screenshots/1944/hitboxes*.png) were put over the picture on the first stages and the stage 1, 3 and 4 bosses by eye; not checked against a reference sim, nor in two-player play.
 - **Music**: table at 9006 of the sound program, 0xF0 songs; heard in play: 1B (title and show), 03 (start), 0D (stage),
   0E (boss) and six that play as stages end. Only those are named.
 
@@ -55,6 +55,6 @@
 
 ## Not done / not tested by a person
 
-- Hit boxes (see Collision). Fighter choice does not exist (one plane); no ships either (an energy bar).
+- Fighter choice does not exist (one plane); no ships either (an energy bar).
 - Nobody has played it by hand; its sound has not been listened to; the other sets' regional warning screens were not
   looked at beside the USA one; most songs are unnamed.
