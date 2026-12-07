@@ -885,6 +885,8 @@ int RunWindowed(Port &port) {
                     case Shortcut::Replay: port.SaveReplay(); break;
                     case Shortcut::None: break;
                     }
+                } else if (!port.menu.IsOpen() && ev.key.scancode == SDL_SCANCODE_F3 && !ev.key.repeat) {
+                    port.Key('r'); // Reset game (online: for both players, as F3 in Fightcade)
                 } else if (ev.key.scancode == SDL_SCANCODE_F2) {
                     port.test = !port.test; // the operator's test switch
                 }
