@@ -46,10 +46,12 @@ namespace {
     // The stage wanted put in kStage (none: the game's own). Not in the board's own one-player game: there the word
     // is the ladder's place too (the computer's opponent is the stage's character, 00388E, and the game asks which
     // stage it is for the last opponents and Super Street Fighter II's bonus stages), so it stays the game's own;
-    // another game's stage is drawn behind such a match all the same (stages.cpp).
+    // another game's stage is drawn behind such a match all the same (stages.cpp). Nor in a bonus stage, even with both
+    // players in (one came in during it): the menu's stage there was a match on that stage with no car, no clock and no
+    // end.
     void PutStage() {
         const bool ladder = Ram8(kPlayersIn) != 3 && !modes::Wanted().stage && !BattleMode() && !session::InSession();
-        if (ladder) {
+        if (ladder || BonusStage()) {
             return;
         }
         const int stage = session::WantedStage();

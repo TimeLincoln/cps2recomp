@@ -64,6 +64,12 @@ constexpr uint32_t kClockTick = At(0x00FE74); // subq.b #1 off the second's fram
 constexpr uint32_t kStage = At(0xFF8C4E);
 constexpr uint32_t kStageMade = At(0x0CCC5C); // move.w 0xC4E(a5),d0: the stage being set up for a match
 constexpr int kStages = family::kStages;
+// A bonus stage (the car, the barrels, the drums): the word past the characters' stages
+// (Hyper Fighting's car 0C, its barrels 0D: RAM dumps through the ladder). A player who comes in during one breaks the
+// car beside the other, and the game knows the stage by this word, so nothing of ours may change it then.
+inline bool BonusStage() {
+    return cps2recomp::Ram16(kStage) >= kStages;
+}
 // Who a player is (a player's byte kCharacter): RAM dumps through the ladder (Guile 3, Fei Long 14, Blanka 2 against
 // player 1's Ryu 0), the rest by the stages', which are in the same order (the names: family.h)
 constexpr int kCharacters = family::kCharacters;
