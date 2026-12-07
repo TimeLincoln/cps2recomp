@@ -123,7 +123,7 @@ public:
     static constexpr int kDefaultPort = 7845;
     // The packets' layout (2: the host's state sent at the start); two copies must have the same to play, and the
     // lobby shows only matches of this one (the launcher asks with it too)
-    static constexpr int kProtocol = 25; // (3: the version said in the hello and to the service; 4: the welcome's flags;
+    static constexpr int kProtocol = 26; // (3: the version said in the hello and to the service; 4: the welcome's flags;
                                         // 5: the welcome's program words, so two regions' sets play together;
                                         // 6: each player's name in the hello and the welcome, and the chat;
                                         // 7: two players at each machine, as the welcome says, and each one's controls;
@@ -146,7 +146,8 @@ public:
                                         // the modes' pages and "again"; the training page all the host's;
                                         // 23: a CPS-1's timing as a board's is measured: not with the timing before;
                                         // 24: and its QSound board's bus and raster counters;
-                                        // 25: the host's board settings ("set" of the Board page) and Restart the
+                                        // 25: either player's Reset game, "reset", the board started again for both;
+                                        // 26: the host's board settings ("set" of the Board page) and Restart the
                                         // board, "reboot")
     static constexpr int kMostSeats = 2;    // players at one machine
     static constexpr int kMostMachines = 4; // machines in a match: the host's, and up to three joining

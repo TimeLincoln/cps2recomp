@@ -28,7 +28,7 @@ The Display page (in the launcher and the in-game menu) says how the picture fit
 ## Shaders
 
 The picture through one of RetroArch's shaders, by
-[librashader](https://github.com/SnowflakePowered/librashader): a curved CRT, CRT Lottes, CRT Royale, CRT Guest or
+[librashader](https://github.com/SnowflakePowered/librashader): CRT Geom (a curved monitor), CRT Lottes, CRT Royale, CRT Guest or
 a light CRT; scanlines light, strong, as an OSSC draws them, or dark; or xBRZ and ScaleFX to smooth the pixels'
 edges (the Display page's **Shader**). **Your own** takes any RetroArch slang preset (`.slangp`) you put in a
 `shaders` folder beside the game's settings, with the files it names (a few need a newer OpenGL than macOS has; Linux and Windows have it).
@@ -37,7 +37,7 @@ picture as it was.
 
 | | | |
 | --- | --- | --- |
-| ![No shader](screenshots/shaders/off.png)<br>Off | ![CRT (crt-geom-mini)](screenshots/shaders/crt-geom-mini.png)<br>CRT | ![CRT Royale](screenshots/shaders/crt-royale.png)<br>CRT Royale |
+| ![No shader](screenshots/shaders/off.png)<br>Off | ![CRT Geom (crt-geom-mini)](screenshots/shaders/crt-geom-mini.png)<br>CRT Geom | ![CRT Royale](screenshots/shaders/crt-royale.png)<br>CRT Royale |
 | ![CRT Lottes](screenshots/shaders/crt-lottes.png)<br>CRT Lottes | ![Scanlines, light](screenshots/shaders/scanline-fract.png)<br>Scanlines, light | ![xBRZ](screenshots/shaders/xbrz.png)<br>xBRZ |
 
 ## Arcade monitor

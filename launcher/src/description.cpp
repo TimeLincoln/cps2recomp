@@ -168,8 +168,9 @@ bool extra_set_beside(const GameInfo& game, const std::string& path) {
 
 // A ROM set: the set's zip (with its parent set's zip beside it, if the collection keeps shared files
 // there) or a folder with the set's files. Every file is checked against the checksums the port was made
-// from, and the program is deciphered with the set's key, as the game itself does when it starts. The
-// launcher only ever reads it: never copies, moves or changes it.
+// from: in a zip, by the checksums the zip lists, without unpacking it (cps2recomp::CheckRomSet; this runs for every
+// game each time the launcher opens, and a full collection has every region's zip beside the set), in a folder by
+// reading it. The launcher only ever reads it: never copies, moves or changes it.
 launcher::FileCheck check_rom_set(const GameInfo& game, const std::string& path) {
     launcher::FileCheck check;
     std::error_code error;
@@ -185,7 +186,7 @@ launcher::FileCheck check_rom_set(const GameInfo& game, const std::string& path)
                                  game.board, game.cps_b, game.other_set);
     cps2recomp::RomSet set;
     std::string message;
-    if (cps2recomp::LoadRomSet(path, list, set, message)) {
+    if (cps2recomp::CheckRomSet(path, list, set, message)) {
         check.result = launcher::FileCheck::Result::Good;
         check.message = set.name.empty() ? game.rom_name : set.name;
         // (the regions there to choose from, by what their names have in brackets: "Japan 980123")
@@ -471,6 +472,7 @@ launcher::Description describe_game(const GameInfo& game) {
     d.file_key = "rom";
     d.file_versions = "Region";
     d.check = [game](const std::string& path) { return check_rom_set(game, path); };
+    d.check_on_thread = true;  // (a folder of loose files is read whole)
     d.find_nearby = [game](const std::filesystem::path& folder) { return rom_set_nearby(game, folder); };
     d.candidates = [game](const std::filesystem::path& folder) { return rom_set_candidates(game, folder); };
     // (a release ships its sets in a `roms` folder beside the launcher: the one the game is for becomes its own)
@@ -562,7 +564,7 @@ launcher::Description describe_game(const GameInfo& game) {
     // layout of its own on the Controllers page)
     d.bindings = port::MakeBoundTable(*game.players ? atoi(game.players) : 2, game.buttons, false).table;
     d.controls_heading = "WHILE PLAYING";
-    d.controls = {{"Keys", keep(std::string("Esc, F1, the left stick's click, or Start and Select together: the in-game menu (") + (forAll ? "training mode and the other modes" : "the game's options") + ", save states, coin, cheats, quit)   P / O: stop, one frame on   - / =: speed   " + (forAll ? "Backspace: start over (training)   " : "") + "F5 / F9: save and load a state   F6 / F7: slot   F2: operator's test switch   F11: full screen. On a gamepad: right stick's click stops the game and starts it again, left trigger goes on a frame while it is stopped, left shoulder starts over. (A key or button given to the game above does only that.)")}};
+    d.controls = {{"Keys", keep(std::string("Esc, F1, the left stick's click, or Start and Select together: the in-game menu (") + (forAll ? "training mode and the other modes" : "the game's options") + ", save states, coin, cheats, quit)   P / O: stop, one frame on   - / =: speed   " + (forAll ? "Backspace: start over (training)   " : "") + "F3: reset the game (online: for both players)   F5 / F9: save and load a state   F6 / F7: slot   F2: operator's test switch   F11: full screen. On a gamepad: right stick's click stops the game and starts it again, left trigger goes on a frame while it is stopped, left shoulder starts over. (A key or button given to the game above does only that.)")}};
     return d;
 }
 
@@ -736,7 +738,7 @@ const launcher::Collection& launcher::describe_collection() {
         c.online_intro = "Play someone on another machine: join a match a player is hosting, or host one in any of your games for others to "
                          "join, or invite someone from the waiting room. No code is needed for a match in the list.";
         // (where the players talk: the README's Discord link)
-        c.community_url = "https://discord.gg/FSC9GZ6nm";
+        c.community_url = "https://discord.gg/cyVJBEgvbE";
         c.community_title = "Join us on Discord";
         c.community_detail = "Find players for a match, tell us what to fix or add, and hear about new versions first.";
         c.community_button = "Open Discord";
@@ -775,7 +777,7 @@ const launcher::Collection& launcher::describe_collection() {
              {"2x", "3x", "4x", "5x", "6x", "As each game is set"}, 5},
             // (the Display page's Shader, port/main.cpp display_shader: the same choices, in the same order)
             {"shader", "Shader", "Every game through the same shader, or each as its own Display page has it. For this run only.",
-             {"Off", "CRT", "CRT Lottes", "CRT Royale", "CRT Guest", "CRT Light", "Scanlines: light", "Scanlines: strong", "Scanlines: OSSC",
+             {"Off", "CRT Geom", "CRT Lottes", "CRT Royale", "CRT Guest", "CRT Light", "Scanlines: light", "Scanlines: strong", "Scanlines: OSSC",
               "Scanlines: dark", "xBRZ", "ScaleFX", "Your own", "As each game is set"},
              13},
             // (port/zoom.h: --zoom 1:3, the camera on both fighters from the start; 1:4, by their distance)

@@ -31,6 +31,9 @@ namespace {
 
     // The stage wanted now, 1 the guests' first (fight/all_guests.h's order); 0 this game's own
     int Wanted() {
+        if (BonusStage() && !modes::StageViewer()) {
+            return 0; // (a bonus stage is the game's: another's drawn over it hides the car)
+        }
         if (BattleMode()) {
             // (a mode's stages are this game's own, but the player's stage when it is one of the guests': BattleStage)
             const int chosen = BattleStage();
