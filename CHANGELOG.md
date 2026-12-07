@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **19XX: The War Against Destiny** (`19xxu`, USA 951207; the Asian and Japanese sets of the same release play too): the
+  vertical shoot-'em-up, picture upright, with free play, training mode, score attack, caravan, boss rush, the stage
+  viewer, attract mode, true hit boxes, the board's settings and cheats.
+
 ## 2.3.1
 
 **Fixes for Android and Windows.** On Android, 2.3.0's launcher closed as soon as it opened, on every phone and

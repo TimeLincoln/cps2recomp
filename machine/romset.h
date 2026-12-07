@@ -133,6 +133,9 @@ struct RomFile {
     // bytes and second the odd (anywhere in the list: Board::programPairs is only for those it starts with); in the graphics, eight files that each give one byte of the 64-bit words. Empty: one
     // file, this one.
     std::vector<RomFile> parts;
+    // (graphics) "@ADDRESS" written before a file: its group of files starts at that address of the graphics, the
+    // gap before it left empty (19XX: four small ROMs at 0, four larger ones at 0x800000). 0: follows the one before.
+    size_t at = 0;
 };
 // The set's files by part, from game.cfg's lists ("name:crc name:crc ...")
 struct RomList {

@@ -8,6 +8,7 @@ no name for yet by number.
 
 <!-- Made by tools/songs.py from each game's --list-songs: change games/<id>/src/music.cpp, not this. -->
 
+- [19XX: The War Against Destiny](#19xx-the-war-against-destiny) (18)
 - [Alien vs. Predator](#alien-vs-predator) (23)
 - [Cadillacs and Dinosaurs](#cadillacs-and-dinosaurs) (28)
 - [Captain Commando](#captain-commando) (31)
@@ -44,6 +45,29 @@ no name for yet by number.
 - [Vampire Savior Definitive](#vampire-savior-definitive) (78)
 - [X-Men vs. Street Fighter](#x-men-vs-street-fighter) (27)
 - [X-Men: Children of the Atom](#x-men-children-of-the-atom) (18)
+
+## 19XX: The War Against Destiny
+
+| File name | Number | What it is |
+|---|---|---|
+| `start` | `0D` | The board's start (the warning, the rankings, the logos) |
+| `title` | `1E` | The title |
+| `choose` | `09` | The choice of machine |
+| `briefing` | `0A` | The briefing before a stage |
+| `stage_1` | `01` | Stage 1 |
+| `stage_2` | `02` | Stage 2 |
+| `stage_3` | `03` | Stage 3 |
+| `stage_4` | `04` | Stage 4 |
+| `stage_5` | `05` | Stage 5 |
+| `stage_6` | `06` | Stage 6 |
+| `boss_1` | `11` | Stage 1's boss |
+| `boss_2` | `12` | Stage 2's boss |
+| `boss_3` | `19` | Stage 3's boss |
+| `boss_3b` | `13` | Stage 3's last boss |
+| `boss_4` | `14` | Stage 4's boss |
+| `boss_5` | `18` | Stage 5's boss |
+| `boss_5b` | `15` | Stage 5's last boss |
+| `stage_clear` | `0B` | A stage cleared (played once) |
 
 ## Alien vs. Predator
 
