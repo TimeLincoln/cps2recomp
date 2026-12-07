@@ -2639,7 +2639,8 @@ void Netplay::Frame(Port &port, const uint16_t *controls, bool hold) {
         port.Step(players);
         if (set.Counting()) {
             // (the viewer's frames are all confirmed ones: the set's score counted as the players count it)
-            if (set.Confirm(port.frame, {battle::RoundResultNow(), battle::RoundsToWin(), versus}) >= 0) {
+            if (const int won = set.Confirm(port.frame, {battle::RoundResultNow(), battle::RoundsToWin(), versus}); won >= 0) {
+                port.MatchWon(won);
                 fprintf(stderr, "online: set %s frame %llu score %d-%d%s\n", set.Format().c_str(),
                         static_cast<unsigned long long>(port.frame + 1), set.Score(0), set.Score(1),
                         set.Winner() >= 0 ? " complete" : "");
@@ -2739,6 +2740,7 @@ void Netplay::Frame(Port &port, const uint16_t *controls, bool hold) {
         }
         const int won = set.Confirm(at, k.result);
         if (won >= 0) {
+            port.MatchWon(won); // (the win streak, with the score)
             fprintf(stderr, "online: set %s frame %llu score %d-%d%s\n", set.Format().c_str(),
                     static_cast<unsigned long long>(at + 1), set.Score(0), set.Score(1),
                     set.Winner() >= 0 ? " complete" : "");

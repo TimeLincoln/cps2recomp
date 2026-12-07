@@ -2275,7 +2275,7 @@ int battle::RoundResultNow() {
 }
 
 int battle::RoundsToWin() {
-    return d.roundsToWin;
+    return d.roundsToWinNow ? d.roundsToWinNow() : d.roundsToWin;
 }
 
 bool battle::OnlineSets() {

@@ -85,5 +85,15 @@ int main() {
     for (int i = 0; i < FirstTo::kApart; ++i) rounds.Step(0, false); // leaving versus play discards partial round wins
     assert(rounds.Win(0, 2) == -1);
     assert(rounds.Win(0, 2) == 0);
+    // A draw is a round to both: with one round each before it, it ends the match a draw (nobody's), and its rounds
+    // don't carry into the next match; with one side a round up, it wins that side the match
+    Match draws(2);
+    assert(draws.Win(0, 2) == -1);
+    assert(draws.Win(1, 2) == -1);
+    assert(draws.Win(2, 2) == -1); // (2 is a draw's result less one)
+    assert(draws.set.Score(0) == 0 && draws.set.Score(1) == 0);
+    assert(draws.Win(0, 2) == -1); // a new match: one round, not a match
+    assert(draws.Win(2, 2) == 0);  // a round up, then a draw: the left side's match
+    assert(draws.set.Score(0) == 1 && draws.set.Score(1) == 0);
     puts("ok: FT3/FT5/FT10 scoring, draws, CPU exclusion, repeated results, confirmation and session reset");
 }
