@@ -7,6 +7,9 @@
   colours), with their own music from their own sound chips, on the Stage page, in training and in the stage viewer.
   Each is run on a classic CPS-1 board of its own beside the game's. The Street Fighter II games now offer Super Turbo's
   stages too, which they had loaded and left out of their lists.
+- **A ROM manager's list of every set** ([`dat/cps2recomp.dat`](dat/cps2recomp.dat)): clrmamepro or ROMVault can check
+  your sets against what the games read (each file's size, CRC32 and SHA-1; clones with their parents, so split, merged
+  and non-merged sets all check) or rebuild them, the patched sets included.
 - **Online: the lobby shows each open match's ping** ("Ping ~38 ms"), a guess from how far apart you and the host are,
   so you can pick a host near you before joining. Nobody's location is ever shown.
 - **1941: Counter Attack** (`1941u`, USA 900227; Capcom's 1990 vertical shoot-'em-up on the CPS-1) joins the collection with
