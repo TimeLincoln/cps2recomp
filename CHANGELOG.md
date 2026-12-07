@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **1941: Counter Attack** (`1941u`, USA 900227; Capcom's 1990 vertical shoot-'em-up on the CPS-1) joins the collection with
+  the shoot-'em-ups' features: training mode (any of the six stages, or straight at its boss), true hit boxes, score attack,
+  caravan, boss rush, the stage viewer, attract mode, start at stage, free play, cheats, the board's settings and a custom
+  soundtrack.
+
 ## 2.3.1
 
 **Fixes for Android and Windows.** On Android, 2.3.0's launcher closed as soon as it opened, on every phone and

@@ -203,7 +203,13 @@ public:
     std::vector<uint8_t> objectRam; // two banks of 0x2000 (and a CPS+'s bits, SecondHalf)
     // The object list the next frame's picture will be made from (the board takes it at the start of the
     // frame): 1024 entries of four big-endian words, as Video::LatchObjects reads them
+    // (a CPS-1's list is in video RAM, where CPS-A's first register says: 0x2000 bytes from there stand for it, the list
+    // itself the first 0x800)
     const uint8_t *ObjectsToCome() const {
+        if (m_cps1) {
+            const size_t base = (static_cast<size_t>(cpsA[0]) * 256) & ~size_t(0x7FF) & 0x3FFFF;
+            return &videoRam[base + 0x2000 > videoRam.size() ? videoRam.size() - 0x2000 : base];
+        }
         return &objectRam[m_objectBank ? 0x2000 : 0];
     }
     const uint8_t *SecondHalfToCome() const { // (of ObjectsToCome)

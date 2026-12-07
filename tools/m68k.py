@@ -473,6 +473,13 @@ def _decode(insn, dec, op):
                 if top == 0x4000:
                     return by_interpreter(insn, dec, "move sr,%s" % ea.text, length=length)
                 if top == 0x4400:
+                    if mode == 7 and reg == 4:
+                        # move #imm,ccr (1941's collision tests end with it): the low five bits of SR put, 16 cycles
+                        immediate = ((dec.mem[insn.addr + 2] << 8) | dec.mem[insn.addr + 3]) & 0x1F
+                        insn.text = "move #$%X,ccr" % immediate
+                        insn.uses = insn.defs = ALL
+                        insn.emit = lambda live: ["c.SetSR(static_cast<uint16_t>((c.SR() & 0xFF00) | 0x%Xu));" % immediate, cyc(16)]
+                        return
                     return by_interpreter(insn, dec, "move %s,ccr" % ea.text, length=length)
                 return by_interpreter(insn, dec, "move %s,sr" % ea.text, flow="end", length=length)
             if mode == 1:
