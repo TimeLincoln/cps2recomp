@@ -1,6 +1,6 @@
 # Regions and patches
 
-Every ROM set CPS-2 Recomp plays: 125 of Capcom's and 41 patched ones, and 2 mods. No game files and no patches are
+Every ROM set CPS-2 Recomp plays: 125 of Capcom's and 43 patched ones, and 2 mods. No game files and no patches are
 included.
 
 <!-- Made by tools/versions.py from games/*/game.cfg and games/*/patched/*.cfg: change those, not this. -->
@@ -190,6 +190,8 @@ game's zip beside it. Only the version in the table works: an earlier or later o
 
 | Patch | Set | Version | What it is | Made from your own |
 | --- | --- | --- | --- | --- |
+| [Cyberbots EX](https://arcadepatches.com/cybots-ex/) | `cybotsex` | rc1 | The arcade game with everything the Saturn and PlayStation versions added, in English: a console mode, and Devilotte, Chiyomaru & Tessan, Shade and Zero Akuma to play | `cybotsj`, Cyberbots Saturn disc and Cyberbots PlayStation disc (Japan) |
+| [Cyberbots EX (Japan)](https://arcadepatches.com/cybots-ex/) | `cybotsexj` | rc1 | The same, in Japanese | `cybotsj`, Cyberbots Saturn disc and Cyberbots PlayStation disc (Japan) |
 | [Cyberbots English Restoration](https://arcadepatches.com/cybots-restoration/) | `cybotsru` | rc1 | The Japanese game in English | `cybotsj` |
 
 ## Mods with a program of their own

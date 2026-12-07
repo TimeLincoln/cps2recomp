@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Cyberbots EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/cybots-ex/), USA and Japan: the arcade game with
+  what the Saturn and PlayStation versions added (Devilotte, Chiyomaru & Tessan, Shade and Zero Akuma to play, a console mode), with
+  everything this port adds. Its kit makes `cybotsex.zip` and `cybotsexj.zip` from your own `cybotsj` set and the two Japanese discs.
 - **The CPS-2's timing matched to a real board's**: every CPS-2 game's 68000 now gets the time a real board gives it
   (Coin-Op Collection's measurements of a Super Street Fighter II X board), where it had about 2.6% a frame too much,
   sped through the QSound's shared memory (up to 90%) and never waited for the sprite chip's hold on the object RAM. All

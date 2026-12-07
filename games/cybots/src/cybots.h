@@ -11,6 +11,7 @@
 #include "places.h"
 
 #include <cstdint>
+#include <string>
 
 namespace cybots {
 
@@ -49,6 +50,12 @@ constexpr uint8_t kCoinFreePlay = 0x24;
 constexpr uint32_t kRoundClock = 0xFFEBA0, kClockFraction = 0xFFEBA1;
 constexpr uint32_t kClockStep = At(0x00EFCE);
 constexpr uint32_t kNoFighting = 0xFFEB9A;
+
+// Cyberbots EX, USA or Japan, is played (games/cybotsj/patched): the hidden machines are on its own SPECIAL plate
+inline bool IsEx() {
+    const std::string &set = cps2recomp::PatchedSet();
+    return set == "cybotsex" || set == "cybotsexj";
+}
 
 // --- the players ---
 
