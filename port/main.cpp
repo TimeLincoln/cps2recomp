@@ -3072,9 +3072,9 @@ bool Port::StartVideo(const std::string &path) {
     return true;
 }
 
-void Port::StopVideo() {
+bool Port::StopVideo() {
     if (!recorder.Recording()) {
-        return;
+        return true;
     }
     const std::string path = recorder.Path();
     const double seconds = recorder.Seconds();
@@ -3087,6 +3087,7 @@ void Port::StopVideo() {
     shotSaid = saved ? std::string(recomp::Tr("VIDEO SAVED")) + "  videos/" + (slash == std::string::npos ? path : path.substr(slash + 1))
                      : recomp::Tr("VIDEO NOT SAVED");
     shotTicks = kSpeedTicks;
+    return saved;
 }
 
 void Port::RecordVideo() {
@@ -3122,7 +3123,11 @@ void Port::VideoFrame(const int16_t *sound, size_t soundFrames, const float *mus
     }
     videoFrame = frame;
     static std::vector<uint32_t> pixels, upright;
-    Shown(pixels, nullptr, false, 0, true, false);
+    if (opt.exportVideo) {
+        pixels.assign(machine->Picture(), machine->Picture() + ShownWidth() * Video::kHeight); // (the game's alone: Shown's overlays left out)
+    } else {
+        Shown(pixels, nullptr, false, 0, true, false);
+    }
     const uint32_t *picture = pixels.data();
     int across = ShownWidth(), down = Video::kHeight;
     if (port::Turned()) {
@@ -5261,6 +5266,9 @@ void Port::RunFrame() {
             fprintf(stderr, "replay: %s\n", why.c_str());
             shotSaid = recomp::Tr(why); // (started from the launcher's Tools: the player is told)
             shotTicks = 4 * kSpeedTicks;
+            if (opt.exportVideo) {
+                quit = true; // (nothing to export: not exportDone, so not saved)
+            }
         }
         opt.matchPlay.clear();
     }
@@ -5693,7 +5701,7 @@ void Port::Finish() {
     if (!opt.movieRecord.empty()) {
         recMovie.Save(opt.movieRecord);
     }
-    if (!opt.eepromPath.empty() && machine->eeprom.changed) {
+    if (!opt.eepromPath.empty() && machine->eeprom.changed && !opt.exportVideo) { // (an export ends in the replay's game, not the player's)
         WriteFile(opt.eepromPath, machine->eeprom.words, sizeof(machine->eeprom.words));
     }
     if (!opt.recordEntries.empty()) {
@@ -5949,6 +5957,9 @@ void Usage() {
             "                         fNAME=N (a feature set)\n"
             "  --stats                speed, at the end\n"
             "  --audio-dump FILE      write the sound to a WAV file\n"
+            "  --export-video F.mp4   with --match-replay: the replay made into a video, with no window, as fast as it\n"
+            "                         can be, the game's picture alone (no replay bar, readouts or notices); prints\n"
+            "                         \"export: FRAME/FRAMES\" as it goes and ends with the replay (the Tools tab's Export)\n"
             "  --record-video F.mp4   record the whole run as a video (the Video page's size), headless or not; with\n"
             "                         --movie, a movie's play as a video\n"
             "  --dump-program FILE    write the deciphered 68000 program and stop\n"
@@ -6223,6 +6234,9 @@ bool ParseArgs(int argc, char **argv, port::Options &o) {
             o.audioDump = next();
         } else if (a == "--record-video") {
             o.videoOut = next();
+        } else if (a == "--export-video") {
+            o.videoOut = next();
+            o.exportVideo = o.headless = o.unthrottled = true;
         } else if (a == "--dump-program") {
             o.dumpProgram = next();
         } else {
@@ -6580,8 +6594,21 @@ int main(int argc, char **argv) {
     }
     int result = 0;
     const auto begin = std::chrono::steady_clock::now();
-    // (--record-video: the whole run, from its first frame: Port::StartVideo, finished below)
-    if (!p.opt.videoOut.empty() && !p.StartVideo(p.opt.videoOut)) {
+    // (--record-video: the whole run, from its first frame: Port::StartVideo, finished below; --export-video's written
+    // as FILE.part, named FILE once the replay has played to its end, so that there is never half a video by its name)
+    const std::string videoPart = p.opt.exportVideo ? p.opt.videoOut + ".part" : p.opt.videoOut;
+    if (p.opt.exportVideo) {
+        if (p.opt.matchPlay.empty()) {
+            fprintf(stderr, "--export-video: needs --match-replay FILE\n");
+            return 1;
+        }
+        std::error_code ignored;
+        const std::filesystem::path where(std::u8string(p.opt.videoOut.begin(), p.opt.videoOut.end()));
+        if (where.has_parent_path()) {
+            std::filesystem::create_directories(where.parent_path(), ignored);
+        }
+    }
+    if (!p.opt.videoOut.empty() && !p.StartVideo(videoPart)) {
         return 1;
     }
     if (p.opt.headless) {
@@ -6732,7 +6759,23 @@ int main(int argc, char **argv) {
     while (p.replay.making) { // (a replay being made, finished: Port::ReplayMake)
         p.ReplayMake();
     }
-    p.StopVideo();
+    const bool videoSaved = p.StopVideo();
+    if (p.opt.exportVideo) {
+        std::error_code error;
+        const std::filesystem::path part(std::u8string(videoPart.begin(), videoPart.end()));
+        const std::filesystem::path whole(std::u8string(p.opt.videoOut.begin(), p.opt.videoOut.end()));
+        if (videoSaved && p.exportDone) {
+            std::filesystem::rename(part, whole, error);
+        }
+        if (!videoSaved || !p.exportDone || error) {
+            std::filesystem::remove(part, error);
+            fprintf(stderr, "export: not saved\n");
+            result = 1;
+        } else {
+            printf("export: saved %s\n", p.opt.videoOut.c_str());
+            fflush(stdout);
+        }
+    }
     if (p.artScan) {
         p.artScan->Finish();
         printf("art scan: %zu candidates in %s\n", p.artScan->Count(), p.opt.artScanOut.c_str());
