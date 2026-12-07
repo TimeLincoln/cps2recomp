@@ -72,7 +72,24 @@ public:
         }
         armed = false;
         if (now.result == 3) {
-            return -1;
+            // A draw (a double knock-out, or time over even) is a round to both, as the games give it (Street Fighter II's
+            // two V marks, Vampire Savior's two gauges gone): left out, the counts parted from the game's, a match ended
+            // there was missed and its rounds were carried into the next
+            ++rounds[0];
+            ++rounds[1];
+            const bool left = rounds[0] >= now.rounds, right = rounds[1] >= now.rounds;
+            if (!left && !right) {
+                return -1;
+            }
+            rounds = {};
+            if (left && right) {
+                return -1; // (a drawn match: nobody's)
+            }
+            const int side = left ? 0 : 1;
+            if (++score[side] == target && target) {
+                winner = side;
+            }
+            return side;
         }
         const int side = now.result - 1;
         if (++rounds[side] < now.rounds) {
