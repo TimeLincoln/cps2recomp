@@ -29,7 +29,7 @@ namespace {
         static auto &guests = *new std::vector<Guest>; // (never freed: the threads read them)
         return guests;
     }
-    constexpr int kMostGuests = 16; // (Definitive shows nine games' stages)
+    constexpr int kMostGuests = 24; // (a game shows up to seventeen games' stages)
 
     struct State {
         int8_t guest = 0;  // the guest whose stage is shown, 1 the first (0: the game's own); its board is in its round
@@ -353,12 +353,16 @@ namespace {
                 if (guest.soundQueue && g.stage <= static_cast<int>(guest.stageTunes.size())) {
                     const uint16_t at = C16(c, guest.soundQueueEnd) & guest.soundQueueMask;
                     const uint32_t entry = guest.soundQueue + at;
-                    SetC16(c, entry, 0);
-                    SetC16(c, entry + 2, guest.stageTunes[g.stage - 1]);
-                    for (uint32_t n = 4; n < 0x10; n += 2) {
-                        SetC16(c, entry + n, 0);
+                    if (guest.soundEntry == 2) {
+                        SetC16(c, entry, guest.stageTunes[g.stage - 1]);
+                    } else {
+                        SetC16(c, entry, 0);
+                        SetC16(c, entry + 2, guest.stageTunes[g.stage - 1]);
+                        for (uint32_t n = 4; n < guest.soundEntry; n += 2) {
+                            SetC16(c, entry + n, 0);
+                        }
                     }
-                    SetC16(c, guest.soundQueueEnd, static_cast<uint16_t>((at + 0x10) & guest.soundQueueMask));
+                    SetC16(c, guest.soundQueueEnd, static_cast<uint16_t>((at + guest.soundEntry) & guest.soundQueueMask));
                 }
             }
             bool placed = false;

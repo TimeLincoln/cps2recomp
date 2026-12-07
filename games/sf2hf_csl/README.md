@@ -74,7 +74,8 @@ and the rest work as on the [Hyper Fighting page](../sf2hf/README.md):
 - **Custom colours**: the port's colour editor and `palettes/` overrides apply to `COLOR 01` (Normal) and `COLOR 02`
   (Other); PalMod's file is `s2te_22.7f`.
 - **Other games' stages**: the training mode, the viewers and the battles can be fought on the other fighting games'
-  stages, Super Turbo's redrawn ones among them (their sets needed beside this one's).
+  stages, Super Turbo's redrawn ones and the other classic Street Fighter II games' among them (their sets needed
+  beside this one's).
 - **A custom soundtrack**: on the classic board too. [The list of its songs](../../docs/SONGS.md#street-fighter-ii-hyper-fighting)
   names the music (the sound ROM and samples are Hyper Fighting's). [How →](../../docs/SOUNDTRACK.md)
 

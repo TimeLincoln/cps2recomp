@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The classic Street Fighter IIs' stages in the other fighting games**: *The World Warrior*'s, *Champion Edition*'s
+  and *Hyper Fighting*'s twelve each, as each of them draws them (World Warrior's sunset castle, Hyper Fighting's own
+  colours), with their own music from their own sound chips, on the Stage page, in training and in the stage viewer.
+  Each is run on a classic CPS-1 board of its own beside the game's. The Street Fighter II games now offer Super Turbo's
+  stages too, which they had loaded and left out of their lists.
 - **Online: the lobby shows each open match's ping** ("Ping ~38 ms"), a guess from how far apart you and the host are,
   so you can pick a host near you before joining. Nobody's location is ever shown.
 - **1941: Counter Attack** (`1941u`, USA 900227; Capcom's 1990 vertical shoot-'em-up on the CPS-1) joins the collection with

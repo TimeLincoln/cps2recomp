@@ -124,8 +124,9 @@ struct Guest {
     std::vector<uint32_t> fightersDrawn;
     int listRegister = 2;
     unsigned frontLevel = 0;
+    // (`soundEntry` 2: a ring of words instead, the tune's number a word, as the classic CPS-1 games keep it)
     uint32_t soundQueue = 0, soundQueueEnd = 0;
-    uint16_t soundQueueMask = 0xFFF;
+    uint16_t soundQueueMask = 0xFFF, soundEntry = 0x10;
     std::vector<uint16_t> stageTunes;
     bool StageAlone() const {
         return mainLoop != 0;

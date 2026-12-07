@@ -128,6 +128,9 @@ inline constexpr auto kPlaces = std::to_array(kPlaceList);
 // record is Super Turbo's to +3B1: every offset the sources name, compared over the instructions portmap paired.)
 inline constexpr bool kTurbo = false;
 
+// The guest whose stages are this game's own, left out of its list of other games' stages (fight/all_guests.h): Super Turbo's: this game's stages are those
+inline constexpr const char *kGuestId = "ssf2t";
+
 // The sound program's table of songs (src/music.cpp): its version is Super Turbo's (1.04), but the table is at 7C16 (the
 // count, 0x1FF, at 7C10: the program's ld hl,7C10 at 01E1, where Super Turbo's reads 9000), its songs in the same order.
 // Its entries give a song's place with a bank byte of 10 (108411: 0A71 makes the bank from it, which goes round the

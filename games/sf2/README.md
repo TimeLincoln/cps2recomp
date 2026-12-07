@@ -50,7 +50,8 @@ and the rest work as on the [Super Turbo page](../ssf2t/README.md), with these d
 - **Custom colours**: each character has one set (Normal) of one palette. In a mirror match (Game page, **Mirror
   matches**: the board has none) player 2's other colours are made from it. The program is in byte-wide pairs of files, so there is no PalMod file: text files only.
 - **Other games' stages**: the training mode, the viewers and the battles can be fought on the other fighting games'
-  stages, Super Turbo's redrawn ones among them (their sets needed beside this one's).
+  stages, Super Turbo's redrawn ones and the other classic Street Fighter II games' among them (their sets needed
+  beside this one's).
 - **A custom soundtrack**: on the classic board too. [The list of its songs](../../docs/SONGS.md#street-fighter-ii-the-world-warrior)
   names the music. A replaced tune stops the board's sound effects for a moment as it starts (the classic sound program
   has no command that stops only its music). [How →](../../docs/SOUNDTRACK.md)

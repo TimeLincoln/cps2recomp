@@ -93,7 +93,7 @@ void RegisterStages() {
     host.stageTunes.assign(std::begin(kStageTunes), std::end(kStageTunes));
     host.wanted = Wanted;
     host.feature = "other_stages";
-    guest_stages::Register(host, guests::AllBut("ssf2t"));
+    guest_stages::Register(host, guests::AllBut(family::kGuestId));
 }
 
 } // namespace cps2recomp
