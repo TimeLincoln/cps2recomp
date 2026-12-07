@@ -71,6 +71,7 @@ struct Options {
     std::string dumpProgram;   // write the deciphered program here and stop
     std::string audioDump;     // WAV file of the sound (headless)
     std::string videoOut;      // --record-video FILE.mp4: the whole run recorded as a video (video_record.h), as the Video page's Record video does
+    bool exportVideo = false;  // --export-video FILE.mp4 (with --match-replay): the replay as a video, the game's picture alone, then the end
     std::string soundtrack;    // --soundtrack DIR: the custom soundtrack's folder (soundtrack.h; default: beside settings.ini)
     std::string soundtrackDump; // --soundtrack-dump FILE: WAV file of what the custom soundtrack plays (headless)
     std::string settingsPath;  // settings.ini with the player's feature choices
@@ -236,7 +237,7 @@ struct Port {
     bool shooting = false;   // (a screenshot being taken: the window's line about the recording not in it)
     void RecordVideo();      // (starts or stops)
     bool StartVideo(const std::string &path);
-    void StopVideo();
+    bool StopVideo(); // (false: there was one, and it could not all be written)
     // Each frame run while recording: its sound (the game's, as heard; and the custom soundtrack's, at its rate) and the
     // picture as screenshots take it, without the port's notices at the bottom
     void VideoFrame(const int16_t *sound, size_t soundFrames, const float *music, size_t musicFrames, int musicRate);
@@ -321,6 +322,7 @@ struct Port {
     // What the menu asked for (it is closed if that went well)
     void MenuAct(Menu::Action action);
     bool quit = false; // the player chose the menu's "Quit game": the frontend stops
+    bool exportDone = false; // --export-video: the replay has played to its end (the video is then kept)
     // The game's picture at the size the menu is drawn at (4:3, three times the lines)
     // (`wantWidth` x `wantHeight` given: that size instead, the screen's own pixels where the picture is shown on a small
     // screen or an arcade monitor, so that the menu's letters are drawn on them and not shrunk)

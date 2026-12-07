@@ -732,6 +732,7 @@ const launcher::Collection& launcher::describe_collection() {
                         "stage. They open in your browser as 3D cut-outs, to turn, pull apart and photograph.";
         c.replays = KeptReplays;
         c.replay_argument = "--match-replay";
+        c.export_argument = "--export-video";
         c.replays_hint = "Turn on Keep my matches (the in-game menu's Replays tab) and play a match: it's kept when it's over.";
         c.online_features = "Online"; // (the ping and the input delay on the screen: port/main.cpp)
         c.online_host_features = "online_first_to"; // (the set's format, under Host: fight/battle.cpp)

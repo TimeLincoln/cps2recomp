@@ -520,6 +520,10 @@ void Port::MatchAfter() {
     if (r.playing) {
         r.at++;
         const bool fighting = game.fighting && game.fighting();
+        if (opt.exportVideo && (r.at % 60 == 0 || r.at == r.play.frames)) {
+            printf("export: %u/%u\n", r.at, r.play.frames); // (the launcher's Tools tab shows how far it is)
+            fflush(stdout);
+        }
         if (!r.anyTaken()) {
             if (fighting && !r.fightingNow) {
                 r.play.rounds.insert(r.at - 1); // (online matches' rounds are found as they play)
@@ -546,6 +550,9 @@ void Port::MatchAfter() {
                 paused = !opt.headless; // (a test's run goes on, with nothing held)
                 steps = 0;
                 fprintf(stderr, "replay: over after %u frames%s\n", r.at, r.outOfStep ? ", out of step" : ", in step");
+                if (opt.exportVideo) {
+                    exportDone = quit = true; // (the whole replay is in the video)
+                }
             }
         }
         r.fightingNow = fighting;

@@ -194,6 +194,16 @@ frame run again does differently (a save state loaded, the board reset) lasts a 
 recording of the same run made as it played (sfa3, 30 seconds): the same pictures, and the same sound to the sample.
 The custom soundtrack is not in it (its player is the port's, not the game's), and online play keeps nothing.
 
+**Export** (the launcher's Tools tab, beside each kept match's **Watch**) makes a match replay (`port/match_replay.h`)
+into a video: the launcher starts the game's program with `--match-replay FILE --export-video FILE.mp4`, which runs
+headless and as fast as it can, the encoder waited for, and records the game's picture alone (the board's, made larger
+as above: no replay bar, training readouts or notices, whatever the Replay viewer page has switched on) with its sound
+and the custom soundtrack's. It prints `export: FRAME/FRAMES` every second of the match, which the button shows as a
+percentage, and stops at the replay's last frame. The video is written as `FILE.mp4.part` and named `FILE.mp4` only when
+the whole replay is in it, in the saves folder's `videos/`, named as the replay is; the button is then **Show video**.
+Nothing of the player's is written by it (not the board's settings memory). A replay of another version, which cannot
+play, has no button.
+
 ## Scene export
 
 The picture taken apart (`port/scene.h`, issue #366; the in-game menu's **Game > Scene export** page, every game).
