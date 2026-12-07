@@ -66,6 +66,10 @@ enum : unsigned {
     kFeatureLauncherOnly = 1024,
 };
 
+// The category of a game's Advanced options: rare, narrow ones (a fix for one game's own board fault, say), set once on
+// the game's page in the launcher, under their own heading there, and not in the in-game menu (port/main.cpp, menu.cpp)
+inline constexpr const char *kAdvanced = "Advanced";
+
 // Something the game's sources can do when the player asks (a row of the in-game menu, and a key if it has
 // one): starting a training session, putting the players back where they began and the like.
 struct Command {

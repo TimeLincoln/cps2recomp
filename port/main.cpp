@@ -57,6 +57,16 @@
 
 using namespace cps2recomp;
 
+// The last folder separator in a path: '/' anywhere, '\\' too on Windows (the launcher's paths there, or a file picked
+// by hand, can be written with it); npos if none
+static size_t LastSlash(const std::string &path) {
+#ifdef _WIN32
+    return path.find_last_of("/\\");
+#else
+    return path.find_last_of('/');
+#endif
+}
+
 // (what the scene export says, in the language chosen: its words, then two spaces and the folder)
 static std::string SaidOfScene(const std::string &said) {
     const size_t at = said.find("  ");
@@ -784,7 +794,7 @@ void RegisterPortFeatures() {
     // (display_shader: Port::ShaderPreset, shading.h; the presets are in shaders/ beside the program, kShaderPresets.
     // librashader is in each release, tools/librashader.sh; on Android the presets are unpacked by GameActivity.java)
     TheGame().features.push_back({"display_shader", "Display", "Shader",
-                                  "The picture drawn through one of RetroArch's shaders. CRT: a curved arcade monitor. CRT "
+                                  "The picture drawn through one of RetroArch's shaders. CRT Geom: a curved arcade monitor. CRT "
                                   "Lottes and CRT Guest: flat monitors, sharp and bright. CRT Royale: the closest to a real "
                                   "monitor's glass and the slowest. CRT Light: lines and a faint mask, for a slow computer. "
                                   "Scanlines: the lines alone, light, strong, as an OSSC draws them, or dark (a black line "
@@ -793,7 +803,7 @@ void RegisterPortFeatures() {
                                   "game's settings. The launcher chooses which of these the menu goes through. The picture's "
                                   "shape and size stay as set; the shader draws its pixels in place of Scaling.",
                                   kFeatureMenuChoices,
-                                  {"Off", "CRT", "CRT Lottes", "CRT Royale", "CRT Guest", "CRT Light", "Scanlines: light",
+                                  {"Off", "CRT Geom", "CRT Lottes", "CRT Royale", "CRT Guest", "CRT Light", "Scanlines: light",
                                    "Scanlines: strong", "Scanlines: OSSC", "Scanlines: dark", "xBRZ", "ScaleFX", "Your own"}});
     // (zoom: the camera, port/zoom.h, from the menu as well as the zoom's buttons; for this run only, as they are)
     if (Zoom::Possible()) {
@@ -1179,10 +1189,10 @@ bool Port::Init(std::string &error) {
         std::string path = opt.extraRomPath;
         if (path.empty()) {
             std::string folder = opt.romPath;
-            while (!folder.empty() && folder.back() == '/') {
+            while (!folder.empty() && LastSlash(folder) == folder.size() - 1) {
                 folder.pop_back();
             }
-            const size_t slash = folder.find_last_of('/');
+            const size_t slash = LastSlash(folder);
             folder = slash == std::string::npos ? "." : folder.substr(0, slash);
             path = folder + "/" + GAME_EXTRA_SET;
         }
@@ -1198,10 +1208,10 @@ bool Port::Init(std::string &error) {
     // game's id, or its set's name). None is needed: without one, the game's sources leave out what they would show of it.
     {
         std::string folder = opt.romPath;
-        while (!folder.empty() && folder.back() == '/') {
+        while (!folder.empty() && LastSlash(folder) == folder.size() - 1) {
             folder.pop_back();
         }
-        const size_t slash = folder.find_last_of('/');
+        const size_t slash = LastSlash(folder);
         folder = slash == std::string::npos ? "." : folder.substr(0, slash);
         static const GuestGame kGuests[] = GAME_GUEST_TABLE;
         for (const GuestGame &guest : kGuests) {
@@ -1766,8 +1776,17 @@ void Port::Key(char key, unsigned n) {
         net->Command("restart=" + std::to_string(session::RestartPlace(machine->players[side] & fight::kSticks)));
         return;
     }
+    if (key == 'r') {
+        // (F3, as in Fightcade and MAME: the game from the board's reset; online for both players at once)
+        if (net) {
+            OnlineResetGame();
+        } else {
+            MenuAct(Menu::Action::Reset);
+        }
+        return;
+    }
     if (net && key != 'z' && key != 'm' && key != 'l' && key != 'y') {
-        return; // (online: only the leave question, the zoom's, which does nothing: Zoom::Forbid, and training's Start over)
+        return; // (online: only the leave question, the zoom's, which does nothing: Zoom::Forbid, training's Start over and F3)
     }
     switch (key) {
     case 'p':
@@ -2865,7 +2884,7 @@ void Port::MenuPicture(std::vector<uint32_t> &pixels, uint32_t &width, uint32_t 
 }
 
 std::string Port::PlayerFolder() const {
-    const size_t slash = opt.eepromPath.find_last_of('/');
+    const size_t slash = LastSlash(opt.eepromPath);
     return slash == std::string::npos ? "" : opt.eepromPath.substr(0, slash + 1);
 }
 
@@ -3064,7 +3083,7 @@ void Port::StopVideo() {
     menu.recordingVideo = false;
     fprintf(stderr, "video: %s %s (%.1f s%s)\n", saved ? "saved" : "not saved", path.c_str(), seconds,
             dropped ? (", " + std::to_string(dropped) + " pictures left out").c_str() : "");
-    const size_t slash = path.find_last_of('/');
+    const size_t slash = LastSlash(path);
     shotSaid = saved ? std::string(recomp::Tr("VIDEO SAVED")) + "  videos/" + (slash == std::string::npos ? path : path.substr(slash + 1))
                      : recomp::Tr("VIDEO NOT SAVED");
     shotTicks = kSpeedTicks;
@@ -3432,7 +3451,7 @@ void Port::ReplayMake() {
     replay.made.clear();
     replay.state.clear();
     fprintf(stderr, "replay: %s %s (%.1f s)\n", saved ? "saved" : "not saved", path.c_str(), seconds);
-    const size_t slash = path.find_last_of('/');
+    const size_t slash = LastSlash(path);
     shotSaid = saved ? std::string(recomp::Tr("REPLAY SAVED")) + "  videos/" + (slash == std::string::npos ? path : path.substr(slash + 1))
                      : recomp::Tr("REPLAY NOT SAVED");
     shotTicks = kSpeedTicks;
@@ -4587,6 +4606,19 @@ void Port::OnlineEvent(int player, int side, const std::string &text, uint64_t e
                 onlineReselect = {};
                 onlineReselect.boot = 0;
             }
+        } else if (name == "reset" && (player == 0 || player == 1)) {
+            // (either player's Reset game, F3 as in Fightcade: the board starts again for both at this frame, out of a
+            // stuck game; any mode ends, as Back to Versus ends it, and each presses Start to come back in)
+            fprintf(stderr, "online: player %d reset the game at frame %llu\n", player + 1, static_cast<unsigned long long>(at));
+            onlineGameChanged = true;
+            if (OnlineSetupScan(at + 1).mode != 0) {
+                onlineModeLog[at] = 0;
+                SetFeature("training_mode", false);
+            }
+            if (!battle::StartOnline(*machine, 0, 1)) {
+                machine->Reset(); // (a game without battle modes)
+            }
+            onlineReselect = {};
         } else if (name == "restart") {
             // (either player's Start over in a training session: both machines at the place its sender chose)
             const int place = atoi(item.c_str() + eq + 1);
@@ -4770,6 +4802,16 @@ void Port::OpenOnlineMenu() {
                                    "chooses this as well, the game starts again and both of you are put in to choose. "
                                    "The other player is told that you asked. The set's score stays as it is."});
     }
+    if (OnlineResetHere()) {
+        onlineActions.push_back([this] {
+            OnlineResetGame();
+            menu.Close();
+        });
+        online.commands.push_back({Menu::kOnlinePage, "Reset game",
+                                   "The game starts again from the board's reset, for both players at once, as F3 does in "
+                                   "Fightcade: for a game that got stuck. A mode running ends. The other player is told who "
+                                   "reset it. F3 does this while playing."});
+    }
     // A row of the game's feature, as `kind` says; a Fixed one shows its value alone, and isn't changed here
     auto row = [&](const Feature &feature, const std::string &page, OnlineRow kind, int mode, std::string title = {},
                    std::string description = {}) {
@@ -4951,6 +4993,14 @@ std::string Port::TeamsSaid(const Netplay::Layout &layout) const {
     return said;
 }
 
+bool Port::OnlineResetHere() const {
+    return net && !connecting && !net->Watching() && net->Players() == 2;
+}
+
+void Port::OnlineResetGame() {
+    if (OnlineResetHere()) net->Command("reset=1");
+}
+
 void Port::OnlineCommand(size_t index) {
     if (net && index < onlineActions.size()) {
         onlineActions[index]();
@@ -5010,6 +5060,8 @@ void Port::HearEvents() {
                 // too, Netplay::Frame)
                 streak[0] = streak[1] = roundsWon[0] = roundsWon[1] = 0;
                 said = "Teams: " + TeamsSaid(layout);
+            } else if (name == "reset" && (player == 0 || player == 1)) {
+                said = who + " reset the game";
             } else if (name == "restart") {
                 said = who + " started the round over";
             } else if (name == "mode" && player == 0 && OnlineModeHere(value)) {
@@ -5760,10 +5812,13 @@ std::string LauncherFeatureList() {
         "model_export_size",
     };
     for (recomp::FeatureInfo &f : list) {
-        if (std::any_of(std::begin(kInLauncher), std::end(kInLauncher), [&f](const char *name) { return f.name == name; })) {
+        // (and a game's Advanced options: a fix for one game's own board fault, say; on its page under their own heading)
+        if (f.category == kAdvanced || std::any_of(std::begin(kInLauncher), std::end(kInLauncher), [&f](const char *name) { return f.name == name; })) {
             f.flags |= recomp::kFeatureLauncher;
         }
     }
+    // (a game's Advanced options last, under their own heading at the end of its features)
+    std::stable_partition(list.begin(), list.end(), [](const recomp::FeatureInfo &f) { return f.category != kAdvanced; });
     return recomp::FeatureListText(list);
 }
 

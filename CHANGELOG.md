@@ -2,6 +2,46 @@
 
 ## Unreleased
 
+- **1941: Counter Attack** (`1941u`, USA 900227; Capcom's 1990 vertical shoot-'em-up on the CPS-1) joins the collection with
+  the shoot-'em-ups' features: training mode (any of the six stages, or straight at its boss), true hit boxes, score attack,
+  caravan, boss rush, the stage viewer, attract mode, start at stage, free play, cheats, the board's settings and a custom
+  soundtrack.
+- **19XX: The War Against Destiny** (`19xxu`, USA 951207; the Asian and Japanese sets of the same release play too): the
+  vertical shoot-'em-up, picture upright, with free play, training mode, score attack, caravan, boss rush, the stage
+  viewer, attract mode, true hit boxes, the board's settings and cheats.
+- **1944: The Loop Master** (`1944u`, USA 000620; the European `1944` and Japanese `1944j` sets of the same date play
+  too), Raizing's vertical shoot-'em-up, on the toolkit's `shmup/` as Giga Wing is: free play (the board's own), straight
+  to the title, the board's settings (difficulty, vitality, bombs, endless play, stage select, invincible, continue, demo
+  sound), training mode, score attack, caravan, boss rush, stage viewer, attract mode, start at stage (all sixteen
+  stages), true hit boxes, infinite bombs and invincibility, a custom soundtrack and online play.
+
+## 2.3.1
+
+**Fixes for Android and Windows.** On Android, 2.3.0's launcher closed as soon as it opened, on every phone and
+handheld. On Windows the game could not find the player's folder, so the Replays tab said "No folder to keep matches
+in" and kept no matches, and save states, screenshots and videos went to the wrong folder. Hyper Fighting and
+Champion Edition also get the board's one-frame background glitch, with an option that fixes it. **Online, both players need this version.**
+
+- **Fix: the Android launcher closed as it opened**: Vampire Savior (Japan) and its mods share one program, and asking it
+  for its features from two threads at once broke it. Each program is now asked once.
+- **Fix: on Windows, the player's folder was not found**: matches were not kept for the Replays tab, and save states,
+  screenshots, videos and side art went to the folder the game was started in. Extra sets and guest games beside the
+  ROM set are found on Windows too.
+- **Hyper Fighting's and Champion Edition's one-frame background glitch, as the board has it**: now and then, when the game
+  is still busy as a frame ends, the whole stage background jumps to another view for one frame. The port never showed it.
+  **Fix the one-frame background glitch**, in the game's new **Advanced** section in the launcher, stops it: on in
+  Enhanced, off in Pure.
+
+## 2.3.0
+
+**Captain Commando, the Slam Masters games, strygo's EX patches and English Restorations, and the Japanese and other
+regions' versions.** Captain Commando and Saturday Night Slam Masters join the collection, with early versions of Muscle
+Bomber Duo and Ring of Destruction. The EX patches and English Restorations from arcadepatches.com play as sets of the
+games they patch, and many more Japanese, USA and other regions' versions are in their games' tiles, chosen in the
+launcher. The launcher has a Tools tab, a Start up card for a computer that only plays, card sizes and a banner for a new
+version; the picture can have bezels beside it and go full screen as a borderless window. Matches connect more often
+when either player hosts, and the waiting room shows everyone. **Online, both players need this version.**
+
 - **A mod's or another version's own page opens in the launcher** (**ROM set, board and more**), where its custom
   soundtrack's folder and its board's settings are: for the CSL editions and the others, the button did nothing when
   the game they belong to was set up too.
