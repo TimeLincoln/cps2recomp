@@ -2069,6 +2069,9 @@ bool Port::Tick() {
             machine->audio.clear();
             RunFrame();
         }
+        if (OnlineUnseen()) {
+            machine->audio.clear(); // (unheard too: OnlineUnseen)
+        }
         return true;
     }
     // (the next game asked for: the game's sources have had their time to end it their own way)
@@ -2213,10 +2216,13 @@ void Port::Overlays(uint32_t *px, int W, int H, std::vector<SDL_Rect> *panels, b
     // frames by stepping); slowed or sped up, for a few seconds after the speed changes (speedTicks)
     const bool hurried = hurry && !paused && !MultiGame().empty();
     const bool watching = matches.playing && !matches.anyTaken(); // (the replay's bar says it)
-    const bool told = !watching && (paused || hurried || (!menu.FullSpeed() && speedTicks > 0));
+    const bool unseen = OnlineUnseen();
+    const bool told = !watching && (unseen || paused || hurried || (!menu.FullSpeed() && speedTicks > 0));
     if (told) {
         char text[64];
-        if (paused) {
+        if (unseen) {
+            snprintf(text, sizeof(text), "STARTING..."); // (online, the game run unseen: OnlineUnseen)
+        } else if (paused) {
             snprintf(text, sizeof(text), "STOPPED  frame %llu", static_cast<unsigned long long>(frame));
         } else if (hurried) {
             snprintf(text, sizeof(text), "FAST FORWARD x%d", kHurry);
@@ -2761,7 +2767,36 @@ void Port::Framed(std::vector<uint32_t> &pixels, Zoomed &zoomed) {
     }
 }
 
+bool Port::OnlineSkipIntro() {
+    if (!FeatureOn("skip_intro") || machine->frame != 0) {
+        return false;
+    }
+    constexpr int kMost = 12000; // (frames: more than any game's own limit, its title.cpp's kSkipMost)
+    static const uint16_t nobody[Machine::kMaxPlayers] = {};
+    const size_t sound = machine->audio.size();
+    const bool drawing = machine->drawing;
+    machine->drawing = false;
+    // (the first frame is where the game's sources begin the skip: then on while they run it unseen)
+    Step(nobody);
+    for (int n = 0; n < kMost && FastForward(); n++) {
+        Step(nobody);
+    }
+    machine->drawing = drawing;
+    machine->audio.resize(sound);
+    return true;
+}
+
+bool Port::OnlineUnseen() const {
+    return net && !connecting && FastForward();
+}
+
 bool Port::Windowed(std::vector<uint32_t> &pixels, Zoomed &zoomed, bool readouts) {
+    if (OnlineUnseen()) {
+        zoomed.keep.clear();
+        zoomed.panel = false;
+        Shown(pixels, nullptr, true, 0xFF000000u); // (black, the notices over it: Overlays says why)
+        return false;
+    }
     // (a mode that frames a picture wider than it is shown: its own camera, not the zoom)
     if (FramedColumns() && !readouts) {
         zoomed.keep.clear();
@@ -4618,6 +4653,7 @@ void Port::OnlineEvent(int player, int side, const std::string &text, uint64_t e
                 machine->Reset(); // (a game without battle modes)
             }
             onlineReselect = {};
+            OnlineSkipIntro();
         } else if (name == "restart") {
             // (either player's Start over in a training session: both machines at the place its sender chose)
             const int place = atoi(item.c_str() + eq + 1);
@@ -4661,6 +4697,7 @@ void Port::OnlineEvent(int player, int side, const std::string &text, uint64_t e
             SetFeature("training_mode", false);
             if (!battle::StartOnline(*machine, 0, 1)) machine->Reset();
             onlineReselect = {};
+            OnlineSkipIntro();
             if (boardNoted.insert(at).second) {
                 fprintf(stderr, "online: the host restarted the board at frame %llu\n", static_cast<unsigned long long>(at));
                 AddChat(recomp::Tr("The host restarted the board."), tick + kChatTicks, false);
@@ -5224,7 +5261,11 @@ void Port::ArcadeFrame() {
 void Port::Matched() {
     MatchStop(false);
     MatchEnd();
-    if (!opt.movieRecord.empty()) recMovie.BeginRecording();
+    if (!opt.movieRecord.empty()) {
+        recMovie.BeginRecording();
+        recMovie.fromTitle = startedAtTitle;
+    }
+    startedAtTitle = false;
     connecting = false;
     onlinePickLog.clear();
     onlinePicks.clear();
@@ -5366,6 +5407,10 @@ void Port::RunFrame() {
     ClearSpareRan();
     SoundtrackFollow();
     machine->SetBoardTiming(BoardTimingWanted());
+    if (!opt.moviePlay.empty() && playMovie.fromTitle && frame == 0 && machine->frame == 0) {
+        // (an online match's record, begun at the title: the board's reset taken there first, as the match was)
+        OnlineSkipIntro();
+    }
     if (!opt.moviePlay.empty()) {
         // (the change at this frame or the last before it: the same as each change in turn, and right after the
         // frame count goes back, rewind's or the practice point's)

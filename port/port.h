@@ -592,6 +592,16 @@ struct Port {
     int AheadChosen() const;
     int Hideable() const; // (the frames run-ahead can hide: -1 while the game's own lag is not found)
     bool RunsAheadMay() const; // (nothing stops run-ahead: not paused, slowed, fast-forwarded, a spectator...)
+    // Online, the game's sources running it unseen (FastForward: Straight to the title, a mode's start): as fast as the
+    // others' controls allow, which online is a few times the board's pace, not offline's blink; so not shown, nor heard:
+    // the window black, saying so (Windowed, Overlays), till the game is back
+    bool OnlineUnseen() const;
+    // Online, Straight to the title from the board's reset (a match's start, Reset game, Restart the board): the frames to the
+    // title run here at once, as offline, unseen and unheard, with nobody's controls, so each machine makes the same title
+    // alone; not over the network, at the pace its controls allow. machine->frame must be 0 (the board just reset)
+    // Returns whether it ran (the match's start: its record says so, Movie::fromTitle)
+    bool OnlineSkipIntro();
+    bool startedAtTitle = false; // (the match began at the title: OnlineSkipIntro from Netplay::Welcome)
     void AutoAheadFrame(uint64_t workNs);
     AutoAhead autoAhead{1000.0 / cps2recomp::Machine::kFramesPerSecond};
     bool autoWas = false;
