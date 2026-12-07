@@ -16,7 +16,8 @@ have no ROM set for.
 for you the first time from the [libretro project's thumbnails](https://github.com/libretro-thumbnails/MAME) (no art
 comes with CPS-2 Recomp; the Tools tab's Covers card downloads them again). Your own PNG in the `covers` folder is used
 instead (the card's **Show**: its `games.txt` lists each game's file name, as `sfa3.png`). A game with no cover shows
-its title screen.
+its title screen. Most games have several flyers (their regions' own): the game's pane in the Library has **Cover**,
+with < and >, to choose the one its tile shows.
 
 The launcher has only what has to be set before a game starts. **Settings** has where the games start (Pure, as the
 arcade, or Enhanced), the window's size, how the picture is drawn, VSync, the arcade monitor's mode, finding your ROM
