@@ -9,6 +9,11 @@
 - **19XX: The War Against Destiny** (`19xxu`, USA 951207; the Asian and Japanese sets of the same release play too): the
   vertical shoot-'em-up, picture upright, with free play, training mode, score attack, caravan, boss rush, the stage
   viewer, attract mode, true hit boxes, the board's settings and cheats.
+- **1944: The Loop Master** (`1944u`, USA 000620; the European `1944` and Japanese `1944j` sets of the same date play
+  too), Raizing's vertical shoot-'em-up, on the toolkit's `shmup/` as Giga Wing is: free play (the board's own), straight
+  to the title, the board's settings (difficulty, vitality, bombs, endless play, stage select, invincible, continue, demo
+  sound), training mode, score attack, caravan, boss rush, stage viewer, attract mode, start at stage (all sixteen
+  stages), true hit boxes, infinite bombs and invincibility, a custom soundtrack and online play.
 
 ## 2.3.1
 
