@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Online: the lobby shows each open match's ping** ("Ping ~38 ms"), a guess from how far apart you and the host are,
+  so you can pick a host near you before joining. Nobody's location is ever shown.
 - **1941: Counter Attack** (`1941u`, USA 900227; Capcom's 1990 vertical shoot-'em-up on the CPS-1) joins the collection with
   the shoot-'em-ups' features: training mode (any of the six stages, or straight at its boss), true hit boxes, score attack,
   caravan, boss rush, the stage viewer, attract mode, start at stage, free play, cheats, the board's settings and a custom
