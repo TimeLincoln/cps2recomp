@@ -1,6 +1,6 @@
 # CPS-2 Recomp
 
-**[Join me on Discord](https://discord.gg/FSC9GZ6nm)**
+**[Join me on Discord](https://discord.gg/cyVJBEgvbE)**
 
 [![CI](https://github.com/tmcleroy/cps2recomp/actions/workflows/ci.yml/badge.svg)](https://github.com/tmcleroy/cps2recomp/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/tmcleroy/cps2recomp?include_prereleases)](https://github.com/tmcleroy/cps2recomp/releases)
