@@ -133,6 +133,9 @@ struct RomFile {
     // bytes and second the odd (anywhere in the list: Board::programPairs is only for those it starts with); in the graphics, eight files that each give one byte of the 64-bit words. Empty: one
     // file, this one.
     std::vector<RomFile> parts;
+    // (graphics) "@ADDRESS" written before a file: its group of files starts at that address of the graphics, the
+    // gap before it left empty (19XX: four small ROMs at 0, four larger ones at 0x800000). 0: follows the one before.
+    size_t at = 0;
 };
 // The set's files by part, from game.cfg's lists ("name:crc name:crc ...")
 struct RomList {
@@ -176,8 +179,13 @@ RomList ParseRomList(const char *program, const char *graphics, const char *soun
 // program is looked for in that set's folder beside `path` too; when it is nowhere, the set is read as without it.
 // False with a message if a file is missing or is not the one expected.
 bool LoadRomSet(const std::string &path, const RomList &list, RomSet &set, std::string &error, const std::string &wanted = "");
+// Whether LoadRomSet would read the set, and which (RomSet::set, ::name; the key too), quickly: a zip's files are found
+// by the checksums the zip lists and not unpacked, and nothing is deciphered. The launcher's check, made for every game
+// each time it opens. A file the zip lists rightly but holds damaged is found only when the game reads it.
+bool CheckRomSet(const std::string &path, const RomList &list, RomSet &set, std::string &error);
 // Which of the list's sets (its own first, then its others) LoadRomSet could read from `path` as `wanted`: those whose
 // program files and key are there, and the graphics where the sets' differ. The files they share are not looked at.
+// Found as CheckRomSet finds them, by the checksums the zips list.
 std::vector<std::string> SetsThere(const std::string &path, const RomList &list);
 // The same for a set named without its ending ("sfa2u" beside the game: sfa2u.zip, else sfa2u.7z). `error` is the
 // first one's when none could be read.

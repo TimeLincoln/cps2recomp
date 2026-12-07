@@ -51,6 +51,8 @@ the build tells you which one is missing or different.
 | [Progear](../games/progear/README.md) | `progear` | `progearu` (USA 010117) |
 | [Progear (Japan)](../games/progearj/README.md) | `progearj` | `progearj` (Japan 010117) |
 | [Dimahoo](../games/dimahoo/README.md) | `dimahoo` | `dimahoou` (USA 000121) |
+| [1941: Counter Attack](../games/1941/README.md) | `1941` | `1941u` (USA 900227) |
+| [19XX](../games/x19xx/README.md) | `x19xx` | `19xxu` (USA 951207) |
 | [1944: The Loop Master](../games/1944/README.md) | `1944` | `1944u` (USA 000620) |
 | [Cadillacs and Dinosaurs (Japan)](../games/dinoj/README.md) | `dinoj` | `dinoj` (Japan 930201) |
 | [The Punisher (Japan)](../games/punisherj/README.md) | `punisherj` | `punisherj` (Japan 930422) |

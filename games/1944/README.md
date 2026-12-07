@@ -24,6 +24,8 @@ trademark of Capcom.
 
 ![Training mode](../../docs/screenshots/1944/training.png)
 
+![The hit boxes at the fourth stage's boss](../../docs/screenshots/1944/hitboxes.png)
+
 ## What it is
 
 The game's 68000 program is translated ahead of time into C++ and compiled into the port, and so is its sound
@@ -48,6 +50,8 @@ its inputs, its settings memory and QSound.
   by with nobody on it) and **attract mode** (the game's own show on a loop, with its sound).
 - **Start at stage**: a new game starts at the beginning of any of the sixteen stages.
 - **Custom soundtrack**: your own music files in place of the board's music ([how](../../docs/SOUNDTRACK.md)).
+- **Hit boxes**, on the Cheats page and in every mode: the plane's true hit box, where each enemy and boss part can
+  hit it, and the point of each enemy shot. Drawn over the picture only; they change nothing in the game.
 - **Cheats**: infinite bombs and invincibility.
 - The board's operator settings on the Board page (difficulty, player vitality, bombs, endless play, stage select,
   invincible, continue, demo sound), each as the board is set unless you choose; or the game's own test menu from the
@@ -58,9 +62,6 @@ its inputs, its settings memory and QSound.
   the processor overclocked, and the game never slows.
 - Your ROM set is only ever read. Settings, save states and the board's settings memory go in your own user folder,
   or beside the launcher in [portable mode](../../docs/LAUNCHER.md#portable-mode).
-
-Not in this port yet: the hit boxes the other shoot-'em-ups show (this game's collision runs on a part-by-part system
-not yet read).
 
 ## What you need
 
