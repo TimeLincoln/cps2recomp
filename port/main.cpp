@@ -4245,37 +4245,19 @@ std::string Port::LagLine() const {
     return line + text;
 }
 
-// Online: a round's result, the frame it comes (once: a second's quiet after it before the next, so that a frame run
-// again in a rollback is not counted twice), and a match won when a player has won its rounds
-void Port::Streaks() {
-    const int result = battle::RoundResultNow();
-    if (result < 0) {
-        return; // (not a fighting game)
-    }
-    if (result == 0) {
-        if (++roundQuiet >= 60) {
-            roundCounted = false;
-        }
+// Online: a match won, as the set's score counts it (Netplay::Frame: on confirmed frames only, a match a player's rounds
+// won, battle::RoundsToWin), and so the win streak with it: the matches won in a row, which the players count. Counted
+// before from the frames shown, rounds and all, it took a round a rollback took back, and parted from the score
+void Port::MatchWon(int side) {
+    if (!net || side < 0 || side > 1) {
         return;
     }
-    roundQuiet = 0;
-    if (roundCounted) {
-        return;
-    }
-    roundCounted = true;
-    if (result == 3 || !cameIn || !otherIn) {
-        return; // (a draw; or a fight against the computer, before both have come in)
-    }
-    const int winner = result - 1;
-    if (++roundsWon[winner] >= battle::RoundsToWin()) {
-        streak[winner]++;
-        streak[1 - winner] = 0;
-        roundsWon[0] = roundsWon[1] = 0;
-        if (net->Players() > 2) {
-            fprintf(stderr, "online: %s team won the match (%d in a row)\n", winner ? "right" : "left", streak[winner]);
-        } else {
-            fprintf(stderr, "online: player %d won the match (%d in a row)\n", winner + 1, streak[winner]);
-        }
+    streak[side]++;
+    streak[1 - side] = 0;
+    if (net->Players() > 2) {
+        fprintf(stderr, "online: %s team won the match (%d in a row)\n", side ? "right" : "left", streak[side]);
+    } else {
+        fprintf(stderr, "online: player %d won the match (%d in a row)\n", side + 1, streak[side]);
     }
 }
 
@@ -5147,7 +5129,7 @@ void Port::HearEvents() {
             } else if (Netplay::Layout layout{}; name == "seats" && player == 0 && net->SeatEvent(item, layout)) {
                 // (the host moved the people: the win streaks were the sides', and start again; the set's score does
                 // too, Netplay::Frame)
-                streak[0] = streak[1] = roundsWon[0] = roundsWon[1] = 0;
+                streak[0] = streak[1] = 0;
                 said = "Teams: " + TeamsSaid(layout);
             } else if (name == "reset" && (player == 0 || player == 1)) {
                 said = who + " reset the game";
@@ -5263,8 +5245,7 @@ void Port::Matched() {
     if (net->Arcade()) {
         fprintf(stderr, "online: the match begins after %llu frames of the host's play\n", static_cast<unsigned long long>(frame));
     }
-    streak[0] = streak[1] = roundsWon[0] = roundsWon[1] = 0;
-    roundCounted = false;
+    streak[0] = streak[1] = 0;
     rejoin.clear();
     frame = net->Watching() ? net->WatchStart() : 0; // viewers begin at a confirmed snapshot
     // (the hashes compared leave out the picture: frames run again are not drawn)
@@ -5539,7 +5520,6 @@ void Port::RunFrame() {
             const int at = net->MachineOf(player);
             otherIn = at >= 0 && at != net->Local() && (tag::Held(player) & kStart);
         }
-        Streaks();
     } else if (opt.rollbackTest) {
         RollbackFrame(pressed);
     } else {

@@ -452,15 +452,14 @@ struct Port {
     std::unique_ptr<Netplay> net;
     bool connecting = false; // (the other side not found yet: a window shows the wait)
     bool leaving = false;    // (online, watching or waiting: Esc asked whether to leave; said on the screen until answered)
+    // (this side's player, and the other side's, have pressed Start in the match: "PRESS START TO JOIN" is said until then)
     bool cameIn = false;
-    // Online: each side's win streak (matches won in a row, the other player's against them), counted in the fights
-    // both players have pressed Start for (fight/battle.h: the round's result, and the rounds a match is won with); said
-    // under the life bars from two on. Each player's machine counts the same, both running the same game.
     bool otherIn = false;
-    int streak[2] = {}, roundsWon[2] = {};
-    bool roundCounted = false;
-    int roundQuiet = 0;
-    void Streaks();     // (this side's player has pressed Start in the match: "PRESS START TO JOIN" is said until then)
+    // Online: each side's win streak (matches won in a row, the other player's against them): the matches the set's score
+    // gives, on confirmed frames (Netplay::Frame, port/first_to.h), so every machine counts the same; said under the life
+    // bars from two on
+    int streak[2] = {};
+    void MatchWon(int side);
     // Online: the chat (issue #196). Each line is said on the picture for a while (`until`, a tick), the newest
     // lowest; and the line this side's player is typing, while they type one (the frontend's: Enter sends it, Esc
     // puts it away; the keyboard is the chat's meanwhile, not the game's)
