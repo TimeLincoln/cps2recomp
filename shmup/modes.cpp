@@ -924,7 +924,9 @@ void Register(const Description &description) {
         power.push_back(n == d.maxPower ? "Full" : kPowers[n]);
     }
     game.features.push_back({"practice_ships", kPractice, "Ships", "The ships at training mode's start (with the one in play).", 0, ships});
-    game.features.push_back({"practice_bombs", kPractice, "Bombs", "The bombs at training mode's start.", 0, bombs});
+    if (d.setBombs) {
+        game.features.push_back({"practice_bombs", kPractice, "Bombs", "The bombs at training mode's start.", 0, bombs});
+    }
     if (d.setPower) {
         game.features.push_back({"practice_power", kPractice, "Power", "The shot's power at training mode's start.", 0, power});
     }
