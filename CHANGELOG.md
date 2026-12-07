@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **1944: The Loop Master** (`1944u`, USA 000620; the European `1944` and Japanese `1944j` sets of the same date play
+  too), Raizing's vertical shoot-'em-up, on the toolkit's `shmup/` as Giga Wing is: free play (the board's own), straight
+  to the title, the board's settings (difficulty, vitality, bombs, endless play, stage select, invincible, continue, demo
+  sound), training mode, score attack, caravan, boss rush, stage viewer, attract mode, start at stage (all sixteen
+  stages), infinite bombs and invincibility, a custom soundtrack and online play. No hit boxes yet.
+
 ## 2.3.1
 
 **Fixes for Android and Windows.** On Android, 2.3.0's launcher closed as soon as it opened, on every phone and
