@@ -8,8 +8,8 @@
   drawn as every CPS-2 game is.
 - **Other sets**: `1944` (Europe) and `1944j` (Japan), the same date. Deciphered and compared word by word with the add-game
   skill's survey method, each differs from the USA set only in the header (0000C2-0000DC) and a few words of data at
-  14BDE2-14BE30 (the region's among them): both are `other_set`, and those words are `online_words`. Not run yet: a
-  match between two regions' sets (`JOIN_ROM`), and a ROM check's bytes (if the boot has one) were not looked for.
+  14BDE2-14BE30 (the region's among them): both are `other_set`, and those words are `online_words`. Online across regions was run for Japan only, and a ROM check's
+  bytes (if the boot has one) were not looked for.
 - **Translated code**: `make explore` (free play and invincibility), then entries recorded from the ladder movie, the
   versus movie, attract, the test menu, made-up one- and two-player play and the sound test: 2,166 entries, 67,000
   instructions; the ladder run (130,000 frames) leaves none to the interpreter. The sound program is all translated.
@@ -34,15 +34,24 @@
 - **Music**: table at 9006 of the sound program, 0xF0 songs; heard in play: 1B (title and show), 03 (start), 0D (stage),
   0E (boss) and six that play as stages end. Only those are named.
 
-## Checks (2026-12-06)
+## Checks (2026-12-06; run on the main Mac, the fleet worker being backed up)
 
-See the PR for the numbers of each.
-
-- `make GAME=1944 check` ladder (free play + invincible, 40,000 frames) and versus (12,000), `check-blocks`,
-  `check-release`, `check-rollback`, `check-online`, `make check` and `tools/audit.sh`: results in the PR.
+- `check` ladder (free play + invincible, 40,000 frames): translated code = interpreter, two runs alike.
+- `check` versus (12,000 frames): the same, both ok.
+- `check-blocks` (ladder, 40,000 frames): 270,384,455 translated blocks checked against the interpreter, and
+  141,357,262 of the sound driver's; no difference.
+- `check-release` (40,000 frames): the three builds' pictures agree (2 frames differ between the interpreted build and
+  the translated one: interrupts between instructions, not blocks).
+- `check-rollback`: the game's own features, every feature on, and frames run again not drawn: the same over 3,000
+  frames (400 rollbacks each); a frame costs 0.451 ms, the worst with its rollback 2.23 ms.
+- `check-online`: the two machines the same over 2,995 frames, the names and chat came across, and the match equals the
+  replay of the controls without the network. Also with the Japanese set joining the USA host
+  (`JOIN_ROM=../cps2-roms/1944j`): the same three oks over 2,997 frames. Europe's was not played against.
+- `make check` (no-game build, launchers) and `tools/audit.sh`: exit code 0 (audit passed, 1,875 files).
 - By hand: features off give the same `--hash-log` as the build with no sources (4,000 frames); a save state at 3,000
   resumes to equal hashes; run-ahead 1 and 2 equal run-ahead 0 (7,000 frames of the ladder); each Board choice reads back
-  as the variable's value; 0 interpreter fallbacks in the 130,000-frame ladder.
+  as the variable's value; no interpreter fallback in the 130,000-frame ladder; the Europe and Japan sets boot with their
+  region screens (EURO, JAPAN) and play the versus movie.
 
 ## Not done / not tested by a person
 
