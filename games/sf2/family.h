@@ -251,6 +251,10 @@ inline constexpr uint32_t kCameraCopies[] = {0xFF8BD8, 0xFF8CF4}; // (Champion E
 // (none: this game's row scroll buffer is not moved in two steps; src/row_scroll.cpp)
 inline constexpr uint32_t kRowScrollStep = 0, kBlankInterrupt = 0;
 
+// Dhalsim's stage's elephants (src/elephants.cpp): the two blocks that ask for their sound, 39 (move.w #$39,d0 and a jmp
+// to the sound routine), as an elephant's trumpeting starts, and the first elephant's again at its next step (cmpi.b #1,0x21(a6))
+inline constexpr uint32_t kElephantSound1 = 0x00D912, kElephantSound2 = 0x00D940, kElephantSoundSkip = 0;
+
 // The routines that have an object drawn only while it is near the board's picture (Super Turbo's 003036, 00306E and
 // 0030A6, and a fourth of the World Warrior's line: 0 where a game has none): where each tests the object's place
 // across, and where they all go on to have it drawn. src/widescreen.cpp widens them.

@@ -235,6 +235,10 @@ inline constexpr uint32_t kCameraCopies[] = {0xFF8ED4, 0xFF8FEA, 0xFF8FEC, 0xFF8
 // (none: this game's row scroll buffer is not moved in two steps; src/row_scroll.cpp)
 inline constexpr uint32_t kRowScrollStep = 0, kBlankInterrupt = 0;
 
+// Dhalsim's stage's elephants (src/elephants.cpp): where an elephant asks for its trumpet, after the random draw and the
+// registers put by (jsr 007D24's), and past the request, where they are taken back (jsr 007D3A's)
+inline constexpr uint32_t kElephantSound1 = 0x02AE50, kElephantSound2 = 0, kElephantSoundSkip = 0x02AE7A;
+
 // The routines that have an object drawn only while it is near the board's picture (Super Turbo's 003036, 00306E and
 // 0030A6, and a fourth of the World Warrior's line: 0 where a game has none): where each tests the object's place
 // across, and where they all go on to have it drawn. src/widescreen.cpp widens them.

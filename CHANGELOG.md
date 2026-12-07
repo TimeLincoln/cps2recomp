@@ -29,6 +29,10 @@
   to the title, the board's settings (difficulty, vitality, bombs, endless play, stage select, invincible, continue, demo
   sound), training mode, score attack, caravan, boss rush, stage viewer, attract mode, start at stage (all sixteen
   stages), true hit boxes, infinite bombs and invincibility, a custom soundtrack and online play.
+- **Quiet elephants** (issue #554): a Sound switch that stops Dhalsim's stage's elephants trumpeting, the music and
+  every other sound left as they are, in The World Warrior, Champion Edition (all three sets), Hyper Fighting, Super,
+  Super Turbo and Hyper Street Fighter II (Corner Store Legends' are quiet already). Off by default; online, the
+  host's choice holds for both.
 
 ## 2.3.1
 
