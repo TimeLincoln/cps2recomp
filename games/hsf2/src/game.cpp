@@ -19,6 +19,7 @@ void RegisterBoard(); // board.cpp
 void BoardBeforeFrame(Machine &machine);
 void BoardState(Archive &ar);
 void RegisterMusic();    // music.cpp
+void RegisterElephants(); // elephants.cpp
 void RegisterModes();    // modes.cpp
 void RegisterTraining(); // training.cpp
 void RegisterCourt();    // court.cpp (before the battle's: its page is among theirs)
@@ -58,6 +59,7 @@ void RegisterGame() {
     RegisterTitle();
     RegisterBoard();
     RegisterMusic();
+    RegisterElephants();
     TheGame().beforeFrame = [](Machine &machine) {
         BoardBeforeFrame(machine);
         WidescreenBeforeFrame(machine);

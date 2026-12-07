@@ -262,6 +262,10 @@ inline constexpr uint32_t kCameraCopies[] = {0xFF8BC4, 0xFF8CE0};
 // it 0x40 for one instruction; and the vertical blank's interrupt, which hands $FF802E to the board (800108)
 inline constexpr uint32_t kRowScrollStep = 0x0A642E, kBlankInterrupt = 0x01D1E0;
 
+// Dhalsim's stage's elephants (src/elephants.cpp): none to quiet, the patch has taken out their sound already (its rts at
+// 01EDB4 and 01EDEA)
+inline constexpr uint32_t kElephantSound1 = 0, kElephantSound2 = 0, kElephantSoundSkip = 0;
+
 // The routines that have an object drawn only while it is near the board's picture (Super Turbo's 003036, 00306E and
 // 0030A6, and a fourth of the World Warrior's line: 0 where a game has none): where each tests the object's place
 // across, and where they all go on to have it drawn. src/widescreen.cpp widens them.

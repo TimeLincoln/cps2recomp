@@ -17,6 +17,7 @@ void CoinsBeforeFrame(Machine &machine);
 void RegisterCheats(); // cheats.cpp
 void RegisterTitle(); // title.cpp
 void RegisterRowScroll(); // row_scroll.cpp
+void RegisterElephants(); // elephants.cpp
 void RowScrollFrame(Machine &machine);
 void TitleFrame(Machine &machine);
 void RegisterBoard(); // board.cpp
@@ -59,6 +60,7 @@ void RegisterGame() {
     RegisterCheats();
     RegisterTitle();
     RegisterRowScroll();
+    RegisterElephants();
     RegisterBoard();
     RegisterMusic();
 #ifdef SSF2T_FAMILY_OWN_SOURCES
