@@ -57,12 +57,20 @@ namespace {
         std::vector<RomFile> files;
         std::istringstream in(text);
         std::string item;
+        size_t at = 0;
         while (in >> item) {
             if (item[0] == '@') {
-                continue; // (where a graphics list starts: another set's is where the game's own does)
+                // (where a graphics list starts: another set's is where the game's own does; in the middle, where the
+                // next group of files starts)
+                if (!files.empty()) {
+                    at = strtoul(item.c_str() + 1, nullptr, 16);
+                }
+                continue;
             }
             if (item.find('+') == std::string::npos) {
                 files.push_back(ParseFile(item));
+                files.back().at = at;
+                at = 0;
                 continue;
             }
             RomFile joined;
@@ -72,6 +80,8 @@ namespace {
                 at = plus + 1;
             }
             joined.name = joined.parts[0].name;
+            joined.at = at;
+            at = 0;
             files.push_back(joined);
         }
         return files;
@@ -676,6 +686,9 @@ bool ReadRomSet(const std::string &path, const RomList &list, RomSet &set, std::
     };
     set.graphics.assign(listOnly ? 0 : list.graphicsBase, 0);
     for (size_t group = 0; group < graphics->size();) {
+        if ((*graphics)[group].at > set.graphics.size()) {
+            set.graphics.resize((*graphics)[group].at, 0); // ("@ADDRESS" in the list: the gap between two rows)
+        }
         if (!(*graphics)[group].parts.empty()) {
             const std::vector<RomFile> &parts = (*graphics)[group].parts;
             if (parts.size() != 8) {

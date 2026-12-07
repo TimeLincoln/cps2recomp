@@ -1,6 +1,6 @@
 # Regions and patches
 
-Every ROM set CPS-2 Recomp plays: 119 of Capcom's and 41 patched ones, and 2 mods. No game files and no patches are
+Every ROM set CPS-2 Recomp plays: 122 of Capcom's and 41 patched ones, and 2 mods. No game files and no patches are
 included.
 
 <!-- Made by tools/versions.py from games/*/game.cfg and games/*/patched/*.cfg: change those, not this. -->
@@ -22,6 +22,12 @@ is different.
 
 The first set in each row is the one the port is made from. The others in the row are the same release for other
 regions: they run on the same program, and play as the board plays in that region.
+
+### 19XX
+
+| Game | Made from | Also plays |
+| --- | --- | --- |
+| [19XX: The War Against Destiny](../games/x19xx/README.md) | `19xxu` (USA 951207) | `19xxar1` (Asia 951207), `19xxjr2` (Japan 951207) |
 
 ### Darkstalkers
 
