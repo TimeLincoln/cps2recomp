@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **1941: Counter Attack** (`1941u`, USA 900227; Capcom's 1990 vertical shoot-'em-up on the CPS-1) joins the collection with
+  the shoot-'em-ups' features: training mode (any of the six stages, or straight at its boss), true hit boxes, score attack,
+  caravan, boss rush, the stage viewer, attract mode, start at stage, free play, cheats, the board's settings and a custom
+  soundtrack.
 - **19XX: The War Against Destiny** (`19xxu`, USA 951207; the Asian and Japanese sets of the same release play too): the
   vertical shoot-'em-up, picture upright, with free play, training mode, score attack, caravan, boss rush, the stage
   viewer, attract mode, true hit boxes, the board's settings and cheats.

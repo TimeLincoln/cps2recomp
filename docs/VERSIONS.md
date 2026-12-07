@@ -1,6 +1,6 @@
 # Regions and patches
 
-Every ROM set CPS-2 Recomp plays: 121 of Capcom's and 41 patched ones, and 2 mods. No game files and no patches are
+Every ROM set CPS-2 Recomp plays: 122 of Capcom's and 41 patched ones, and 2 mods. No game files and no patches are
 included.
 
 <!-- Made by tools/versions.py from games/*/game.cfg and games/*/patched/*.cfg: change those, not this. -->
@@ -95,6 +95,7 @@ regions: they run on the same program, and play as the board plays in that regio
 
 | Game | Made from | Also plays |
 | --- | --- | --- |
+| [1941 Counter Attack](../games/1941/README.md) | `1941u` (USA 900227) | – |
 | [Alien vs. Predator](../games/avsp/README.md) | `avspu` (USA 940520) | `avsp` (Europe 940520), `avspj` (Japan 940520), `avspa` (Asia 940520), `avsph` (Hispanic 940520) |
 | [Cadillacs and Dinosaurs](../games/dino/README.md) | `dino` (World 930201) | – |
 | [Cadillacs and Dinosaurs Japan](../games/dinoj/README.md) | `dinoj` (Japan 930201) | – |

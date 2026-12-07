@@ -168,8 +168,9 @@ bool extra_set_beside(const GameInfo& game, const std::string& path) {
 
 // A ROM set: the set's zip (with its parent set's zip beside it, if the collection keeps shared files
 // there) or a folder with the set's files. Every file is checked against the checksums the port was made
-// from, and the program is deciphered with the set's key, as the game itself does when it starts. The
-// launcher only ever reads it: never copies, moves or changes it.
+// from: in a zip, by the checksums the zip lists, without unpacking it (cps2recomp::CheckRomSet; this runs for every
+// game each time the launcher opens, and a full collection has every region's zip beside the set), in a folder by
+// reading it. The launcher only ever reads it: never copies, moves or changes it.
 launcher::FileCheck check_rom_set(const GameInfo& game, const std::string& path) {
     launcher::FileCheck check;
     std::error_code error;
@@ -185,7 +186,7 @@ launcher::FileCheck check_rom_set(const GameInfo& game, const std::string& path)
                                  game.board, game.cps_b, game.other_set);
     cps2recomp::RomSet set;
     std::string message;
-    if (cps2recomp::LoadRomSet(path, list, set, message)) {
+    if (cps2recomp::CheckRomSet(path, list, set, message)) {
         check.result = launcher::FileCheck::Result::Good;
         check.message = set.name.empty() ? game.rom_name : set.name;
         // (the regions there to choose from, by what their names have in brackets: "Japan 980123")
@@ -471,6 +472,7 @@ launcher::Description describe_game(const GameInfo& game) {
     d.file_key = "rom";
     d.file_versions = "Region";
     d.check = [game](const std::string& path) { return check_rom_set(game, path); };
+    d.check_on_thread = true;  // (a folder of loose files is read whole)
     d.find_nearby = [game](const std::filesystem::path& folder) { return rom_set_nearby(game, folder); };
     d.candidates = [game](const std::filesystem::path& folder) { return rom_set_candidates(game, folder); };
     // (a release ships its sets in a `roms` folder beside the launcher: the one the game is for becomes its own)
@@ -736,7 +738,7 @@ const launcher::Collection& launcher::describe_collection() {
         c.online_intro = "Play someone on another machine: join a match a player is hosting, or host one in any of your games for others to "
                          "join, or invite someone from the waiting room. No code is needed for a match in the list.";
         // (where the players talk: the README's Discord link)
-        c.community_url = "https://discord.gg/FSC9GZ6nm";
+        c.community_url = "https://discord.gg/cyVJBEgvbE";
         c.community_title = "Join us on Discord";
         c.community_detail = "Find players for a match, tell us what to fix or add, and hear about new versions first.";
         c.community_button = "Open Discord";
