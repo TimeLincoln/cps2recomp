@@ -5,6 +5,11 @@
 - **Cyberbots EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/cybots-ex/), USA and Japan: the arcade game with
   what the Saturn and PlayStation versions added (Devilotte, Chiyomaru & Tessan, Shade and Zero Akuma to play, a console mode), with
   everything this port adds. Its kit makes `cybotsex.zip` and `cybotsexj.zip` from your own `cybotsj` set and the two Japanese discs.
+- **Online: no more fast-forwarded intro after a reset or when a match begins.** Straight to the title used to run over
+  the network, as fast as the ping allowed, so after Reset game (or joining) the intro and its demo fights played at two
+  to four times their speed for up to 20 seconds. Each machine now goes to the title on its own at once, as offline,
+  and anything else the game runs unseen online shows a black screen saying STARTING. Online play needs this version on
+  both sides.
 - **The CPS-2's timing matched to a real board's**: every CPS-2 game's 68000 now gets the time a real board gives it
   (Coin-Op Collection's measurements of a Super Street Fighter II X board), where it had about 2.6% a frame too much,
   sped through the QSound's shared memory (up to 90%) and never waited for the sprite chip's hold on the object RAM. All

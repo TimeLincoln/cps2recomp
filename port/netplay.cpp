@@ -846,6 +846,7 @@ void Netplay::Welcome(Port &port, const std::vector<uint8_t> *snapshot, uint32_t
     if (!snapshot) {
         needed = MatchPlayers();
         people = needed > 2 ? PeopleHere() : 1;
+        port.startedAtTitle = port.OnlineSkipIntro(); // (from the board's reset: the match begins at the title, which the others are sent)
     }
     Writer welcome(kWelcome);
     welcome.U16(kProtocol);
