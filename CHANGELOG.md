@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The classic Street Fighter IIs' stages in the other fighting games**: *The World Warrior*'s, *Champion Edition*'s
+  and *Hyper Fighting*'s twelve each, as each of them draws them (World Warrior's sunset castle, Hyper Fighting's own
+  colours), with their own music from their own sound chips, on the Stage page, in training and in the stage viewer.
+  Each is run on a classic CPS-1 board of its own beside the game's. The Street Fighter II games now offer Super Turbo's
+  stages too, which they had loaded and left out of their lists.
 - **A ROM manager's list of every set** ([`dat/cps2recomp.dat`](dat/cps2recomp.dat)): clrmamepro or ROMVault can check
   your sets against what the games read (each file's size, CRC32 and SHA-1; clones with their parents, so split, merged
   and non-merged sets all check) or rebuild them, the patched sets included.

@@ -128,6 +128,9 @@ inline constexpr auto kPlaces = std::to_array(kPlaceList);
 // gauge, the hidden characters (Akuma, the old versions), the four speeds of the Board page
 inline constexpr bool kTurbo = true;
 
+// The guest whose stages are this game's own, left out of its list of other games' stages (fight/all_guests.h): Super Turbo's: they are this game's own
+inline constexpr const char *kGuestId = "ssf2t";
+
 // The sound program's table of songs (src/music.cpp): the entry of song 0, four bytes a song (the count, 0x1FF, the word
 // six bytes before)
 inline constexpr uint32_t kSongTable = 0x9006, kSongAddresses = 0, kSongCount = 0x1FF, kSongEntry = 4;

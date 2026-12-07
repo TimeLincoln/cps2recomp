@@ -127,7 +127,9 @@ def main():
                 g = load(guest)
                 entries.append("{" + ", ".join(quoted(v) for v in (guest, g.get("rom_name", g.get("name", guest)), g.get("rom_set", ""),
                                                                     g.get("program", ""), g.get("graphics", ""), g.get("sound_program", ""),
-                                                                    g.get("samples", ""), g.get("key", ""), g.get("rom_parent", ""))) + "}")
+                                                                    g.get("samples", ""), g.get("key", ""), g.get("rom_parent", ""),
+                                                                    g.get("board", ""), g.get("cps_b", ""), g.get("gfx_map", ""),
+                                                                    g.get("dip", ""), g.get("cpu_clock", ""))) + "}")
             lines.append("#define GAME_GUEST_TABLE {" + ", ".join(entries) + "}")
             # (each guest's instructions that write the video's registers, for its board's own records: video/lifts.cpp;
             # its palette commit's two moves to the registers watched too, as the guest's board has no rewrites)

@@ -105,7 +105,7 @@ void RegisterModes() {
     // (this game's stages, then the other games': stages.cpp, fight/all_guests.h. Not in the Infinite, whose stages are
     // this game's spare machines'; each plays the first stage's tune in this game's place: its own plays)
     d.stageNames.assign(std::begin(kStageNames), std::end(kStageNames));
-    const std::vector<const char *> others = guests::NamesBut("ssf2t");
+    const std::vector<const char *> others = guests::NamesBut(family::kGuestId);
     d.stageNames.insert(d.stageNames.end(), others.begin(), others.end());
     d.infiniteStages = kStages;
     d.stageTunes.assign(std::begin(kStageTunes), std::end(kStageTunes));

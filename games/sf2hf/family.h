@@ -128,6 +128,9 @@ inline constexpr auto kPlaces = std::to_array(kPlaceList);
 // What Super Turbo has and this game has not: the super combo gauge, the hidden characters, the speeds, a fighter's reach
 inline constexpr bool kTurbo = false;
 
+// The guest whose stages are this game's own, left out of its list of other games' stages (fight/all_guests.h): Hyper Fighting's: they are this game's own
+inline constexpr const char *kGuestId = "sf2hf";
+
 // The sound program (the classic board's, on its Z80 with the YM2151 and the OKI): its table of songs is at 1106, two
 // bytes a song (the place in the ROM, high byte first: 01EC and 002D read it so), 0x8E of them (the byte at 1100); a song
 // whose data starts with 0 is music (01FA: the others are effects, by priority, and the OKI's samples, bit 7)
