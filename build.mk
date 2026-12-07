@@ -108,7 +108,7 @@ gen:
 	@if [ -f $(PROGRAM) ]; then \
 		python3 $(CR)/tools/recomp.py --program $(PROGRAM) --entries $(ENTRIES) --out $(GEN) \
 			--limit $(shell $(CFG) code_end $(GAME)) --list $(WORK)/program.lst \
-			--guess $(WORK)/guessed.txt --data $(PROGRAM).data $(if $(filter cps1,$(shell $(CFG) board $(GAME))),--sound-bus) \
+			--guess $(WORK)/guessed.txt --data $(PROGRAM).data --sound-bus \
 			--hook-sources "$(HOOK_SOURCES)" --places games/$(GAME)/family.h --hooks $(GEN)/graft_data_hooks.txt:$(GEN)/region_hooks.txt:$(GEN)/video_hooks.txt --watches $(GEN)/video_watches.txt --patches $(GEN)/patches.txt; \
 	fi
 	@if [ -f $(PROGRAM).z80 ]; then \

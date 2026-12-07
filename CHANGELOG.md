@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The CPS-2's timing matched to a real board's**: every CPS-2 game's 68000 now gets the time a real board gives it
+  (Coin-Op Collection's measurements of a Super Street Fighter II X board), where it had about 2.6% a frame too much,
+  sped through the QSound's shared memory (up to 90%) and never waited for the sprite chip's hold on the object RAM. All
+  40 of their test loops are within 0.5% of the board (7.7% before, on average). Super Street Fighter II Turbo with Turbo
+  on was about 5% fast on every stage and now plays at the board's speed. Online play needs this version on both sides.
 - **The classic Street Fighter IIs' stages in the other fighting games**: *The World Warrior*'s, *Champion Edition*'s
   and *Hyper Fighting*'s twelve each, as each of them draws them (World Warrior's sunset castle, Hyper Fighting's own
   colours), with their own music from their own sound chips, on the Stage page, in training and in the stage viewer.

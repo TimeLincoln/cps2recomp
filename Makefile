@@ -43,7 +43,7 @@ check-widescreen: port
 else
 
 .PHONY: check audit example smoke check-common check-socd clean games collection collection-app android
-check: audit check-common check-cps1-bus check-first-to check-rom-sets check-fighter-sets check-movie check-socd check-auto-ahead check-early-frame smoke
+check: audit check-common check-cps1-bus check-cps2-bus check-first-to check-rom-sets check-fighter-sets check-movie check-socd check-auto-ahead check-early-frame smoke
 
 .PHONY: check-first-to
 check-first-to:
@@ -58,6 +58,11 @@ check-rom-sets:
 .PHONY: check-cps1-bus
 check-cps1-bus:
 	@tools/check_cps1_bus.sh --limit 0.1 --sound-limit 1.1
+
+# A CPS-2's bus timing against a real board's, as Coin-Op Collection measured it (docs/ARCADE_ACCURACY.md): no game data
+.PHONY: check-cps2-bus
+check-cps2-bus:
+	@tools/check_cps2_bus.sh --limit 0.2 --sound-limit 0.5
 
 .PHONY: check-fighter-sets
 check-fighter-sets:
