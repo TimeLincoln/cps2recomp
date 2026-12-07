@@ -12,11 +12,11 @@ board's own settings such as difficulty and continue, set for that game alone, a
 game's picture once to choose it and again (or Play) to play it. Above the grid, **Only mine** leaves out the games you
 have no ROM set for.
 
-**Covers:** Filter & Sort > Pictures > **Cover** turns the tiles into tall covers. A cover is your own PNG, put in the
-`covers` folder (the Tools tab's Covers card, **Show**: its `games.txt` lists each game's file name, as `sfa3.png`), or
-one fetched from [SteamGridDB](https://www.steamgriddb.com), a site where players share game art, with your own free
-API key pasted into that card (**Fetch**). No art comes with CPS-2 Recomp, and nothing is fetched without your key. A
-game with no cover shows its title screen.
+**Covers:** Filter & Sort > Pictures > **Cover** turns the tiles into tall covers: each game's arcade flyer, downloaded
+for you the first time from the [libretro project's thumbnails](https://github.com/libretro-thumbnails/MAME) (no art
+comes with CPS-2 Recomp; the Tools tab's Covers card downloads them again). Your own PNG in the `covers` folder is used
+instead (the card's **Show**: its `games.txt` lists each game's file name, as `sfa3.png`). A game with no cover shows
+its title screen.
 
 The launcher has only what has to be set before a game starts. **Settings** has where the games start (Pure, as the
 arcade, or Enhanced), the window's size, how the picture is drawn, VSync, the arcade monitor's mode, finding your ROM

@@ -200,7 +200,7 @@ Linux, the Steam Deck and Windows can play each other.
 - **Multi game**: play several games one after another, such as an endless battle through every stage of each
   ([more](docs/MODES.md#multi-game)).
 - **A launcher in the in-game menu's look**: your games as a grid of their last screens, title screens or covers
-  (your own, or fetched from SteamGridDB with your own key), Play and the few things set
+  (the games' arcade flyers, downloaded for you, or your own), Play and the few things set
   before a game starts; LB/RB through its tabs. **Updates** in the launcher, and a **portable mode** that keeps
   everything on a drive you carry ([the launcher](docs/LAUNCHER.md)).
 
