@@ -261,8 +261,8 @@ def emit_routine(out, head, members, blocks, mem, hooks=(), watches=(), sound_bu
                 out.append("    WATCH(0x%Xu)" % insn.addr)  # (one the interpreter does tells it itself)
             lines = [] if insn.interp else insn.emit(wanted[n])
             if sound_bus and any(re.search(r"\b[RW](8|16|32)\(c,", line) for line in lines):
-                # (a CPS-1 with QSound, whose sound board's answer depends on when it is asked: the time the instruction
-                # starts at, as the interpreter has it, M68K::accessAt)
+                # (the QSound's shared memory and a CPS-2's object RAM answer by when they are asked: the time the
+                # instruction starts at, as the interpreter has it, M68K::accessAt)
                 if fetched:
                     out.append("    c.cycles += c.busWait * %du;" % fetched)
                     fetched = 0
@@ -372,7 +372,8 @@ def main():
                     help="for sources shared with another game: the list of where the places they name as At(0x...) are in "
                          "this one (a game's family.h: {0x..., 0x...} pairs)")
     ap.add_argument("--sound-bus", action="store_true",
-                    help="the board is a CPS-1 with QSound: keep the time each instruction that reads or writes memory starts at")
+                    help="keep the time each instruction that reads or writes memory starts at (a QSound's shared memory and a CPS-2's "
+                         "object RAM answer by when they are asked)")
     args = ap.parse_args()
 
     mem = open(args.program, "rb").read()

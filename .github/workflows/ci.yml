@@ -54,6 +54,8 @@ jobs:
         run: make check-first-to check-rom-sets check-movie check-auto-ahead check-early-frame
       - name: A CPS-1's bus timing against a real board's numbers (no game data)
         run: make check-cps1-bus
+      - name: A CPS-2's bus timing against a real board's numbers (no game data)
+        run: make check-cps2-bus
 
   # Whether anything but words changed (the README, docs/, a changelog): the builds are skipped when not
   changes:

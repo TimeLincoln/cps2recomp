@@ -192,8 +192,8 @@ Linux, the Steam Deck and Windows can play each other.
 - **English, Brazilian Portuguese or Spanish** in the launcher and every game's menu: chosen once in the launcher (or
   the system's language). The games' own words are left as they are.
 - **The board's speed**: the processor runs as on the real board, so every game plays at the board's speed and
-  slows down where and as much as the board does, checked frame by frame against a cycle-exact model of it
-  ([docs/TIMING.md](docs/TIMING.md)), measured frame by frame against the boards' FPGA cores
+  slows down where and as much as the board does: matched to real CPS-1 and CPS-2 boards' measured timing
+  ([docs/TIMING.md](docs/TIMING.md)) and checked frame by frame against the boards' FPGA cores
   ([the proof](docs/ACCURACY.md)). **Slowdown → None** gives it every clock instead.
 - **Run-ahead** (Auto picks as many frames as this machine can afford, never past the game's own lag) and **Early frame** (experimental: a press starts the next frame at once: about 6 ms less lag), the board's operator settings, free play, rapid fire, and straight to the title at start-up.
 - **A custom soundtrack**: your own music files in place of the board's music ([how](docs/SOUNDTRACK.md)).

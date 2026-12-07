@@ -338,7 +338,6 @@ private:
     uint16_t ReadCps1(uint32_t address);
     void WriteCps1(uint32_t address, uint16_t value, uint16_t mask);
     uint32_t LineDma();
-    uint32_t LineDmaCps1();
     bool boardTiming = false;
     bool m_palettePending = false; // (the game has set the palette's base: the DMA copies it at the next line; on a CPS-1 in vertical blanking)
     // (m_objectDmaLeft: of the CPS-1's timing before, kept for the save states' layout; m_dmaCarry: what is left over of
