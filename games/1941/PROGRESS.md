@@ -48,3 +48,24 @@ DIP switches by name), slowdown.
 - The shot's power level (the HUD's NORMAL) and the Mega Crush's count are not found: the training mode has no Power row and
   no Bombs row.
 - Nobody has played it by hand; the sound has not been listened to; no window was opened (headless runs only).
+
+## Checks (all on the final sources, the mini; the Air's queue was backed up, so they ran here)
+
+- `check` versus movie, 12,000 frames: translated code = interpreter; two runs alike.
+- `check` ladder movie (free_play, invincible, invincible_2; Start at 1300, then moving and shooting through all six
+  missions and the game over, 125,000 frames): translated code = interpreter; two runs alike.
+- `check-blocks` with the ladder, 40,000 frames: 133,412,033 translated blocks checked against the interpreter, and
+  59,766,294 of the sound driver's; the recompiler has 0 left to the interpreter.
+- `check-release` 40,000 frames: passes (28,059 frames differ between the interpreted and translated builds by design:
+  interrupts between instructions, not blocks).
+- `check-rollback` (400 rollbacks over 3,000 frames, every cheat and feature on, drawn and not drawn) and `check-online`
+  (2,997 frames, names and chat, the match as an offline replay): pass.
+- `make check` (the whole repository) and `tools/audit.sh` (exit 0, 1,857 files): pass.
+- By hand: `--stats` over the ladder (60,000 frames), versus, made-up play for one and two players, 20,000 frames of
+  attract, the test menu, and each mode (training at its boss and at the last stage, score attack, caravan, boss rush, the
+  stage viewer, attract): no 68000 instruction outside the translation; the sound driver's 0. Features off = no sources:
+  8,000 frames of a coin-in game with `--cpu interp` give byte-identical hash logs with and without `src/`. A save state at
+  3,000 loaded into a fresh run: frames 3,001 to 6,000 alike. Run-ahead 1 and 2: the same hash log as off. Every Board
+  choice read back from the switches the board stored (difficulty, level up timer, bullet speed, vitality, continue, demo
+  sound, two coins). The launcher's three pages drawn with no window. Start at stage and training at stage 6 reach that
+  stage (FF0DFC = 5, mission 5).
