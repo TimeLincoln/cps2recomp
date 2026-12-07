@@ -76,6 +76,9 @@ struct GameInfo {
     // The game it is another version of (game.cfg's version_of: another region whose program is a port of its own; "":
     // none). In that game's tile, in its Version list (launcher::CollectionGame::version_of)
     const char* version_of;
+    // Its cover for the Library (game.cfg's cover: its flyer's file name in libretro's MAME thumbnails, Collection::covers_url; "":
+    // none; launcher::CollectionGame::cover_name)
+    const char* cover;
 };
 #ifdef LAUNCHER_COLLECTION
 const GameInfo* game_of_set(const char* set);
@@ -695,6 +698,7 @@ const launcher::Collection& launcher::describe_collection() {
             c.games.back().mod_author = *game.mod_author ? game.mod_author : nullptr;
             c.games.back().mod_url = *game.mod_url ? game.mod_url : nullptr;
             c.games.back().version_of = *game.version_of ? game.version_of : nullptr;
+            c.games.back().cover_name = *game.cover ? game.cover : nullptr;
         }
         // (the Library's links, above its filters: the community's and the source's)
         c.repo_url = "https://github.com/tmcleroy/cps2recomp";
@@ -713,6 +717,10 @@ const launcher::Collection& launcher::describe_collection() {
         c.room = room.c_str();
         c.room_protocol = port::Netplay::kProtocol;
         c.file_name = "ROM set";
+        // (covers, Filter & Sort > Pictures > Cover: each game's flyer, downloaded for the player from the libretro project's
+        // thumbnails, by its game.cfg's cover; none is shipped)
+        c.covers_url = "https://raw.githubusercontent.com/libretro-thumbnails/MAME/master/Named_Boxarts/";
+        c.covers_from = "the libretro project's arcade flyers";
 #ifndef __ANDROID__
         c.title_picture = "side-art/title.png"; // (made by Make side art, below: the Library's pictures may be the titles)
 #endif
