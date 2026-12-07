@@ -30,6 +30,10 @@ or a folder of its files, and choose that folder in the launcher's settings. A g
 has a **Region** list on its page. Another release with a program of its own, and each patched set, is in the game's
 **Version** list.
 
+**Checking them.** [`dat/cps2recomp.dat`](../dat/cps2recomp.dat) is these sets for a ROM manager (clrmamepro, ROMVault):
+every file each game reads, with its size, CRC32 and SHA-1, and each clone with its parent, so split, merged and
+non-merged sets all check.
+
 **Revisions.** A set works only if it is in these tables: the date matters as much as the region. A port is made from
 one release's program, and another date's has its code in other places. The launcher checks every file and says what
 is different.
