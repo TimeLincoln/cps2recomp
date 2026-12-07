@@ -171,6 +171,13 @@ void ModesBeforeFrame(Machine &machine) {
     g_bodies.clear();
     g_shots.clear();
     shmup::BeforeFrame(machine);
+    // (the board's own switches, kept by the modes that need them: attract mode has its sound, a scored game no continue)
+    if (shmup::AttractMode()) {
+        machine.dip[2] &= ~0x20; // demo sound on
+    }
+    if (shmup::NoContinue()) {
+        machine.dip[2] |= 0x40; // continue off
+    }
 }
 void ModesFrame(Machine &machine) {
     shmup::Frame(machine);
