@@ -98,6 +98,7 @@ private:
         std::string id;                  // a collection's game's (a port's: "")
         std::string name;                // its name; its player folder is named by it
         std::string genre;               // a collection's game's genre (launcher::CollectionGame::genre), or ""
+        std::string cover_name;          // (launcher::CollectionGame::cover_name, or "": its name)
         std::string series;              // a collection's game's series (launcher::CollectionGame::series), or ""
         std::string released, hardware;  // (launcher::CollectionGame's: for sorting and the hardware choice)
         std::string mod_of;              // the id of the game it is a mod or a version of (launcher::CollectionGame::mod_of,
@@ -169,6 +170,12 @@ private:
     bool in_launcher(const recomp::FeatureInfo& info) const;
     void board_card(size_t which, float width);
     void controller_features_card(float width);
+    // A Controllers page feature (Description::controller_features); a game that keeps its own of them, not every
+    // game's ([games] own_controls; `feature` "": whether it does at all), and making it so or not
+    bool controller_feature(const std::string& name) const;
+    bool own_controls(const Slot& one, const std::string& feature) const;
+    void set_own_controls(Slot& one, bool own);
+    size_t controls_for_ = static_cast<size_t>(-1);  // (the Controllers page's Set for: a game, or past the list for every game)
     bool feature_shown(const Slot& one, size_t feature);
     // ... and which of its choices the port's choice_shown leaves out (empty: none)
     std::vector<bool> hidden_choices(const Slot& one, size_t feature);
@@ -177,12 +184,18 @@ private:
     // The collection's games that have a page of their own (their program here, their file chosen and usable), in
     // the player's order
     std::vector<size_t> titled() const;
+    std::vector<size_t> by_name(std::vector<size_t> games) const;
     // With "Only the games you have" on (launcher.ini [games] installed_only) and at least one game set up, the
     // Games, Features and Controllers pages leave out the collection's games whose file has not been chosen
     bool installed_only() const;
     // A collection's game on those pages: in this build and, with installed_only(), its file chosen (being
     // checked, or usable)
     bool shown(size_t which) const;
+    // The player's favourite games (the star in the Games tab's pane; launcher.ini [games] favorites, ids with a space
+    // between): a version or mod is its game's
+    std::string favorite_id(size_t which) const;
+    bool favorite(size_t which) const;
+    void set_favorite(size_t which, bool on);
     // The collection's pages before its games': Games, Features, Controllers and, with modes for it, Multi game
     int fixed_pages() const;
     // A collection's games in the player's order: launcher.ini, [games] order (their ids; a game not in it comes
@@ -367,9 +380,13 @@ private:
     void online_page(float width);
     void community_card(float width, const char* url, const char* title, const char* detail, const char* button);
     void load_online();
-    // How often the lobby is fetched and the waiting room checked in at (ms): every 3 seconds, or 10 while the launcher
-    // isn't the window in front (a player in the room is gone 15 seconds after their last check-in: online/)
+    // How often the lobby is fetched and the waiting room checked in at (ms): every 3 seconds (or 5 or 10, the player's
+    // [online] refresh), at least 10 while the launcher isn't the window in front (a player in the room is gone 15
+    // seconds after their last check-in: online/). With refresh 0 (Off) the room is still checked in at every 10, but
+    // the lists shown are fetched again only by Refresh (refresh_lists)
     Uint64 online_every() const;
+    int online_refresh() const;  // (seconds: 0, 3, 5 or 10)
+    void refresh_lists();
     // The lobby's list from `url`, fetched again every online_every() while it is shown; the Online page's comes with the
     // waiting room's check-in instead (one request), from a service that gives it
     void follow_lobby(const std::string& url);
@@ -537,10 +554,14 @@ private:
     std::map<std::string, long long> played_;      // (a game's id: its log's time, for Last played; 0: never played)
     double played_checked_ = 0;
     std::string library_series_;  // (a series' name, kOtherSeries, or empty: every game)
+    bool library_favorites_ = false;  // (the Favorites pill: only the games starred)
     bool library_mods_ = false;   // (the Has mods pill: only the games with a mod, and their mods)
     std::map<std::string, std::string> search_choice_;  // (a game's id: its version or mod the search found by name)
     std::vector<std::string> listed_series_;  // (the series the Library has pills for, as last drawn)
     static constexpr const char* kOtherSeries = "\x01other";  // (the Other pill: the games in none of those)
+    // (the Start up card's Start a game, [launcher] start_game: another game each time, of all or of the favourites)
+    static constexpr const char* kRandomGame = "*random";
+    static constexpr const char* kRandomFavorite = "*favorite";
     void library_links(float width);  // (the community's and the code's links, as text)
     struct Picture {
         std::filesystem::path path;
@@ -549,10 +570,24 @@ private:
         SDL_Texture* behind = nullptr;  // (a title's: it blurred, for the rest of the tile)
         int w = 0, h = 0;
         bool title = false;  // (the game's title, Collection::title_picture: shown whole)
+        bool whole = false;  // (shown whole on it blurred: a title, or a game's picture with Pictures > Cover and no cover)
+        bool cover = false;  // (the game's cover, covers.h)
         Uint64 looked = 0;
     };
     std::map<std::string, Picture> pictures_;
     bool title_pictures() const;
+    bool cover_pictures() const;  // (Filter & Sort > Pictures > Cover: tall tiles, covers.h)
+    // Covers (covers.h): the Tools tab's card, and the fetch from SteamGridDB on a thread of its own, a game at a time
+    void covers_card(float width);
+    void start_covers(bool again);
+    void covers_step();
+    char covers_key_[80] = {};
+    std::thread covers_thread_;
+    std::atomic<bool> covers_running_{false}, covers_stop_{false};
+    int covers_seen_ = -1;          // (covers_done_ when the tiles last looked again)
+    bool covers_key_read_ = false;  // (covers_key_ from launcher.ini, when the card first shows)
+    std::atomic<int> covers_done_{0}, covers_got_{0}, covers_missing_{0}, covers_total_{0};
+    std::string covers_note_;  // (under mutex_: how the last fetch ended, or why it stopped)
     std::filesystem::path folder_;          // the player's (a collection's: its own, with its launcher.ini)
     recomp::Ini prefs_;     // launcher.ini: where each game's file is, the Display switches
     std::filesystem::path program_folder_;  // the launcher's
@@ -631,6 +666,7 @@ private:
     std::future<launcher::Room> room_fetch_;
     launcher::Room room_;
     Uint64 room_at_ = 0;
+    bool lists_asked_ = false;  // (Refresh pressed, the lists' refresh Off: the next lobby list and room players shown)
     bool room_in_ = false;
     bool room_lists_ = true; // (the check-in brings the Online page's lobby list too: until a service answers without it)
     std::vector<std::string> room_answered_;
@@ -641,7 +677,8 @@ private:
     bool relaunched_ = false;  // (the new version has been started: this one quits)
 #endif
     bool start_game_pending_ = false;  // (the Start up card's game, to start when the launcher opens)
-    int power_armed_ = 0;              // (the Start up card's Restart (1) or Shut down (2) pressed once: they want a second)
+    int power_armed_ = 0;              // (the Start up card's Restart (1) or Shut down (2), or the top bar's Shut down (3),
+                                       // pressed once: they want a second)
     std::string startup_error_;        // (why the Start up card's last change did not take)
     int selected_pad_ = 0;
     SDL_JoystickID testing_pad_ = 0;  // (testing_pad())
