@@ -8,7 +8,9 @@
 #include "../recomp-common/icon.h"
 #include "../recomp-common/arcade_screen.h"
 #include "../recomp-common/borderless.h"
+#include "../recomp-common/button_panel.h"
 #include "../recomp-common/crt_picture.h"
+#include "../recomp-common/settings.h"
 #include "bindings.h"
 #include "gamepad_slots.h"
 #include "keyboard_input.h"
@@ -94,6 +96,49 @@ namespace {
     void GoFullScreen(SDL_Window *window, bool full) {
         g_borderless.Go(window, full, BorderlessFullScreen(), recomp::sdl::ChosenDisplay(DisplayScreen()),
                         [](SDL_Window *w, bool on) { Arcade().SetFullscreen(w, ArcadeChosen(), on); });
+    }
+
+    // The menu's Set up buttons (recomp-common's button_panel.h): the game's six buttons (or as many as it names: game.cfg's
+    // `buttons`), Start and Coin, and for a keyboard the directions, each by its place in the table
+    std::vector<recomp::sdl::ButtonStep> ButtonSetupSteps() {
+        const recomp::BindTable &table = Table().table;
+        auto at = [&](const char *name) {
+            for (int i = 0; i < table.count; i++) {
+                if (!strcmp(table.actions[i].name, name)) {
+                    return i;
+                }
+            }
+            return -1;
+        };
+        std::vector<std::string> names, labels;
+        const std::string named = GameButtons();
+        for (size_t from = 0; !named.empty() && names.size() < kButtons;) {
+            const size_t bar = named.find('|', from);
+            std::string name = named.substr(from, bar == std::string::npos ? std::string::npos : bar - from);
+            name.erase(0, name.find_first_not_of(' '));
+            name.erase(name.find_last_not_of(' ') + 1);
+            std::string label = name.substr(0, 4);
+            for (char &c : label) {
+                c = static_cast<char>(toupper(static_cast<unsigned char>(c)));
+            }
+            names.push_back(name);
+            labels.push_back(label);
+            if (bar == std::string::npos) {
+                break;
+            }
+            from = bar + 1;
+        }
+        std::vector<int> buttons;
+        for (int b = 0; b < kButtons && (names.empty() || b < static_cast<int>(names.size())); b++) {
+            buttons.push_back(at(kBoundActions[kFirstButton + b].name));
+            if (names.empty()) {
+                names.push_back(kBoundActions[kFirstButton + b].title);
+                labels.push_back(std::string(1, static_cast<char>(toupper(kBoundActions[kFirstButton + b].name[0]))) +
+                                 static_cast<char>(toupper(kBoundActions[kFirstButton + b].name[1])));
+            }
+        }
+        const int directions[4] = {at("up"), at("down"), at("left"), at("right")};
+        return recomp::sdl::SixButtonSteps(names, labels, directions, buttons, at("start"), at("coin"));
     }
 
     bool KeyBound(SDL_Scancode key) {
@@ -652,6 +697,36 @@ int RunWindowed(Port &port) {
     // The CRT picture (the menu's command: recomp-common's crt_picture.h): a test grid in place of the game, which
     // doesn't run meanwhile; the player's presses its own
     recomp::sdl::CrtPictureAdjust crtPicture;
+    // The menu's Set up buttons (recomp-common's button_panel.h): over the menu, which stays open, every key and gamepad
+    // event its until it closes; what it sets goes into the bindings at once and into settings.ini
+    recomp::sdl::ButtonSetup buttonSetup;
+    auto buttonSetupEvent = [&](const SDL_Event &ev) {
+        switch (ev.type) {
+        case SDL_EVENT_KEY_DOWN: case SDL_EVENT_KEY_UP: case SDL_EVENT_TEXT_INPUT:
+        case SDL_EVENT_GAMEPAD_BUTTON_DOWN: case SDL_EVENT_GAMEPAD_BUTTON_UP: case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+        case SDL_EVENT_MOUSE_MOTION: case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_MOUSE_BUTTON_UP: case SDL_EVENT_MOUSE_WHEEL:
+            break;
+        default:
+            return false; // (a window's, a gamepad coming or going, quitting: as always)
+        }
+        const recomp::sdl::ButtonSetup::Result result = buttonSetup.Event(ev);
+        menuDirty = true;
+        if (result == recomp::sdl::ButtonSetup::Result::Done) {
+            const bool gamepad = buttonSetup.Gamepad();
+            const auto changed = recomp::sdl::ApplyButtonSetup(g_bindings, Table().table, buttonSetup.Player(), gamepad, buttonSetup.Given());
+            if (!changed.empty() && !port.opt.settingsPath.empty()) {
+                recomp::Ini file(port.opt.settingsPath);
+                file.load();
+                for (const auto &[player, action] : changed) {
+                    file.set(recomp::BindingSection(gamepad, player), Table().table.actions[action].name,
+                             gamepad ? recomp::PadText(g_bindings.pad[player][action]) : recomp::KeyText(g_bindings.key[player][action]));
+                }
+                file.save();
+            }
+            port.menu.Note(recomp::i18n::Tr(changed.empty() ? "Your buttons are as they were." : "Your buttons are set."));
+        }
+        return true;
+    };
     std::vector<uint32_t> crtGrid;
     auto crtPress = [&](recomp::sdl::CrtAction action) {
         using Result = recomp::sdl::CrtPictureAdjust::Result;
@@ -721,6 +796,9 @@ int RunWindowed(Port &port) {
                 continue;
             }
             if (crtPicture.IsOpen() && crtEvent(ev)) {
+                continue;
+            }
+            if (buttonSetup.IsOpen() && buttonSetupEvent(ev)) {
                 continue;
             }
             if (port.typing && ev.type == SDL_EVENT_TEXT_INPUT) {
@@ -1101,7 +1179,10 @@ int RunWindowed(Port &port) {
             // Start and Select held together open and close the menu, whatever they are bound to (the second
             // of them to go down is not also a press in the menu; neither reaches the game until let go)
             // (the players' gamepads: those beyond them play nothing)
-            if (menuChord.Step(playerPads, std::min(Players(), recomp::kBindMaxPlayers))) {
+            if (buttonSetup.IsOpen()) {
+                pressed = 0;
+                heldAtClose = previousPad; // (what it was set up with is not the game's until let go)
+            } else if (menuChord.Step(playerPads, std::min(Players(), recomp::kBindMaxPlayers))) {
                 toggleMenu();
                 pressed = 0;
                 heldAtClose = previousPad;
@@ -1116,7 +1197,7 @@ int RunWindowed(Port &port) {
             menuNow |= (previousPad & kRight) ? recomp::kMenuRight : 0;
             menuNow |= touch.Menu();
             unsigned menuPressed = menuRepeat.Step(menuNow);
-            if (menuChord.held) {
+            if (menuChord.held || buttonSetup.IsOpen()) {
                 menuPressed = 0;
             }
             if (port.menu.IsOpen()) {
@@ -1374,6 +1455,23 @@ int RunWindowed(Port &port) {
             }
             crtPicture.Start(Arcade().Geometry());
         }
+        // Set up buttons asked for in the menu: over it, the menu open beneath (the game stands still)
+        if (port.buttonSetupAsked) {
+            port.buttonSetupAsked = false;
+            if (!port.net) {
+                if (!port.menu.IsOpen()) {
+                    port.menu.Open(true);
+                    menuBase.clear();
+                }
+                buttonSetup.Start(ButtonSetupSteps(), Players(), playerOf, [&](int player, bool gamepad, int action) {
+                    return gamepad ? recomp::sdl::PanelInput{g_bindings.pad[player][action].button, g_bindings.pad[player][action].axis, SDL_SCANCODE_UNKNOWN}
+                                   : recomp::sdl::PanelInput{-1, -1, g_bindings.key[player][action]};
+                });
+            }
+        }
+        if (buttonSetup.IsOpen() && (!port.menu.IsOpen() || port.net)) {
+            buttonSetup = recomp::sdl::ButtonSetup(); // (the menu gone from under it: a match begun, say)
+        }
         if (again && (crtPicture.IsOpen() || port.menu.IsOpen())) {
             again = false; // (the menu came first: the frame is what it is)
             port.EarlySettle();
@@ -1399,7 +1497,12 @@ int RunWindowed(Port &port) {
                 port.MenuPicture(menuBase, menuWidth, menuHeight, menuWantWidth, menuWantHeight); // (the size changed)
                 menuDirty = true;
             }
-            if (menuDirty) {
+            if (buttonSetup.IsOpen()) {
+                // (drawn each frame: what is held lights up, the button asked for blinks)
+                menuPicture = menuBase;
+                buttonSetup.Draw(menuPicture.data(), static_cast<int>(menuWidth), static_cast<int>(menuHeight), SDL_GetTicks());
+                menuDirty = true; // (the menu again once it closes)
+            } else if (menuDirty) {
                 menuDirty = false;
                 menuPicture = menuBase;
                 port.menu.Draw(menuPicture.data(), static_cast<int>(menuWidth), static_cast<int>(menuHeight));
