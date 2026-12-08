@@ -37,6 +37,7 @@ bool ModelViewer();
 void RegisterColours(); // colours.cpp
 
 void RegisterStages(); // stages.cpp
+void RegisterEarlyPicture(); // early_picture.cpp
 
 void RegisterGame() {
     RegisterModes();
@@ -51,6 +52,7 @@ void RegisterGame() {
     RegisterTitle();
     RegisterBoard();
     RegisterMusic();
+    RegisterEarlyPicture();
     TheGame().beforeFrame = [](Machine &machine) {
         BoardBeforeFrame(machine);
         ChoosingBeforeFrame(machine);

@@ -130,7 +130,12 @@ the object base (CPS-1, FF8026, flipped by `bchg #7,0x27(a5)`); World Warrior's 
 the subroutine the interrupt calls (001736), which writes the registers before it works the new values out. The
 `IGNORE` ranges for `check_sooner.sh` are the kept values: Super Turbo, Super and its USA set FF805C-FF807D and the
 split's copy (Super Turbo FF8FF6-FF8FF7, Super FF8EF6-FF8EF7); the Champion Edition sets FF805C-FF8071; World Warrior
-FF8060-FF8075; Hyper Street Fighter II FF8054-FF806D.
+FF8060-FF8075; Hyper Street Fighter II FF8054-FF806D. Vampire Savior's file is run by Definitive, Vampire Savior 2,
+Vampire Hunter 2 and the USA set too, each family.h giving `kEarlyWriteBases` and `kEarlyFrameService` (the same places
+in all five). Night Warriors is an older
+engine with its own (`games/nwarr/src/early_picture.cpp`: the bank is FF81DF, the pass counts itself in a byte the
+interrupt clears, the kept scroll values come from one routine called inside the interrupt; Darkstalkers' places differ,
+its family.h). Watch an instruction no game.cfg `video_writes` names: the video takes that address's one watch.
 
 ## Traps
 
@@ -172,6 +177,12 @@ off again, to show nothing drifted.
 | Champion Edition (sf2ce, sf2cej, sf2cejc), off / on | 3 / 3 / 3, 2 / 2 / 2 | not probed | |
 | World Warrior, off / on | 3 / 3 / 3, 2 / 2 / 2 | not probed | |
 | Hyper Street Fighter II, off / on | 3 / 3 / 3, 2 / 2 / 2 | not probed | |
+| Vampire Savior 2, Vampire Hunter 2, Vampire Savior USA, off | 3 / 3 / 3 | not probed | |
+| Vampire Savior 2, Vampire Hunter 2, Vampire Savior USA, on | 2 / 2 / 2 | not probed | |
+| Night Warriors (and Japan), off | 3 / 3 / 3 | not probed | |
+| Night Warriors (and Japan), on | 2 / 2 / 2 | not probed | |
+| Darkstalkers (and Japan), off | 3 / 3 / 3 | not probed | |
+| Darkstalkers (and Japan), on | 2 / 2 / 2 | not probed | |
 
 Probes: `STAGE=1 tools/latency/probe.sh ssf2t "" one_frame_less ""`, the same for `sf2hf`, and
 `tools/latency/probe.sh vampire_savior "" one_frame_less ""`. Vampire Savior's punch reaches the screen about 15 ms sooner
@@ -193,9 +204,17 @@ scroll values). How much of the picture is the board's next one:
 | Champion Edition (and its two Japanese sets) | 65% | 41 | 0 (3749) |
 | World Warrior | 53% | 35 | 29 (4491) |
 | Hyper Street Fighter II | 69% | 41 | 0 (1452) |
+| Vampire Savior 2 / Vampire Hunter 2 | 0% | 0 | 988 (3705) |
+| Vampire Savior USA | 0% | 0 | 1063 (3455) |
+| Night Warriors / Night Warriors Japan | 100% | 41 | 0 (1095) |
+| Darkstalkers / Darkstalkers Japan | 23% | 9 | 989 (1955) |
 
 In Vampire Savior the rest is Demitri's glow, whose colour the game cycles in the palette every frame; the fighters and
 the stage are the board's next picture. Online, the rollback check passes with it on in Super Turbo, Hyper Fighting
-Vampire Savior and Definitive (`FEATURES=one_frame_less GAME=<id> tools/check_rollback.sh 6000`). Definitive's program
+Vampire Savior and Definitive, and in Vampire Savior 2, Vampire Hunter 2, the USA set, Night Warriors, Darkstalkers and
+the two Japanese sets (`FEATURES=one_frame_less GAME=<id> tools/check_rollback.sh 6000`). In Vampire Savior 2, Vampire
+Hunter 2 and the USA set the rest is the same glow (their lag search needs the same `MOVIE=`, the USA set has its own).
+Night Warriors' every frame is the board's next picture exactly; in Darkstalkers the rest is the same kind of palette
+cycling (a fighter's outline glow). Definitive's program
 is Vampire Savior's at every place the option uses (its lag search needs `MOVIE=games/vampire_savior/movies/corners.txt`
 and the vsav2 set beside it).

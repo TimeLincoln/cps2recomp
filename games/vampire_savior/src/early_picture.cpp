@@ -15,8 +15,9 @@
 // game has just finished (Machine::objectBankShown); and the interrupt hands over the bases and the scroll values as
 // they are now. Nothing is charged of the 68000's time and no block of translated code starts anywhere new (watches:
 // game.cfg's), so the game's logic, timing and slowdown are the board's; what differs in its memory is the values kept
-// for the next vertical blank. Vampire Savior's program and Definitive's, the same at these places (family.h's
-// kOneFrameLess): the other games built from these sources have the same scheme elsewhere in theirs.
+// for the next vertical blank. Vampire Savior's program and the four games built from it (Definitive, Vampire Savior 2,
+// Vampire Hunter 2 and the USA set) have the same code at these places, and the same variables; each game's family.h
+// says whether it has the option (kOneFrameLess) and where the two watched instructions are.
 #include "vsav.h"
 
 #include "../../../machine/machine.h"
@@ -36,8 +37,9 @@ namespace {
     constexpr uint32_t kScrollsKept = 0xFF804A; // the scroll registers' values, x then y (804A to 8054), and the row scroll's (8056)
 
     // Where the interrupt starts on the bases (the call just before move.w 0x40(a5),$804102: that instruction is the
-    // video's own watch, and an address holds one) and where the frame service begins
-    constexpr uint32_t kWriteBases = 0x001282, kFrameService = 0x00161A;
+    // video's own watch, and an address holds one) and where the frame service begins: each game's own, from its
+    // family.h (the same in all five; the work RAM variables above are too: checked in each program's list)
+    constexpr uint32_t kWriteBases = family::kEarlyWriteBases, kFrameService = family::kEarlyFrameService;
 
     bool On() {
         return FeatureOn("one_frame_less");

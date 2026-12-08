@@ -703,8 +703,11 @@ inline constexpr const char *kHiddenWords =
 // Gallon if this game has none, and its own of what is further down (kFirstLineOnly, the faces in kPanelTiles)
 inline constexpr const char *kArrangeSets = "vsav2s05 vsav2s06";
 inline constexpr std::initializer_list<Character> kArrangeRoster = {{0x02, "Gallon", "Talbain"}, {0x09, "Aulbath", "Rikuo"}, {0x0A, "Sasquatch", nullptr}, {0x15, "Dee", nullptr}};
-// One frame less (src/early_picture.cpp, game.cfg's watches): found for Vampire Savior's program only so far
-inline constexpr bool kOneFrameLess = false;
+// One frame less (src/early_picture.cpp, game.cfg's watches): its program has the same code at the same places as Vampire Savior's
+inline constexpr bool kOneFrameLess = true;
+// Where the interrupt writes the layers' bases to the registers (move.w 0x40(a5),$804102) and the frame service begins: the
+// same in each game made from this program (its work RAM variables are too: src/early_picture.cpp)
+inline constexpr uint32_t kEarlyWriteBases = 0x001282, kEarlyFrameService = 0x00161A;
 inline constexpr bool kArrangeHasRules = false, kOwnStageAnimations = false;
 inline constexpr uint8_t kArrangeDarkGallon = 0x12;
 inline constexpr uint32_t kArrangeFirstLineOnly = 0xEFBAEF96, kArrangeFaces[2] = {0x1FFA0, 0x1FFA2};
