@@ -138,10 +138,13 @@ public:
 
     // The board's side: what the board did
     void BoardPalette(const native_video::PaletteUpload &upload);
+    // The game's side's list taken from a bank now, not when the game names it (Machine::objectBankShown): `second`, a
+    // CPS+'s bits of it, and `extra`, which entries are drawn from another set's graphics, or null
+    void TakeList(const uint8_t *bank, const uint8_t *second, const uint8_t *extra);
     void BoardObjects(const native_video::ObjectList &list, const native_video::PictureOptions &options);
     void BoardLayers(const native_video::Layers &layers, int line);
-    // ... a CPS-1's object list, from video RAM where its register says
-    void BoardObjectsCps1(const native_video::ObjectList &list, const native_video::PictureOptions &options);
+    // ... a CPS-1's object list, from video RAM where its register says (or `base`: Machine::objectBankShown's)
+    void BoardObjectsCps1(const native_video::ObjectList &list, const native_video::PictureOptions &options, int base = -1);
     // ... and a line it drew (Video::Width() pixels, as the game's sources set the picture: `options`), when it drew a
     // CPS-2's picture from its own graphics (Video::ComparablePicture): the line drawn from the game's side's records
     // alone (native_render.h) must be the same

@@ -102,7 +102,7 @@ default (the user, 2026-12-01).
   show sprites a frame sooner at no processor cost, unlike run-ahead's 2 to 3 times.
   - Doing it on the board's side alone doesn't work (found while writing part 1): the game writes its scroll
     registers in the same vertical blank, so sprites from the newest list would sit a frame ahead of the stage.
-  - **Reopened 2026-12-07: done on the game's side it works, for SSF2T at least.** ilitirit-za/ssf2t-decomp (a
+  - **Reopened 2026-12-07: ssf2t-decomp takes a frame back on the game's side.** ilitirit-za/ssf2t-decomp (a
     hand-kept C++ decompilation of ssf2t 940223, BSD-3) has it as "Frame delay: Reduced" (its commit 9bd8af1,
     `runtime/include/game/frame_delay.h`, `src/system/frame_video.cpp`, `src/system/sprite.cpp`). What it found:
     the game itself holds a frame back. Its sprite pass writes into the object RAM bank the video isn't showing, and
@@ -111,18 +111,21 @@ default (the user, 2026-12-01).
     the same frame, and the two agree. Reduced hands over the bank, the row scroll base (0x804108) and the palette
     (0x804170, 0x80410A) as the sprite pass ends, and has the interrupt take the scroll values (the three layers', the
     row scroll's, the stars', Dee Jay's split shift) from the cameras as they are. Sprites and layers stay together;
-    the claim is a full frame (16.8 ms) less: 2 frames for movement and 3 for attacks instead of 3 and 4. The game's
+    its claim is a full frame (16.8 ms) less: 2 frames for movement and 3 for attacks instead of 3 and 4. The game's
     logic and cycles are unchanged; work RAM matches but for the handover's own bytes over 20000 frames. Text sprites,
     tile animations and some palette fades keep the original timing.
-  - **For us that is a hook per game, not a board change:** at the end of the sprite pass, write the bank, row scroll
-    and palette registers; in the vertical blank's handler, scroll values from the cameras. Their RAM names map onto
-    our addresses through their `tools/labels.txt` (13,448 labels for ssf2t). Start with SSF2T, then the SF2 family
-    (`family.h`, same engine), then look in each other fighter for the same held-back bank and kept scroll values.
-    A game where it can't be done cleanly doesn't get it.
-  - **Proof before it ships:** in the jtcps2 sim, the press-to-picture frames with it off are the board's; with it on,
-    one fewer. Record a fight with the camera scrolling hard (corner pushes, Dee Jay's stage) and step it frame by
-    frame: no sprite apart from its stage or the life bars.
-  - **Online:** both sides take the host's choice (a match option), as they do with run-ahead.
+  - **Done for Super Turbo, Hyper Fighting (and its CSL mods) and Vampire Savior (2026-12-08, PR #680):** "One frame
+    less (experimental)" on the Game page's Input latency page, off by default and the host's online. A frame less in
+    each (the lag search: 3 frames to 2 for a punch, a crouch and a walk), the game the same byte for byte but for the
+    scroll values it keeps, rollback passes. How it works per game, how it is measured (the lag search, the window
+    probe's milliseconds, the check of the picture against the board's next) and the results:
+    [docs/LATENCY.md](../LATENCY.md). (A first try on 2026-12-07 changed only the board model's latch; the picture is
+    drawn by the native video from the game's own writes by default, so it showed nothing.)
+    - What the game puts straight into video memory or the palette between vertical blanks (the floor's row scroll
+      table, tile animations, the flag, Vampire Savior's palette-cycled glows) is shown when the board shows it, so it
+      can be a frame apart from the sprites and scrolling. Nothing is shown later than on the board.
+    - Next: the other SF2 games, Vampire Savior's other sets (Definitive done: the same places), and
+      the other CPS-2 games (each its own bank, flag and kept values: the steps in docs/LATENCY.md).
 - **With run-ahead:** each frame the latch saves is one frame less that run-ahead has to run, so the cap in part 1
   counts what remains.
 - **The game's read of the controls:** check in the sims where in its frame each game reads the controls. Most read

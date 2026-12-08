@@ -198,6 +198,8 @@ void Machine::InterruptAck(unsigned) {
     UpdateInterruptLevel();
 }
 
+int (*Machine::objectBankShown)(Machine &) = nullptr;
+
 void Machine::RunFrame() {
     // (the picture's width is the frame's: what is asked for while it runs is for the next)
     // (for tools: CPS2RECOMP_WIDE=n draws n more columns on each side whatever the game's sources ask, to see
@@ -299,10 +301,11 @@ void Machine::RunLine() {
         m_blankInterrupt = true;
         UpdateInterruptLevel();
         if (m_cps1) {
-            video.LatchObjectsCps1();
+            const int base = objectBankShown && !cpu.ownHooked ? objectBankShown(*this) : -1;
+            video.LatchObjectsCps1(base);
             if (nativeVideo.Active()) {
                 nativeVideo.frame = frame;
-                nativeVideo.BoardObjectsCps1(native_video::DecodeObjectsCps1(videoRam.data(), cpsA), video.Options());
+                nativeVideo.BoardObjectsCps1(native_video::DecodeObjectsCps1(videoRam.data(), cpsA, base), video.Options(), base);
             }
         } else {
             {   // (the sprite engine's walk of the list it shows, which holds up the 68000's object RAM accesses: M68K::ObjectWait)
@@ -318,13 +321,19 @@ void Machine::RunLine() {
                 cpu.objectWalkFrom = m_lineStart;
                 cpu.objectWalkTo = m_lineStart + std::min<uint64_t>(entries * M68K::kObjectEntry, static_cast<uint64_t>(kLines) * m_cyclesPerLine);
             }
-            video.LatchObjects(&objectRam[m_objectBank ? 0x2000 : 0], m_extra ? objectsFromExtra[m_objectBank ? 1 : 0] : nullptr,
-                               SecondHalf(m_objectBank));
+            int shown = m_objectBank;
+            if (objectBankShown && !cpu.ownHooked) {
+                const int chosen = objectBankShown(*this);
+                shown = chosen >= 0 ? (chosen & 1) : shown;
+            }
+            const uint8_t *const extra = m_extra ? objectsFromExtra[shown ? 1 : 0] : nullptr;
+            video.LatchObjects(&objectRam[shown ? 0x2000 : 0], extra, SecondHalf(shown));
             if (nativeVideo.Active()) {
                 nativeVideo.frame = frame;
-                nativeVideo.BoardObjects(native_video::DecodeObjects(&objectRam[m_objectBank ? 0x2000 : 0], objectRegs,
-                                                                  m_extra ? objectsFromExtra[m_objectBank ? 1 : 0] : nullptr,
-                                                                  SecondHalf(m_objectBank)),
+                if (shown != m_objectBank) { // (the game's side's list too: the one it has just finished, not the one it named)
+                    nativeVideo.TakeList(&objectRam[shown ? 0x2000 : 0], SecondHalf(shown), extra);
+                }
+                nativeVideo.BoardObjects(native_video::DecodeObjects(&objectRam[shown ? 0x2000 : 0], objectRegs, extra, SecondHalf(shown)),
                                          video.Options());
             }
         }

@@ -60,6 +60,8 @@ inline constexpr const char *kHiddenWords =
 // Gallon if this game has none, and its own of what is further down (kFirstLineOnly, the faces in kPanelTiles)
 inline constexpr const char *kArrangeSets = "vsavs01 vsavs02";
 inline constexpr std::initializer_list<Character> kArrangeRoster = {{0x10, "Huitzil", nullptr}, {0x11, "Pyron", nullptr}, {0x13, "Donovan", nullptr}, {0x15, "Dee", nullptr}};
+// One frame less (src/early_picture.cpp, game.cfg's watches): Vampire Savior's program
+inline constexpr bool kOneFrameLess = true;
 inline constexpr bool kArrangeHasRules = false, kOwnStageAnimations = true;
 inline constexpr uint8_t kArrangeDarkGallon = 0;
 inline constexpr uint32_t kArrangeFirstLineOnly = 0xEFBAEF96, kArrangeFaces[2] = {0x1FFA0, 0x1FFA8};

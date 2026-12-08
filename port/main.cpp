@@ -643,8 +643,11 @@ void RegisterPortFeatures() {
         }
     }
 
+    // (the input latency page, under Game: run-ahead, early frame, and a game's own such as Super Turbo's One frame less)
+    TheGame().pages.push_back({kInputLatencyPage, "Game",
+                               "Less input lag than the board, each its own way. The game plays the same with any of them."});
     // (run_ahead: Port::RunAhead)
-    TheGame().features.push_back({"run_ahead", "Game", "Run-ahead",
+    TheGame().features.push_back({"run_ahead", kInputLatencyPage, "Run-ahead",
                                   "Shows the game a frame or two further on than it is, so that what you press is seen sooner than "
                                   "on the board (input lag taken away). The game runs as it does without it; it takes two to four "
                                   "times the processor. Never more frames than the game's own lag (the Input lag readout finds it in a "
@@ -654,7 +657,7 @@ void RegisterPortFeatures() {
                                   "player's moves in the frames ahead are guessed, and put right as they come.",
                                   0, port::kRunAheadChoices, port::kRunAheadIds, port::kRunAheadNumbered});
     // (early_frame: frontend_sdl.cpp, the wait for the next frame)
-    TheGame().features.push_back({"early_frame", "Game", "Early frame (experimental)",
+    TheGame().features.push_back({"early_frame", kInputLatencyPage, "Early frame (experimental)",
                                   "A press or a release starts the game's next frame at once, instead of waiting for the "
                                   "board's next one: up to a frame (8 ms on average) taken off the input lag, beside what "
                                   "run-ahead takes. The frames after it keep the board's pace, so the game's speed is the "
@@ -4106,11 +4109,19 @@ void Port::LagMeasure() {
     // (searched for the readout, and for run-ahead's cap, from the game's own lag (Hideable): until the search has it, Auto runs
     // 1 at most; the readout is shown only when its row is on: LagLine)
     const bool on = (FeatureOn("input_lag") || FeatureOn("run_ahead")) && !opt.rollbackTest && !(net && (connecting || net->Watching()));
-    if (on != lag.wasOn) {
+    const Game &game = TheGame();
+    // (a game's own choice on the Input latency page, Super Turbo's One frame less, changes the game's lag itself)
+    std::string timing;
+    for (const Feature &feature : game.features) {
+        if (!strcmp(feature.category, kInputLatencyPage) && strcmp(feature.name, "run_ahead") && strcmp(feature.name, "early_frame")) {
+            timing += std::to_string(FeatureValue(feature.name)) + ",";
+        }
+    }
+    if (on != lag.wasOn || timing != lag.timing) {
         lag = {};
         lag.wasOn = on;
+        lag.timing = timing;
     }
-    const Game &game = TheGame();
     const bool done = lag.tries >= Lag::kMostTries || (lag.game && lag.tries >= Lag::kTries);
     if (!on || done || FastForward() || hurry || paused || SpareRan() || !game.fighting || !game.fighting()) {
         lag.plainRun = false;
@@ -4151,7 +4162,10 @@ void Port::LagMeasure() {
     int found = 0;
     for (int n = 0; n < Lag::kFrames; n++) {
         memset(machine->players, 0, sizeof(machine->players));
-        machine->players[0] = held ? kPunch1 : 0;
+        // (CPS2RECOMP_LAG_PRESS=HEX: what is held instead of the light punch, say a direction, for measuring that)
+        static const char *const pressEnv = getenv("CPS2RECOMP_LAG_PRESS");
+        static const uint16_t press = pressEnv ? static_cast<uint16_t>(strtoul(pressEnv, nullptr, 16)) : kPunch1;
+        machine->players[0] = held ? press : 0;
         if (game.beforeFrame) {
             game.beforeFrame(*machine);
         }
@@ -5016,7 +5030,7 @@ void Port::OpenOnlineMenu() {
     // here they change only this machine's screen and speakers, never the game both play: Netplay::MatchDecides)
     {
         const auto pageOf = [](const Feature &feature) -> std::string {
-            return !strcmp(feature.category, "Game") ? "Input lag" : feature.category;
+            return !strcmp(feature.category, "Game") ? kInputLatencyPage : feature.category;
         };
         std::vector<std::string> pages;
         for (const Feature &feature : TheGame().features) {
@@ -5037,7 +5051,7 @@ void Port::OpenOnlineMenu() {
                         if (*p.description) description = p.description;
                     }
                 }
-                if (page == "Input lag") description = "Run-ahead and early frame: yours alone, on your machine. The other player's game is the same.";
+                if (page == kInputLatencyPage) description = "Run-ahead and early frame: yours alone, on your machine. The other player's game is the same.";
                 online.pages.push_back({page, parent, description, true});
             }
             row(feature, page, OnlineRow::Own, 0, {}, std::string(recomp::Tr(feature.description)) + " " + recomp::Tr("Yours alone: the other player's isn't changed."));
@@ -5759,7 +5773,7 @@ void Port::RunFrame() {
             artScan->Frame(frame, scene.width, scene.height, scene.backdrop, layers);
         }
     }
-    if (opt.shotEvery && frame % opt.shotEvery == 0) {
+    if (opt.shotEvery && frame % opt.shotEvery == 0 && frame >= opt.shotsFrom) {
         char shot[512];
         snprintf(shot, sizeof(shot), "%s%06llu.png", opt.shotPrefix.c_str(), static_cast<unsigned long long>(frame));
         std::vector<uint32_t> shown;
@@ -5987,7 +6001,7 @@ void Usage() {
             "  --fullscreen  --window (a window, after --fullscreen)  --mute  --unthrottled\n"
             "  --headless             no window, no sound, as fast as it goes\n"
             "  --frames N             stop after N frames\n"
-            "  --shot-every N:PFX     write PFX<frame>.png every N frames\n"
+            "  --shot-every N:PFX     write PFX<frame>.png every N frames (--shots-from F: from frame F on)\n"
             "  --hash-log FILE        a line per frame with a hash of the game's state\n"
             "  --hash-picture         ... of the picture only (to compare runs whose timing is not the same)\n"
             "  --hash-no-picture      ... of all but the picture (--rollback-test then draws only the frames shown)\n"
@@ -6152,6 +6166,8 @@ bool ParseArgs(int argc, char **argv, port::Options &o) {
             const size_t colon = v.find(':');
             o.presentEvery = strtoull(v.c_str(), nullptr, 10);
             o.presentPrefix = colon == std::string::npos ? "present_" : v.substr(colon + 1);
+        } else if (a == "--shots-from") {
+            o.shotsFrom = strtoull(next(), nullptr, 10);
         } else if (a == "--shot-every") {
             const std::string v = next();
             const size_t colon = v.find(':');
