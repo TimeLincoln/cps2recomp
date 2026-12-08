@@ -784,7 +784,7 @@ struct NetplayTest {
         host.Take(host.links[2], done.out.data(), done.out.size());
         host.viewers.resize(2); // viewers never vote on a player set
         Require(host.SetAgrees(), "all player acknowledgments failed to complete the set");
-        host.setAgreed = NowMs() - 2001;
+        host.setAgreed = NowMs() - Netplay::kSetShownMs - 1;
         Require(!host.Ready(5001) && host.SetFinished() && !host.failed && !host.lost && !host.left,
                 "agreed host set failed to finish normally");
         Require(host.ended == "Left team wins the FT5 set (5-2).", "winning team was reported as a single player");

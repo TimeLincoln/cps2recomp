@@ -693,11 +693,8 @@ inline constexpr Character kHidden[] = {{0x12, "Dark Gallon", "Dark Talbain"},
 inline constexpr uint8_t kDarkGallon = 0x12, kOboroBishamon = 0x19;
 inline constexpr uint32_t kHiddenAtColours = 0x01F7D8, kHiddenShadow = 0x01F8BC;
 inline constexpr const char *kHiddenWords =
-    "Choosing Gallon gives Dark Gallon (whom no code on the board chooses) and choosing Bishamon gives Oboro Bishamon "
-    "(on the board: Start held as he is chosen); a punch chooses their first colours, a kick their second. The \"?\" "
-    "box gives Shadow, who becomes each opponent beaten (on the board: Start five times on it). For player 1, player 2 "
-    "or both; the alternative modes' fighters too. (Also on the board: Start seven times on the box for Marionette, "
-    "and Start held as Phobos or Donovan is chosen for their other way.)";
+    "Gallon gives Dark Gallon and Bishamon gives Oboro Bishamon (punch or kick picks their colours); the \"?\" box gives "
+    "Shadow. For either player, the modes' fighters too.";
 
 // Its Arrange (patched/: the PlayStation 2 collection's, as arcade sets), which this program plays: the sets, the characters
 // it has besides, whether its fights have rules of their own and its stages' animations a table of their own, its own Dark

@@ -319,6 +319,7 @@ private:
     void bind(int player, bool gamepad, int action, SDL_Scancode key, recomp::PadInput input);
     void save_bindings();
     void write_bindings(Slot& slot, const recomp::BindTable& table, const recomp::Bindings& bindings);
+    void bindings_after_game(size_t which);  // (its menu's Set up buttons: what it left is the layout now)
     bool capture(const SDL_Event& event);
 
     // The game file chosen with a gamepad: a list of folders and files in the launcher's own window.
@@ -349,7 +350,8 @@ private:
     void feature_row(float width, const FeatureRow& feature, Set set, Offered offered, SetOffered set_offered);
     template <typename Set, typename Offered, typename SetOffered>
     void feature_list(float width, const std::vector<FeatureRow>& rows, const char* none, Set set, Offered offered, SetOffered set_offered,
-                      bool whole = true);
+                      bool whole = true, bool search_here = true);
+    void feature_search_box(float width);
     void file_card(size_t which, float width);
     // The versions of a game's file to choose from (FileCheck::versions): the one chosen, and choosing one ("": none)
     static std::string file_version_key(const Slot& one) { return std::string(one.about->file_key) + "_version"; }

@@ -178,8 +178,7 @@ void RegisterGame() {
     RegisterBoard();
     game.features.push_back({"free_play", "Game", "Free play", "Start works without a coin (the board's own free play).", kFeatureEnhanced});
     game.features.push_back({"skip_intro", "Game", "Straight to the title",
-                             "When the game starts, and when it is reset, goes straight to the title: the board's start, its warning, "
-                             "the logos and the story are run unseen.",
+                             "Goes straight to the title when the game starts or resets.",
                              0});
     game.features.push_back({"infinite_ships", "Cheats", "Infinite ships", "A player who loses a ship always has another."});
     game.features.push_back({"infinite_bombs", "Cheats", "Infinite force bombs", "A force bomb goes off without being used up."});
