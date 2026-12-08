@@ -17,7 +17,7 @@ ROM=${ROM:-rom/$GAME}
 work=work/$GAME/latency
 mkdir -p "$work"
 stamp=$(date +%Y%m%d-%H%M%S)
-movie=games/$GAME/movies/corners.txt
+movie=${MOVIE:-games/$GAME/movies/corners.txt} # (MOVIE: another game's, for a set with none of its own)
 echo "$GAME: frames from a press to the first picture that shows it (five tries each)"
 for features in "$@"; do
     for press in 10:punch 08:down 01:right; do

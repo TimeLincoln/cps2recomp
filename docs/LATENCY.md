@@ -16,7 +16,8 @@ Both are planned, not built.
 
 Run them from the repository's top, after `make GAME=<id>` (the tools use `build/<id>/<id>` and `rom/<id>`; `BIN=`
 and `ROM=` choose others, such as the installed app's program). Each game needs a `games/<id>/movies/corners.txt`
-that starts training with `training_start`; the fighting games have one.
+that starts training with `training_start`; the fighting games have one (`MOVIE=` takes another game's, for a set that
+has none, such as Vampire Savior Definitive with Vampire Savior's).
 
 ## 1. The game's lag in frames: `lag_search.sh`
 
@@ -153,6 +154,8 @@ off again, to show nothing drifted.
 | Hyper Fighting, on | 2 / 2 / 2 | 46.4 ms (47.4) | 17.4 ms |
 | Vampire Savior, off | 3 / 3 / 3 | 50.4 ms (49.7), again 50.6 ms (50.1) | |
 | Vampire Savior, on | 2 / 2 / 2 | 33.4 ms (32.9) | 17.1 ms |
+| Vampire Savior Definitive, off | 3 / 3 / 3 | not probed | |
+| Vampire Savior Definitive, on | 2 / 2 / 2 | not probed | |
 | Hyper Fighting CSL / CSLR, off | 3 / 3 / 3 | not probed | |
 | Hyper Fighting CSL / CSLR, on | 2 / 2 / 2 | not probed | |
 
@@ -170,7 +173,10 @@ scroll values). How much of the picture is the board's next one:
 | Hyper Fighting CSL | 45% | 40 | 45 (1335) |
 | Hyper Fighting CSLR | 45% | 35 | 101 (1484) |
 | Vampire Savior | 0% | 0 | 917 (3581) |
+| Vampire Savior Definitive | 0% | 0 | 917 (3581) |
 
 In Vampire Savior the rest is Demitri's glow, whose colour the game cycles in the palette every frame; the fighters and
 the stage are the board's next picture. Online, the rollback check passes with it on in Super Turbo, Hyper Fighting
-and Vampire Savior (`FEATURES=one_frame_less GAME=<id> tools/check_rollback.sh 6000`).
+Vampire Savior and Definitive (`FEATURES=one_frame_less GAME=<id> tools/check_rollback.sh 6000`). Definitive's program
+is Vampire Savior's at every place the option uses (its lag search needs `MOVIE=games/vampire_savior/movies/corners.txt`
+and the vsav2 set beside it).

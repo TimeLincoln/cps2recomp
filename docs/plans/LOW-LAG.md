@@ -124,7 +124,7 @@ default (the user, 2026-12-01).
     - What the game puts straight into video memory or the palette between vertical blanks (the floor's row scroll
       table, tile animations, the flag, Vampire Savior's palette-cycled glows) is shown when the board shows it, so it
       can be a frame apart from the sprites and scrolling. Nothing is shown later than on the board.
-    - Next: the other SF2 games, Vampire Savior's other sets (Definitive's program is patched: checked separately), and
+    - Next: the other SF2 games, Vampire Savior's other sets (Definitive done: the same places), and
       the other CPS-2 games (each its own bank, flag and kept values: the steps in docs/LATENCY.md).
 - **With run-ahead:** each frame the latch saves is one frame less that run-ahead has to run, so the cap in part 1
   counts what remains.

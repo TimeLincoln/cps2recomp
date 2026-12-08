@@ -64,8 +64,8 @@ inline constexpr const char *kHiddenWords =
 // (no Arrange: src/vsav.h)
 inline constexpr const char *kArrangeSets = "";
 inline constexpr std::initializer_list<Character> kArrangeRoster = {};
-// One frame less (src/early_picture.cpp, game.cfg's watches): not yet checked in this set's patched program
-inline constexpr bool kOneFrameLess = false;
+// One frame less (src/early_picture.cpp, game.cfg's watches): its program is Vampire Savior's at those places
+inline constexpr bool kOneFrameLess = true;
 inline constexpr bool kArrangeHasRules = false, kOwnStageAnimations = false;
 inline constexpr uint8_t kArrangeDarkGallon = 0;
 inline constexpr uint32_t kArrangeFirstLineOnly = 0, kArrangeFaces[2] = {0, 0};

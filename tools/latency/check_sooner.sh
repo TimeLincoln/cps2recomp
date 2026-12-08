@@ -26,7 +26,7 @@ COUNT=${COUNT:-40}
 work=work/$GAME/latency
 mkdir -p "$work"
 stamp=$(date +%Y%m%d-%H%M%S)
-movie=games/$GAME/movies/corners.txt
+movie=${MOVIE:-games/$GAME/movies/corners.txt} # (MOVIE: another game's, for a set with none of its own)
 end=$((FROM + COUNT + 2))
 for run in off on; do
     features=

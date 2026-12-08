@@ -28,7 +28,7 @@ STATE_FRAME=${STATE_FRAME:-2050}
 work=work/$GAME/latency
 mkdir -p "$work"
 stamp=$(date +%Y%m%d-%H%M%S)
-movie=games/$GAME/movies/corners.txt
+movie=${MOVIE:-games/$GAME/movies/corners.txt} # (MOVIE: another game's, for a set with none of its own)
 [ -x "$BIN" ] || { echo "no program at $BIN: make GAME=$GAME first (or BIN=...)" >&2; exit 1; }
 [ -f "$movie" ] || { echo "no $movie: a movie that starts training (training_start) is needed" >&2; exit 1; }
 

@@ -15,8 +15,8 @@
 // game has just finished (Machine::objectBankShown); and the interrupt hands over the bases and the scroll values as
 // they are now. Nothing is charged of the 68000's time and no block of translated code starts anywhere new (watches:
 // game.cfg's), so the game's logic, timing and slowdown are the board's; what differs in its memory is the values kept
-// for the next vertical blank. Vampire Savior's own program only (family.h's kOneFrameLess): the other games built
-// from these sources have the same scheme elsewhere in theirs.
+// for the next vertical blank. Vampire Savior's program and Definitive's, the same at these places (family.h's
+// kOneFrameLess): the other games built from these sources have the same scheme elsewhere in theirs.
 #include "vsav.h"
 
 #include "../../../machine/machine.h"
