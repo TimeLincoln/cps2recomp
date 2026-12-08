@@ -1014,6 +1014,10 @@ inline constexpr recomp::i18n::Entry kPortuguese[] = {
     {"The host", "O anfitrião"},
     {"The other player", "O outro jogador"},
     {"During an online match, each player's name is along the top of the picture (the name each gave on the launcher's Online page), with a win streak of two or more: this hides them.", "Durante uma partida online, o nome de cada jogador fica no topo da imagem (o nome que cada um deu na página Online do launcher), com uma sequência de duas vitórias ou mais: isto os oculta."},
+    {"A picture of an arcade stick's panel: press the button on your own stick or pad you want for each one as it lights up, so the buttons are set by where they are, whatever they are called or labelled. Then try them; Start keeps them. Kept as the launcher's Controllers page keeps them.", "Uma imagem do painel de um controle arcade: aperte o botão do seu próprio controle que você quer para cada um quando ele acender, assim os botões ficam pela posição, seja qual for o nome ou a etiqueta deles. Depois teste; Start guarda. Guardados como a página Controles do lançador guarda."},
+    {"Not during an online match.", "Não durante uma partida online."},
+    {"Your buttons are set.", "Seus botões estão configurados."},
+    {"Your buttons are as they were.", "Seus botões continuam como estavam."},
 };
 
 } // namespace port

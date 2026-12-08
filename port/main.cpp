@@ -691,6 +691,12 @@ void RegisterPortFeatures() {
                                       "close but not exact.",
                                       0, {"Arcade perfect", "None"}});
     }
+    // (button_setup: frontend_sdl.cpp, recomp-common's button_panel.h)
+    TheGame().commands.push_back({"button_setup", "Game", "Set up buttons",
+                                  "A picture of an arcade stick's panel: press the button on your own stick or pad you want for "
+                                  "each one as it lights up, so the buttons are set by where they are, whatever they are called "
+                                  "or labelled. Then try them; Start keeps them. Kept as the launcher's Controllers page keeps them.",
+                                  nullptr});
     TheGame().features.push_back({"keyboard_only", "Game", "Keyboard only",
                                   "For JoyToKey and other keyboard mappers. Ignore native gamepad buttons, sticks and shortcuts, "
                                   "including the chat button. Your keyboard bindings still work."});
@@ -1695,6 +1701,14 @@ void Port::MenuAct(Menu::Action action) {
         menu.Close();
         return;
     case Menu::Action::Command:
+        if (menu.Command() < TheGame().commands.size() && !strcmp(TheGame().commands[menu.Command()].name, "button_setup")) {
+            if (net) {
+                menu.Note(recomp::i18n::Tr("Not during an online match."));
+            } else {
+                buttonSetupAsked = true; // (over the menu, which stays open: back to it after)
+            }
+            return;
+        }
         RunCommand(menu.Command());
         menu.Close();
         return;
@@ -1729,6 +1743,10 @@ void Port::RunCommand(size_t index) {
     const auto &commands = TheGame().commands;
     if (index < commands.size() && !strcmp(commands[index].name, "online_host")) {
         HostFromMenu();
+        return;
+    }
+    if (index < commands.size() && !strcmp(commands[index].name, "button_setup")) {
+        buttonSetupAsked = !net;
         return;
     }
     if (index < commands.size() && !strcmp(commands[index].name, "crt_picture")) {
