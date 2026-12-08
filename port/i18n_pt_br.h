@@ -825,7 +825,7 @@ inline constexpr recomp::i18n::Entry kPortuguese[] = {
     {"In a training session: the round as it began, with the players where \"Start over at\" says. Backspace or a gamepad's left shoulder does this while playing; the stick held as it is pressed chooses the place (left, right: a corner; down: sides swapped; up: the middle).", "Numa sessão de treino: o round como começou, com os jogadores onde \"Recomeçar em\" diz. Backspace ou o botão de ombro esquerdo do controle fazem isso durante o jogo; o direcional segurado ao apertar escolhe o lugar (esquerda, direita: um canto; baixo: lados trocados; cima: o meio)."},
     {"The fight has no clock and nobody is knocked out. (\"Start\" above switches this on and takes the game to the character choice; Reset ends it.)", "A luta não tem relógio e ninguém é nocauteado. (\"Iniciar\" acima liga isto e leva o jogo à escolha de personagem; Reiniciar termina.)"},
     {"Not affiliated with Capcom.", "Sem vínculo com a Capcom."},
-    {"Finds each game's ROM set in a folder of them, by the set's name (sfa2u.zip or sfa2u.7z, say).", "Encontra o conjunto de ROMs de cada jogo numa pasta com eles, pelo nome do conjunto (sfa2u.zip ou sfa2u.7z, por exemplo)."},
+    {"Finds each game's ROM set in a folder of them, and in the folders inside it, by the set's name (sfa2u.zip or sfa2u.7z, say).", "Encontra o conjunto de ROMs de cada jogo numa pasta com eles, e nas pastas dentro dela, pelo nome do conjunto (sfa2u.zip ou sfa2u.7z, por exemplo)."},
     {"Light punch · Attack/Shot/Punch", "Soco fraco · Ataque/Tiro/Soco"},
     {"Medium punch · Jump/Bomb/Kick", "Soco médio · Pulo/Bomba/Chute"},
     {"Hard punch · Shoot/Special", "Soco forte · Tiro/Especial"},
