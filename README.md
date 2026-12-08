@@ -161,6 +161,9 @@ Linux, the Steam Deck and Windows can play each other.
 - **Other games' stages**: Vampire Savior Definitive, the other Vampire Savior games, the Alpha games and the Street
   Fighter II games can fight on every other fighting game's stages in the collection, as those games show them, their
   music too, the classic CPS-1 Street Fighter IIs' among them. Each needs that game's ROM set.
+  With **Opponent's stages** each match is on one of the opponent's own stages from all those games, in turn: Ryu in
+  Alpha 3 fights you on his Alpha 3, Alpha 2, Alpha, Street Fighter II and Gem Fighter stages
+  ([more](docs/MODES.md#the-stage)).
   <img width="6144" height="4064" alt="vsav-all-stages" src="https://github.com/user-attachments/assets/71327539-0b51-499f-af01-8c0c55448471" />
 
 - **Stage select**: the in-game menu's **Stage** tab puts the fights on the stage you choose, the game's own or

@@ -4,6 +4,11 @@
 
 - **Other games' stages is on the Stage page**, under the Stage choice, instead of Display (Vampire Savior Definitive's
   Darkstalkers' stages too). It is still each player's own online.
+- **Opponent's stages** (on the Stage page): with Stage on the game's choice, each match is fought on one of the
+  opponent's own stages from every fighting game in the collection whose ROM set you have, the game's own among them,
+  the next one each time that character comes up again. Fight Ryu in Alpha 3 and it goes through his Alpha 3, Alpha 2,
+  Alpha, Street Fighter II and Gem Fighter stages. In the Alpha games, Super Turbo, Hyper Street Fighter II, Gem
+  Fighter, Night Warriors, Darkstalkers and the Vampire Savior games. Online it is each player's own.
 
 ## 2.4.0
 

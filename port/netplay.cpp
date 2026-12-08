@@ -155,7 +155,7 @@ namespace {
         if (name == "online_first_to" || name.rfind("widescreen", 0) == 0 || category == "Game" || category == "Board") {
             return Share::Host;
         }
-        if (name == "other_stages" || name == "dstlk_stages") {
+        if (name == "other_stages" || name == "dstlk_stages" || name == "opponent_stages") {
             return Share::Own; // (on the Stage page, but only what is drawn behind the fight: each player's own choice)
         }
         if (category == "Stage") {

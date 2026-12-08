@@ -33,6 +33,13 @@ namespace {
         return Ram8(kPlayersIn) != 0 && Ram16(kMode) == kGameRunning && Ram16(kStep) == kGameMatch && round >= 6 && round <= 0x10;
     }
 
+    // The opponent's name, as the stages' lists name characters: the computer's, or player 2's in a two-player match
+    const char *OpponentName() {
+        const int against = Ram8(Player(0) + kPerson) ? 1 : 0;
+        const uint8_t character = Ram8(Player(against) + kCharacter);
+        return character < kCharacters ? kCharacterNames[character] : nullptr;
+    }
+
     // The stage wanted now, 1 the guests' first (fight/all_guests.h's order); 0 this game's own
     int Wanted() {
         const int stages = guest_stages::Stages();
@@ -47,6 +54,13 @@ namespace {
         }
         if (wanted >= 1 && wanted <= kStages) {
             return 0;
+        }
+        // (the opponent's own: one of its stages in every game, in turn)
+        if (FeatureOn(guest_stages::kOpponentsFeature) && InMatch()) {
+            const int stage = guest_stages::OpponentsStage(OpponentName());
+            if (stage >= 0) {
+                return stage;
+            }
         }
         if (!FeatureOn("other_stages") || !InMatch() || stages == 0) {
             return 0;
@@ -87,6 +101,7 @@ void RegisterStages() {
     host.stageTunes.assign(std::begin(family::kStageTunes), std::end(family::kStageTunes));
     host.wanted = Wanted;
     host.feature = "other_stages";
+    guest_stages::RegisterOpponentsStages();
     guest_stages::Register(host, guests::AllBut(family::kGuestId));
 }
 

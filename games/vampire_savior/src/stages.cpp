@@ -32,6 +32,12 @@ namespace {
         return Ram16(kMode) == 2 && Ram16(kGameStep) == kGameMatch && Ram16(kMatchStep) != kMatchVersus;
     }
 
+    // The opponent's name, as the stages' lists name characters: the computer's, or player 2's in a two-player match
+    const char *OpponentName() {
+        const int against = Ram8(Player(0) + kComputer) ? 0 : 1;
+        return DarkstalkersName(Ram8(Player(against) + kCharacter));
+    }
+
     // The stage wanted now, 1 the guests' first (Darkstalkers' are first: game.cfg's guests); 0 this game's own
     int Wanted() {
         if (BattleMode()) {
@@ -46,7 +52,8 @@ namespace {
         if (wanted >= 1 && wanted <= kStages) {
             return 0;
         }
-        if (!FeatureOn("other_stages") || !InMatch()) {
+        const bool opponents = FeatureOn(guest_stages::kOpponentsFeature);
+        if ((!opponents && !FeatureOn("other_stages")) || !InMatch()) {
             return 0;
         }
         // (not over a stage of this game's whose camera does something of its own at a round's start: the train's arrival
@@ -55,6 +62,13 @@ namespace {
         const int own = Ram16(kStage) / 2;
         if (own == kTrain || own == kFetusOfGod) {
             return 0;
+        }
+        // (the opponent's own: one of its stages in every game, in turn)
+        if (opponents) {
+            const int stage = guest_stages::OpponentsStage(OpponentName());
+            if (stage >= 0 || !FeatureOn("other_stages")) {
+                return stage >= 0 ? stage : 0;
+            }
         }
         // One of theirs, the same for the same match: from the stage the game chose and who is fought there
         const int stages = guest_stages::Stages();
@@ -91,6 +105,7 @@ void RegisterOtherStages() {
     host.stageTunes.assign(std::begin(family::kStageTunes), std::end(family::kStageTunes));
     host.wanted = Wanted;
     host.feature = "other_stages";
+    guest_stages::RegisterOpponentsStages();
     guest_stages::Register(host, guests::AllBut("vampire_savior")); // (fight/all_guests.h: family.h's kMoreStageNames the same)
 }
 
