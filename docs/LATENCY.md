@@ -135,7 +135,7 @@ Vampire Hunter 2 and the USA set too, each family.h giving `kEarlyWriteBases` an
 in all five). Night Warriors is an older
 engine with its own (`games/nwarr/src/early_picture.cpp`: the bank is FF81DF, the pass counts itself in a byte the
 interrupt clears, the kept scroll values come from one routine called inside the interrupt; Darkstalkers' places differ,
-its family.h). Watch an instruction no game.cfg `video_writes` names: the video takes that address's one watch.
+its family.h). Watch an instruction no game.cfg `video_writes` names: the video takes that address's one watch. Street Fighter Alpha, Alpha 2 (with the Zero 2 sets) and Alpha 3 (with Zero 3 Japan) have their own (games/sfa, games/sfa2, games/sfa3: src/early_picture.cpp).
 
 ## Traps
 
@@ -183,6 +183,14 @@ off again, to show nothing drifted.
 | Night Warriors (and Japan), on | 2 / 2 / 2 | not probed | |
 | Darkstalkers (and Japan), off | 3 / 3 / 3 | not probed | |
 | Darkstalkers (and Japan), on | 2 / 2 / 2 | not probed | |
+| Street Fighter Alpha, off | 3 / 3 / 3 | not probed | |
+| Street Fighter Alpha, on | 2 / 2 / 2 | not probed | |
+| Street Fighter Alpha 2, off | 3 / 3 / 3 | not probed | |
+| Street Fighter Alpha 2, on | 2 / 2 / 2 | not probed | |
+| Zero 2 Alpha (Asia, Japan) and Zero 2 (Japan), off | 3 / 3 / 3 | not probed | |
+| Zero 2 Alpha (Asia, Japan) and Zero 2 (Japan), on | 2 / 2 / 2 | not probed | |
+| Street Fighter Alpha 3 and Zero 3 (Japan), off | 3 / 3 / 3 | not probed | |
+| Street Fighter Alpha 3 and Zero 3 (Japan), on | 2 / 2 / 2 | not probed | |
 
 Probes: `STAGE=1 tools/latency/probe.sh ssf2t "" one_frame_less ""`, the same for `sf2hf`, and
 `tools/latency/probe.sh vampire_savior "" one_frame_less ""`. Vampire Savior's punch reaches the screen about 15 ms sooner
@@ -208,6 +216,13 @@ scroll values). How much of the picture is the board's next one:
 | Vampire Savior USA | 0% | 0 | 1063 (3455) |
 | Night Warriors / Night Warriors Japan | 100% | 41 | 0 (1095) |
 | Darkstalkers / Darkstalkers Japan | 23% | 9 | 989 (1955) |
+| Street Fighter Alpha | 97% | 37 | 81 (1150) |
+| Street Fighter Alpha 2 | 56% | 21 | 107 (3404) |
+| Zero 2 Alpha (Asia) | 55% | 21 | 107 (3572) |
+| Zero 2 Alpha (Japan) | 67% | 21 | 123 (3553) |
+| Zero 2 (Japan) | 70% | 24 | 85 (5161) |
+| Street Fighter Alpha 3 | 39% | 18 | 345 (1120) |
+| Zero 3 (Japan) | 37% | 19 | 328 (936) |
 
 In Vampire Savior the rest is Demitri's glow, whose colour the game cycles in the palette every frame; the fighters and
 the stage are the board's next picture. Online, the rollback check passes with it on in Super Turbo, Hyper Fighting
@@ -218,3 +233,17 @@ Night Warriors' every frame is the board's next picture exactly; in Darkstalkers
 cycling (a fighter's outline glow). Definitive's program
 is Vampire Savior's at every place the option uses (its lag search needs `MOVIE=games/vampire_savior/movies/corners.txt`
 and the vsav2 set beside it).
+
+The Alpha games (2026-12-08): every game of them goes from 3 game frames to 2 for a punch, a crouch and a walk, and the
+rollback check passes with it on in all of them. Alpha 2, Zero 2 Alpha (Asia and Japan) and Zero 2 (Japan) share Alpha
+2's sources (`games/sfa2/src/early_picture.cpp`; Zero 2 (Japan)'s code is 4 bytes on from 001150 to the scroll registers'
+writes, which its family.h's list says); Alpha 3 and Zero 3 (Japan) share Alpha 3's (`games/sfa3/src/early_picture.cpp`,
+the same shift); Alpha has its own (`games/sfa/src/early_picture.cpp`: its layers' bases and scroll values are kept
+elsewhere, FFAF50-FFAF66, and its object base is written at once, so the bank, the layers' bases and the scroll values
+are what is held back). In Alpha 97% of the fight frames are exactly the board's next picture. Where Alpha 2 and Alpha
+3 differ, it is a strip of the picture the game does not draw from sprites or the scroll values (Alpha 2: along the
+floor, at the bottom of the stage; Alpha 3: the frames of the bars at the bottom of the picture, alternating every
+other frame), so what is written straight into video memory or the palette, shown when the board shows it (not looked
+into further). `check_sooner.sh` was run with `IGNORE=FF8040-FF8057` (Alpha: `FFAF50-FFAF67`); without it the game is
+also the same at those frames, because the frame's work puts the same values back. Zero 2 Alpha (Asia and Japan) were
+measured with Alpha 2's `corners.txt` (`MOVIE=games/sfa2/movies/corners.txt`; they have none of their own).
