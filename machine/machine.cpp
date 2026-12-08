@@ -301,10 +301,11 @@ void Machine::RunLine() {
         m_blankInterrupt = true;
         UpdateInterruptLevel();
         if (m_cps1) {
-            video.LatchObjectsCps1();
+            const int base = objectBankShown && !cpu.ownHooked ? objectBankShown(*this) : -1;
+            video.LatchObjectsCps1(base);
             if (nativeVideo.Active()) {
                 nativeVideo.frame = frame;
-                nativeVideo.BoardObjectsCps1(native_video::DecodeObjectsCps1(videoRam.data(), cpsA), video.Options());
+                nativeVideo.BoardObjectsCps1(native_video::DecodeObjectsCps1(videoRam.data(), cpsA, base), video.Options(), base);
             }
         } else {
             {   // (the sprite engine's walk of the list it shows, which holds up the 68000's object RAM accesses: M68K::ObjectWait)

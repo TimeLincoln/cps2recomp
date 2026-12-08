@@ -91,6 +91,7 @@ struct Options {
     std::string stateSave, stateLoad; // FRAME:path
     uint64_t frames = 0;       // stop after this many (0: run on)
     uint64_t shotEvery = 0;
+    uint64_t shotsFrom = 0; // --shots-from F: --shot-every's pictures from frame F only
     uint64_t autoSeed = 0;     // --auto: made-up input from this seed
     uint64_t soundTest = 0;    // --sound-test SEED[:EVERY]: every song and command sent to the sound side
     unsigned musicTest = 0;    // --music-test FRAMES: each piece of music on the board in turn

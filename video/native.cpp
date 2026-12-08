@@ -107,9 +107,9 @@ namespace native_video {
         return layers;
     }
 
-    ObjectList DecodeObjectsCps1(const uint8_t *videoRam, const uint16_t *cpsA) {
+    ObjectList DecodeObjectsCps1(const uint8_t *videoRam, const uint16_t *cpsA, int register_) {
         ObjectList list;
-        const uint32_t base = (static_cast<uint32_t>(cpsA[0]) * 256) & ~0x7FFu & 0x3FFFF;
+        const uint32_t base = (static_cast<uint32_t>(register_ >= 0 ? register_ : cpsA[0]) * 256) & ~0x7FFu & 0x3FFFF;
         for (int n = 0; n < 0x400 && base + n * 2 + 1 < 0x30000; n++) {
             list.words[n] = Word(&videoRam[base + n * 2]);
         }
@@ -282,12 +282,12 @@ void NativeVideo::BoardObjects(const native_video::ObjectList &list, const nativ
     }
 }
 
-void NativeVideo::BoardObjectsCps1(const native_video::ObjectList &list, const native_video::PictureOptions &options) {
+void NativeVideo::BoardObjectsCps1(const native_video::ObjectList &list, const native_video::PictureOptions &options, int base) {
     if (!Active()) {
         return;
     }
-    // (the game's list: in video RAM where the game said, as the board takes it)
-    const native_video::ObjectList mine = native_video::DecodeObjectsCps1(videoRam, m_cpsA);
+    // (the game's list: in video RAM where the game said, as the board takes it; or where Machine::objectBankShown says)
+    const native_video::ObjectList mine = native_video::DecodeObjectsCps1(videoRam, m_cpsA, base);
     m_raster.Objects(mine, options);
     m_bank = 0; // (a list given: a CPS-1 has no bank to name)
     if (!checking) {

@@ -114,36 +114,18 @@ default (the user, 2026-12-01).
     its claim is a full frame (16.8 ms) less: 2 frames for movement and 3 for attacks instead of 3 and 4. The game's
     logic and cycles are unchanged; work RAM matches but for the handover's own bytes over 20000 frames. Text sprites,
     tile animations and some palette fades keep the original timing.
-  - **Tried on SSF2T (2026-12-08): a full frame, nearly exact.** (A first try on 2026-12-07 changed only the board
-    model's latch; the picture is drawn by the native video from the game's own writes by default, so it showed nothing.)
-    `games/ssf2t/src/early_picture.cpp`, "One frame less (experimental)", off by default and the host's online:
-    - At the vertical blank, while the game's flip is pending (FF82C8), the board and the native video take the list
-      from the bank it has just finished (FF82C4; `Machine::objectBankShown`, `NativeVideo::TakeList`).
-    - The frame service (001A6C, a watch: no block starts anywhere new, no time charged) takes the scroll values from
-      the cameras. Work RAM matches the board's in every frame but for those kept values (FF805C-FF807D, FF8FF6).
-    - Input lag search (frames from a press to the first changed picture, five tries, a training fight;
-      `CPS2RECOMP_LAG_PRESS` chooses what is held):
-
-      | Held | Off | Sprites only | Scroll only | Both |
-      |---|---|---|---|---|
-      | Light punch | 4 3 3 3 3 | 3 2 2 2 2 | 4 3 3 3 3 | 3 2 2 2 2 |
-      | Walk right | 3 3 1 3 3 | 2 2 1 2 2 | 3 3 1 2 2 | 2 2 1 2 2 |
-      | Walk left | 3 2 1 3 3 | 2 2 1 2 2 | 2 2 1 3 3 | 2 2 1 2 2 |
-
-    - **The test of exactness:** with it on, frame N's picture must be the board's frame N+1. In a training fight
-      about half the frames that change are exact. The rest, by rows:
-      - the floor (rows 162-184): its row scroll table (FF802E's, four, flipped each frame) is filled for the picture
-        after, so the floor is drawn with the newer camera and the older table. The board's next table does not exist
-        yet at that vertical blank: it would have to be worked out from the camera (the fill routine, run ahead or
-        rewritten).
-      - a far layer while the camera moves (the boat's top, the water): likely the raster split's published values
-        (FF8072-807D) or a layer whose kept value has its own formula.
-      - the 2P flag (rows 3-19) and a few background animations (tile animations kept on their own timing).
-      - the attract mode and the screens before the fight: not checked; it should be on only in fights until they are.
-    - **Per game:** the bank and pending bytes and the frame service (a few addresses, likely shared by the games on
-      Capcom's video library), then each picture part the check shows apart (row scroll floors, raster splits, layer
-      animations). The check finds them by itself, so a game is done when it is exact; SSF2T's floor is the first
-      real piece of work, and the SF2 family shares it.
+  - **Done for Super Turbo, Hyper Fighting (and its CSL mods) and Vampire Savior (2026-12-08, PR #680):** "One frame
+    less (experimental)" on the Game page's Input latency page, off by default and the host's online. A frame less in
+    each (the lag search: 3 frames to 2 for a punch, a crouch and a walk), the game the same byte for byte but for the
+    scroll values it keeps, rollback passes. How it works per game, how it is measured (the lag search, the window
+    probe's milliseconds, the check of the picture against the board's next) and the results:
+    [docs/LATENCY.md](../LATENCY.md). (A first try on 2026-12-07 changed only the board model's latch; the picture is
+    drawn by the native video from the game's own writes by default, so it showed nothing.)
+    - What the game puts straight into video memory or the palette between vertical blanks (the floor's row scroll
+      table, tile animations, the flag, Vampire Savior's palette-cycled glows) is shown when the board shows it, so it
+      can be a frame apart from the sprites and scrolling. Nothing is shown later than on the board.
+    - Next: the other SF2 games, Vampire Savior's other sets (Definitive's program is patched: checked separately), and
+      the other CPS-2 games (each its own bank, flag and kept values: the steps in docs/LATENCY.md).
 - **With run-ahead:** each frame the latch saves is one frame less that run-ahead has to run, so the cap in part 1
   counts what remains.
 - **The game's read of the controls:** check in the sims where in its frame each game reads the controls. Most read

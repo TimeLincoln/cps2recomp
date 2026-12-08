@@ -5777,7 +5777,7 @@ void Port::RunFrame() {
             artScan->Frame(frame, scene.width, scene.height, scene.backdrop, layers);
         }
     }
-    if (opt.shotEvery && frame % opt.shotEvery == 0) {
+    if (opt.shotEvery && frame % opt.shotEvery == 0 && frame >= opt.shotsFrom) {
         char shot[512];
         snprintf(shot, sizeof(shot), "%s%06llu.png", opt.shotPrefix.c_str(), static_cast<unsigned long long>(frame));
         std::vector<uint32_t> shown;
@@ -6005,7 +6005,7 @@ void Usage() {
             "  --fullscreen  --window (a window, after --fullscreen)  --mute  --unthrottled\n"
             "  --headless             no window, no sound, as fast as it goes\n"
             "  --frames N             stop after N frames\n"
-            "  --shot-every N:PFX     write PFX<frame>.png every N frames\n"
+            "  --shot-every N:PFX     write PFX<frame>.png every N frames (--shots-from F: from frame F on)\n"
             "  --hash-log FILE        a line per frame with a hash of the game's state\n"
             "  --hash-picture         ... of the picture only (to compare runs whose timing is not the same)\n"
             "  --hash-no-picture      ... of all but the picture (--rollback-test then draws only the frames shown)\n"
@@ -6170,6 +6170,8 @@ bool ParseArgs(int argc, char **argv, port::Options &o) {
             const size_t colon = v.find(':');
             o.presentEvery = strtoull(v.c_str(), nullptr, 10);
             o.presentPrefix = colon == std::string::npos ? "present_" : v.substr(colon + 1);
+        } else if (a == "--shots-from") {
+            o.shotsFrom = strtoull(next(), nullptr, 10);
         } else if (a == "--shot-every") {
             const std::string v = next();
             const size_t colon = v.find(':');

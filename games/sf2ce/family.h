@@ -265,6 +265,11 @@ inline constexpr uint32_t kCameraCopies[] = {0xFF8BC4, 0xFF8CE0};
 inline constexpr uint32_t kRowScrollStep = 0x09DA4C, kBlankInterrupt = 0x0005C6;
 // (none: One frame less is found for Super Turbo's program only so far; src/early_picture.cpp)
 inline constexpr uint32_t kEarlyFrameService = 0;
+// ... the screen's flip byte the frame service turns the stars with (bit 7); the kept split's place (Dee Jay's stage's
+// raster split, 0: none); and on a CPS-1, the object base the vertical blank hands to the video (0: a CPS-2's bank)
+inline constexpr uint32_t kEarlyFlipScreen = 0;
+inline constexpr uint32_t kEarlySplitShift = 0;
+inline constexpr uint32_t kEarlyListBase = 0;
 
 // Dhalsim's stage's elephants (src/elephants.cpp): the two blocks that ask for their sound, 39 (move.w #$39,d0 and a jmp
 // to the sound routine), as an elephant's trumpeting starts, and the first elephant's again at its next step (cmpi.b #1,0x21(a6))
