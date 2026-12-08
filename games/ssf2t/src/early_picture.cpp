@@ -1,22 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tommy McLeroy
 //
-// Stage a frame sooner: an option that shows the stage's scrolling a frame sooner than the board does, with the game
-// itself unchanged.
+// One frame less (work in progress): shows each frame's work a frame sooner than the board does, with the game itself
+// unchanged.
 //
-// The vertical blank's interrupt writes the scroll registers (the frame service, 001A6C) from values it kept at the
-// vertical blank before, not from the cameras as this frame left them: the stage is drawn a frame after the frame that
-// moved the camera. The sprites are not held back so: by the vertical blank both object banks hold the frame's list,
-// so the board takes the newest whichever bank 8040E0 names (checked: latching the other bank changes no picture). So
-// on the board the stage trails the fighters by a frame while the camera moves.
+// The game holds its picture back a frame. Its sprite pass fills the object bank the video is not showing and notes the
+// flip (FF82C4 the bank to hand over, FF82C8 set), but leaves handing the bank to the video (8040E0) to the next vertical
+// blank's interrupt, after the board has taken the list for the next picture; and that interrupt's frame service
+// (001A6C) writes the scroll registers from values kept at the vertical blank before. So both the sprites and the stage
+// are shown two vertical blanks after the frame that made them.
 //
-// On, the frame service takes the scroll values from the cameras as they are before writing them: the stage comes a
-// frame sooner, with the fighters. Nothing is charged of the 68000's time and no block of translated code starts
-// anywhere new (a watch: game.cfg's watches), so the game's logic, timing and slowdown are the board's; what differs in
-// its memory is the kept scroll values.
+// On: at the vertical blank, while a flip is pending, the board (and the native video) take the list from the bank the
+// game has just finished (Machine::objectBankShown); and the frame service takes the scroll values from the cameras as
+// they are. Nothing is charged of the 68000's time and no block of translated code starts anywhere new (a watch:
+// game.cfg's watches), so the game's logic, timing and slowdown are the board's; what differs in its memory is the kept
+// scroll values.
 //
-// From ilitirit-za/ssf2t-decomp (BSD-3-Clause, its commit 9bd8af1, "Frame delay: Reduced"), whose names these are;
-// its other half, handing the object bank over as the sprite pass ends, changes nothing on this board model.
+// Not exact yet (docs/plans/LOW-LAG.md): the floor's row scroll table is filled for the picture after, so the floor
+// is drawn with the newer camera and the older table; a far layer while the camera moves; the 2P flag's animation.
+//
+// From ilitirit-za/ssf2t-decomp (BSD-3-Clause, its commit 9bd8af1, "Frame delay: Reduced"), whose names these are.
 #include "ssf2t.h"
 
 #include "../../../machine/machine.h"
@@ -36,9 +39,19 @@ namespace {
     constexpr uint32_t kFlipScreen = 0xFF8095;   // the screen's flip (bit 7)
     constexpr uint32_t kSplitShift = 0xFF8FF4;   // Dee Jay's stage's split: its shift, and the kept one
     constexpr uint32_t kSplitShiftKept = 0xFF8FF6;
+    constexpr uint32_t kBank = 0xFF82C4;         // the object bank the game will hand over next
+    constexpr uint32_t kFlipPending = 0xFF82C8;  // its banks flipped and the bank not handed over yet
 
     bool On() {
-        return FeatureOn("stage_sooner");
+        return FeatureOn("one_frame_less");
+    }
+
+    // The vertical blank's list: the bank the game has just finished, while it has yet to hand it over
+    int BankShown(Machine &m) {
+        if (!On() || !m.Read8(kFlipPending)) {
+            return -1;
+        }
+        return m.Read16(kBank) & 1;
     }
 
     // The frame service's start: the values it writes to the scroll registers, from the cameras as they are
@@ -70,12 +83,14 @@ void RegisterEarlyPicture() {
     if (family::kEarlyFrameService == kNoPlace) {
         return;
     }
+    Machine::objectBankShown = BankShown;
     AddWatch(family::kEarlyFrameService, "EarlyFrameService", FrameService);
     // (online and in match replays the host's for both: the kept scroll values are the game's memory)
-    TheGame().features.push_back({"stage_sooner", "Game", "Stage a frame sooner (experimental)",
-                                  "The board draws the stage's scrolling a frame after the fighters' moves. On, the stage "
-                                  "scrolls in the same frame: a frame less lag when a move scrolls the screen. The game plays "
-                                  "exactly the same. Online, the host's for both.",
+    TheGame().features.push_back({"one_frame_less", "Game", "One frame less (experimental)",
+                                  "The game holds each frame's picture back a frame before the board shows it. On, it is shown "
+                                  "at once: a frame (16.8 ms) less input lag, and the game plays exactly the same. Not finished: "
+                                  "the floor, a far background layer and the flags can be a frame apart while the screen "
+                                  "scrolls. Online, the host's for both.",
                                   kFeatureOwn});
 }
 

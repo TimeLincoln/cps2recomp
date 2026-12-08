@@ -264,7 +264,7 @@ inline constexpr uint32_t kCameraCopies[] = {0xFF8BC4, 0xFF8CE0};
 // The row scroll's buffer moved on (src/row_scroll.cpp): the game's andi.b #$30,$FF802F, after the addi.b #$10 that leaves
 // it 0x40 for one instruction; and the vertical blank's interrupt, which hands $FF802E to the board (800108)
 inline constexpr uint32_t kRowScrollStep = 0x09F59A, kBlankInterrupt = 0x0005C6;
-// (none: Stage a frame sooner is found for Super Turbo's program only so far; src/early_picture.cpp)
+// (none: One frame less is found for Super Turbo's program only so far; src/early_picture.cpp)
 inline constexpr uint32_t kEarlyFrameService = 0;
 
 // Dhalsim's stage's elephants (src/elephants.cpp): the two blocks that ask for their sound, 39 (move.w #$39,d0 and a jmp

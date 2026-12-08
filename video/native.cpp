@@ -233,6 +233,21 @@ void NativeVideo::GameWrites(M68K &c, uint32_t address, uint16_t value, bool byt
     }
 }
 
+void NativeVideo::TakeList(const uint8_t *bank, const uint8_t *second, const uint8_t *extra) {
+    if (m_bank < 0) {
+        return; // (before the game's first list)
+    }
+    for (int n = 0; n < native_video::kObjectWords; n++) {
+        m_list[n] = static_cast<uint16_t>((bank[n * 2] << 8) | bank[n * 2 + 1]);
+    }
+    for (int n = 0; second && n < native_video::kObjectWords; n += 4) {
+        m_list[n + 1] = native_video::WithSecondHalf(m_list[n + 1], second[n / 4]);
+    }
+    if (extra && objectsFromExtra) {
+        memcpy(m_listExtra, extra, sizeof(m_listExtra));
+    }
+}
+
 void NativeVideo::BoardObjects(const native_video::ObjectList &list, const native_video::PictureOptions &options) {
     if (!Active()) {
         return;

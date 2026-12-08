@@ -138,6 +138,9 @@ public:
 
     // The board's side: what the board did
     void BoardPalette(const native_video::PaletteUpload &upload);
+    // The game's side's list taken from a bank now, not when the game names it (Machine::objectBankShown): `second`, a
+    // CPS+'s bits of it, and `extra`, which entries are drawn from another set's graphics, or null
+    void TakeList(const uint8_t *bank, const uint8_t *second, const uint8_t *extra);
     void BoardObjects(const native_video::ObjectList &list, const native_video::PictureOptions &options);
     void BoardLayers(const native_video::Layers &layers, int line);
     // ... a CPS-1's object list, from video RAM where its register says

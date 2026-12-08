@@ -195,6 +195,12 @@ public:
     // another machine to draw it from them, NativeVideo::LastFrame and DrawFrame: a guest board's stage, drawn by the
     // game showing it; still drawn while the records are checked against it)
     bool ownPicture = true;
+    // The object bank the vertical blank takes the list for the next picture from, as a game's sources choose it (-1, or
+    // no function: the one the board shows, 8040E0's): for an option that shows the list the game has just finished a
+    // frame before the game hands it over (games/ssf2t/src/early_picture.cpp). Only the picture (the board's and the
+    // native video's): the game's writes and the sprite engine's timing keep the board's bank. Not asked on another
+    // game's board run beside the game's (runtime/guest.h).
+    static int (*objectBankShown)(Machine &machine);
     Eeprom eeprom;
 
     // Memory, as bytes in the 68000's order
