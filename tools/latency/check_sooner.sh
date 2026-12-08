@@ -13,7 +13,8 @@
 #
 # IGNORE: the work RAM the option is meant to change (hex ranges, FROM-TO,...), left out of 1: One frame less's
 # kept values are Super Turbo's FF805C-FF807D,FF8FF6-FF8FF7; Hyper Fighting's FF805C-FF8071; Vampire Savior's
-# FF8040-FF8057 (each game's early_picture.cpp).
+# FF8040-FF8057; World Warrior's FF8060-FF8075; Hyper Street Fighter II's FF8054-FF806D; Super's FF805C-FF807D,FF8EF6-FF8EF7
+# (each game's early_picture.cpp, docs/LATENCY.md).
 #
 #   [FEATURE=one_frame_less] [IGNORE=...] [FROM=3000] [COUNT=40] tools/latency/check_sooner.sh GAME
 set -eu

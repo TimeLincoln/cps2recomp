@@ -28,6 +28,7 @@ void RegisterColours(); // colours.cpp
 void RegisterStages();  // stages.cpp
 void RegisterChoosing(); // choosing.cpp
 void RegisterWidescreen(); // widescreen.cpp
+void RegisterEarlyPicture(); // early_picture.cpp
 void WidescreenBeforeFrame(Machine &machine);
 void WidescreenState(Archive &ar);
 bool WidePlay();
@@ -50,6 +51,7 @@ void RegisterGame() {
     RegisterTitle();
     RegisterBoard();
     RegisterMusic();
+    RegisterEarlyPicture();
     TheGame().beforeFrame = [](Machine &machine) {
         BoardBeforeFrame(machine);
         ChoosingBeforeFrame(machine);

@@ -21,6 +21,10 @@
 // after the board has taken the list, and the scroll registers from values kept the vertical blank before. On, the
 // board takes the list from the kept base (family.h's kEarlyListBase), and the frame service is the same as above.
 //
+// The rest of the family (Super, Super Turbo's USA set, World Warrior and the Champion Edition sets) are each their own
+// build of the program, with the same scheme at their own addresses and, in World Warrior, the variables four bytes on
+// (family.h's kEarlyShift).
+//
 // What the game puts straight into the board's video memory or palette between vertical blanks (the floor's row
 // scroll table, filled for the picture after; tile animations; the 2P flag) is shown when the board shows it, so for
 // a frame it can be a frame apart from the sprites and the scrolling, which are the board's next picture. How it is
@@ -36,13 +40,14 @@ namespace cps2recomp {
 namespace {
     using namespace ssf2t;
 
-    // Work RAM (A5 = FF8000)
-    constexpr uint32_t kLayer1CamX = 0xFF8032;   // the three layers' cameras, x then y: 8032 to 803C
-    constexpr uint32_t kStar1XBase = 0xFF803E;   // the stars' places: 803E to 8044
-    constexpr uint32_t kRowScrollCamY = 0xFF8046;
-    constexpr uint32_t kScroll1X = 0xFF805C;     // the kept scroll values, x then y: 805C to 8066
-    constexpr uint32_t kStar1X = 0xFF8068;       // the kept stars: 8068 to 806E
-    constexpr uint32_t kRowScrollOffset = 0xFF8070;
+    // Work RAM (A5 = FF8000), as Super Turbo has it: World Warrior's cameras and kept values sit 4 bytes above
+    // (family.h's kEarlyShift)
+    constexpr uint32_t kLayer1CamX = 0xFF8032 + family::kEarlyShift; // the three layers' cameras, x then y: 8032 to 803C
+    constexpr uint32_t kStar1XBase = 0xFF803E + family::kEarlyShift; // the stars' places: 803E to 8044
+    constexpr uint32_t kRowScrollCamY = 0xFF8046 + family::kEarlyShift;
+    constexpr uint32_t kScroll1X = 0xFF805C + family::kEarlyShift; // the kept scroll values, x then y: 805C to 8066
+    constexpr uint32_t kStar1X = 0xFF8068 + family::kEarlyShift; // the kept stars: 8068 to 806E
+    constexpr uint32_t kRowScrollOffset = 0xFF8070 + family::kEarlyShift;
     constexpr uint32_t kBank = 0xFF82C4;         // the object bank the game will hand over next
     constexpr uint32_t kFlipPending = 0xFF82C8;  // its banks flipped and the bank not handed over yet
 

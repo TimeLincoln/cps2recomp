@@ -33,6 +33,7 @@ void CourtBeforeFrame(Machine &machine);
 void RegisterBattle(); // battle.cpp
 void ChoosingBeforeFrame(Machine &machine);
 void RegisterTag(); // tag.cpp
+void RegisterEarlyPicture(); // early_picture.cpp
 void TagState(Archive &ar);
 void RegisterCrossFever(); // crossfever.cpp
 void CrossFeverInputs(const uint16_t *players);
@@ -73,6 +74,7 @@ void RegisterGame() {
     RegisterTitle();
     RegisterBoard();
     RegisterMusic();
+    RegisterEarlyPicture();
     TheGame().beforeFrame = [](Machine &machine) {
         CrossFeverInputs(machine.players);
         tag::BeforeFrame(machine);

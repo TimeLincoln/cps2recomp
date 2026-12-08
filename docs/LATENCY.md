@@ -121,9 +121,23 @@ the next vertical blank be worked out now. It needs, per game:
    but for the kept values, and only animations or palette cycling apart; `tools/check_rollback.sh` with
    `FEATURES=one_frame_less` should pass. Then measure it with `probe.sh`.
 
-The SF2 family share Super Turbo's code (`games/ssf2t/src/early_picture.cpp`, with each game's addresses in its
-`family.h`: `kEarlyFrameService`, `kEarlyFlipScreen`, `kEarlySplitShift`, `kEarlyListBase`); Vampire Savior has its own
-(`games/vampire_savior/src/early_picture.cpp`).
+Where each game's code is, and the `IGNORE` ranges for `check_sooner.sh` (the kept values; "none" where the game works
+the same values out again after its writes, so its memory is the same without IGNORE):
+
+| Games | Code (`src/early_picture.cpp` of) | Places from | IGNORE |
+|---|---|---|---|
+| Super Turbo, its USA set, Super | `games/ssf2t` | each `family.h`: `kEarlyFrameService`, `kEarlyFlipScreen`, `kEarlySplitShift` | FF805C-FF807D and the split's copy (Super Turbo FF8FF6-FF8FF7, Super FF8EF6-FF8EF7) |
+| Hyper Fighting (and CSL, CSLR), Champion Edition (3 sets) | `games/ssf2t` | `family.h`, and `kEarlyListBase`: the CPS-1 object base FF8026, flipped by `bchg #7,0x27(a5)` | FF805C-FF8071 |
+| World Warrior | `games/ssf2t` | `family.h`; base FF802A; `kEarlyShift` 4 (its cameras and kept values sit 4 bytes on); the frame service is the subroutine at 001736, which writes the registers before it works the new values out | FF8060-FF8075 |
+| Hyper Street Fighter II | `games/hsf2` (no stars) | the file | FF8054-FF806D |
+| Vampire Savior, Definitive, Vampire Savior 2, Vampire Hunter 2, USA | `games/vampire_savior` | each `family.h`: `kEarlyWriteBases`, `kEarlyFrameService` (the same places in all five) | FF8040-FF8057 |
+| Night Warriors, Vampire Hunter (Japan), Darkstalkers (and Japan) | `games/nwarr` (an older engine: the pass counts itself in a byte the interrupt clears) | each `family.h` | none |
+| Alpha, Alpha 2 (and the Zero 2 sets), Alpha 3 (and Zero 3 Japan) | `games/sfa`, `games/sfa2`, `games/sfa3` | the files; the Japanese and Asian sets' places in their `family.h` | FF8040-FF8057 (Alpha: FFAF50-FFAF67) |
+| X-Men: COTA, Marvel Super Heroes, XvSF, MSHvSF, MvC (and their Japanese sets) | `games/xmcota`, `msh`, `xmvsf`, `mshvsf`, `mvsc` | the files; the Japanese sets' places in their `family.h` | none |
+| Super Gem Fighter Mini Mix | `games/pocket_fighter` | the file | FF8044-FF805B |
+| Cyberbots (and Japan) | `games/cybots` | the file | FF804C-FF8057,FF805A-FF8065 |
+
+Not done: the Slam Masters games (left out on purpose) and the games that aren't fighting games.
 
 ## Traps
 
@@ -158,8 +172,41 @@ off again, to show nothing drifted.
 | Vampire Savior, on | 2 / 2 / 2 | 33.4 ms (32.9) | 17.1 ms |
 | Vampire Savior Definitive, off | 3 / 3 / 3 | not probed | |
 | Vampire Savior Definitive, on | 2 / 2 / 2 | not probed | |
+| Super Gem Fighter Mini Mix, off | 3 / 3 / 3 | not probed | |
+| Super Gem Fighter Mini Mix, on | 2 / 2 / 2 | not probed | |
+| Cyberbots (and Japan), off | 3 / 3 / 3 | not probed | |
+| Cyberbots (and Japan), on | 2 / 2 / 2 | not probed | |
 | Hyper Fighting CSL / CSLR, off | 3 / 3 / 3 | not probed | |
 | Hyper Fighting CSL / CSLR, on | 2 / 2 / 2 | not probed | |
+| Super Turbo (USA, ssf2tur1), off / on | 3 / 3 / 3, 2 / 2 / 2 | not probed | |
+| Super Street Fighter II, off / on | 3 / 3 / 3, 2 / 2 / 2 | not probed | |
+| Champion Edition (sf2ce, sf2cej, sf2cejc), off / on | 3 / 3 / 3, 2 / 2 / 2 | not probed | |
+| World Warrior, off / on | 3 / 3 / 3, 2 / 2 / 2 | not probed | |
+| Hyper Street Fighter II, off / on | 3 / 3 / 3, 2 / 2 / 2 | not probed | |
+| Vampire Savior 2, Vampire Hunter 2, Vampire Savior USA, off | 3 / 3 / 3 | not probed | |
+| Vampire Savior 2, Vampire Hunter 2, Vampire Savior USA, on | 2 / 2 / 2 | not probed | |
+| Night Warriors (and Japan), off | 3 / 3 / 3 | not probed | |
+| Night Warriors (and Japan), on | 2 / 2 / 2 | not probed | |
+| Darkstalkers (and Japan), off | 3 / 3 / 3 | not probed | |
+| Darkstalkers (and Japan), on | 2 / 2 / 2 | not probed | |
+| Street Fighter Alpha, off | 3 / 3 / 3 | not probed | |
+| Street Fighter Alpha, on | 2 / 2 / 2 | not probed | |
+| Street Fighter Alpha 2, off | 3 / 3 / 3 | not probed | |
+| Street Fighter Alpha 2, on | 2 / 2 / 2 | not probed | |
+| Zero 2 Alpha (Asia, Japan) and Zero 2 (Japan), off | 3 / 3 / 3 | not probed | |
+| Zero 2 Alpha (Asia, Japan) and Zero 2 (Japan), on | 2 / 2 / 2 | not probed | |
+| Street Fighter Alpha 3 and Zero 3 (Japan), off | 3 / 3 / 3 | not probed | |
+| Street Fighter Alpha 3 and Zero 3 (Japan), on | 2 / 2 / 2 | not probed | |
+| X-Men vs. Street Fighter (and Japan, Japan 960910), off | 3 / 3 / 3 | not probed | |
+| X-Men vs. Street Fighter (and Japan, Japan 960910), on | 2 / 2 / 2 | not probed | |
+| Marvel Super Heroes vs. Street Fighter (and Japan), off | 3 / 3 / 3 | not probed | |
+| Marvel Super Heroes vs. Street Fighter (and Japan), on | 2 / 2 / 2 | not probed | |
+| Marvel vs. Capcom, off | 3 / 3 / 3 | not probed | |
+| Marvel vs. Capcom, on | 2 / 2 / 2 | not probed | |
+| Marvel Super Heroes (and Japan), off | 3 / 3 / 3 | not probed | |
+| Marvel Super Heroes (and Japan), on | 2 / 2 / 2 | not probed | |
+| X-Men: Children of the Atom, off | 3 / 3 / 3 | not probed | |
+| X-Men: Children of the Atom, on | 2 / 2 / 2 | not probed | |
 
 Probes: `STAGE=1 tools/latency/probe.sh ssf2t "" one_frame_less ""`, the same for `sf2hf`, and
 `tools/latency/probe.sh vampire_savior "" one_frame_less ""`. Vampire Savior's punch reaches the screen about 15 ms sooner
@@ -176,9 +223,72 @@ scroll values). How much of the picture is the board's next one:
 | Hyper Fighting CSLR | 45% | 35 | 101 (1484) |
 | Vampire Savior | 0% | 0 | 917 (3581) |
 | Vampire Savior Definitive | 0% | 0 | 917 (3581) |
+| Super Turbo (USA) | 40% | 27 | 219 (2074) |
+| Super Street Fighter II | 35% | 34 | 88 (3738) |
+| Champion Edition (and its two Japanese sets) | 65% | 41 | 0 (3749) |
+| World Warrior | 53% | 35 | 29 (4491) |
+| Hyper Street Fighter II | 69% | 41 | 0 (1452) |
+| Vampire Savior 2 / Vampire Hunter 2 | 0% | 0 | 988 (3705) |
+| Vampire Savior USA | 0% | 0 | 1063 (3455) |
+| Night Warriors / Night Warriors Japan | 100% | 41 | 0 (1095) |
+| Darkstalkers / Darkstalkers Japan | 23% | 9 | 989 (1955) |
+| Street Fighter Alpha | 97% | 37 | 81 (1150) |
+| Street Fighter Alpha 2 | 56% | 21 | 107 (3404) |
+| Zero 2 Alpha (Asia) | 55% | 21 | 107 (3572) |
+| Zero 2 Alpha (Japan) | 67% | 21 | 123 (3553) |
+| Zero 2 (Japan) | 70% | 24 | 85 (5161) |
+| Street Fighter Alpha 3 | 39% | 18 | 345 (1120) |
+| Zero 3 (Japan) | 37% | 19 | 328 (936) |
+| Super Gem Fighter Mini Mix | 100% | 41 | 0 (1075) |
+| Cyberbots, Cyberbots Japan | 100% | 41 | 0 (1796) |
 
 In Vampire Savior the rest is Demitri's glow, whose colour the game cycles in the palette every frame; the fighters and
 the stage are the board's next picture. Online, the rollback check passes with it on in Super Turbo, Hyper Fighting
+Vampire Savior and Definitive, and in Vampire Savior 2, Vampire Hunter 2, the USA set, Night Warriors, Darkstalkers and
+the two Japanese sets (`FEATURES=one_frame_less GAME=<id> tools/check_rollback.sh 6000`). In Vampire Savior 2, Vampire
+Hunter 2 and the USA set the rest is the same glow (their lag search needs the same `MOVIE=`, the USA set has its own).
+Night Warriors' every frame is the board's next picture exactly; in Darkstalkers the rest is the same kind of palette
+cycling (a fighter's outline glow). Definitive's program
+| X-Men vs. Street Fighter | 94% | 35 | 136 (2827) |
+| X-Men vs. Street Fighter Japan, Japan 960910 | 99% | 41 | 0 (1942, 1934) |
+| Marvel Super Heroes vs. Street Fighter, and Japan | 35% | 41 | 0 (1622) |
+| Marvel vs. Capcom | 90% | 41 | 0 (967) |
+| Marvel Super Heroes, and Japan | 91% | 38 | 190 (18558) |
+| X-Men: Children of the Atom | 73% | 24 | 718 (17571) |
+
+In Vampire Savior the rest is Demitri's glow, whose colour the game cycles in the palette every frame; the fighters and
+the stage are the board's next picture. The Marvel games (the lag search's tries after the first agree; the first can be a frame more while the fight settles,
+and one Children of the Atom try landed in a move and read 8) share Capcom's later engine, in three sets of sources:
+X-Men vs. Street Fighter's (`games/xmvsf/src/early_picture.cpp`, with the Japanese sets' places in their `family.h`:
+`kEarlyBases`, `kEarlyPalette`, `kEarlyModeFlag`), Marvel Super Heroes vs. Street Fighter's and Marvel vs. Capcom's (the
+same code with their own variables; Marvel vs. Capcom's jump table names other indexes for the second and third way),
+and Marvel Super Heroes' and Children of the Atom's, an older version of it. In all of them the interrupt's frame work
+writes the layers' bases, the palette base and the scroll registers from values kept a vertical blank before, then
+works out the next from the cameras; the option works them out first, and the same sums run again at the end of the
+routine, so the game's memory after the interrupt is the same without any `IGNORE`. The watch cannot go on the routine's
+own first instruction (it is in `video_writes`), so it is on the call to it. The percentage is over the whole run
+from frame 1500, which includes the character select and the pictures before the fight: in Marvel Super Heroes vs.
+Street Fighter the select screen's flashing background pattern (drawn straight into video memory) is a frame apart, so
+the whole run reads 35% while the fight itself is exact (from frame 5500: 72% of the run, 101 of 101 frames exact in
+the fight). The frames that are not exact in Marvel Super Heroes and Children of the Atom are their stages' own
+animation (a sweeping light, water): Children of the Atom's moves along the stage at 5-frame steps. The tag modes
+(`tag_team=2`) show the same two frames of lag. Rollback with the option on passes in all of them.
+
+Online, the rollback check passes with it on in Super Turbo, Hyper Fighting
 Vampire Savior and Definitive (`FEATURES=one_frame_less GAME=<id> tools/check_rollback.sh 6000`). Definitive's program
 is Vampire Savior's at every place the option uses (its lag search needs `MOVIE=games/vampire_savior/movies/corners.txt`
 and the vsav2 set beside it).
+
+The Alpha games (2026-12-08): every game of them goes from 3 game frames to 2 for a punch, a crouch and a walk, and the
+rollback check passes with it on in all of them. Alpha 2, Zero 2 Alpha (Asia and Japan) and Zero 2 (Japan) share Alpha
+2's sources (`games/sfa2/src/early_picture.cpp`; Zero 2 (Japan)'s code is 4 bytes on from 001150 to the scroll registers'
+writes, which its family.h's list says); Alpha 3 and Zero 3 (Japan) share Alpha 3's (`games/sfa3/src/early_picture.cpp`,
+the same shift); Alpha has its own (`games/sfa/src/early_picture.cpp`: its layers' bases and scroll values are kept
+elsewhere, FFAF50-FFAF66, and its object base is written at once, so the bank, the layers' bases and the scroll values
+are what is held back). In Alpha 97% of the fight frames are exactly the board's next picture. Where Alpha 2 and Alpha
+3 differ, it is a strip of the picture the game does not draw from sprites or the scroll values (Alpha 2: along the
+floor, at the bottom of the stage; Alpha 3: the frames of the bars at the bottom of the picture, alternating every
+other frame), so what is written straight into video memory or the palette, shown when the board shows it (not looked
+into further). `check_sooner.sh` was run with `IGNORE=FF8040-FF8057` (Alpha: `FFAF50-FFAF67`); without it the game is
+also the same at those frames, because the frame's work puts the same values back. Zero 2 Alpha (Asia and Japan) were
+measured with Alpha 2's `corners.txt` (`MOVIE=games/sfa2/movies/corners.txt`; they have none of their own).

@@ -11,7 +11,7 @@ It has everything the other fighting games here have: a full **training mode** (
 meter, input display, combo and stun readouts, a dummy that records, replays and guards), the **alternative modes**
 (attract mode, the stage and model viewers, survival, endless battle, ring out), **widescreen**, **custom colours**
 with a colour editor, the **hidden characters** with no code, and the features every game shares: free play, straight
-to the title, the board's operator settings, cheats, save states, run-ahead, the board's speed, a custom soundtrack.
+to the title, the board's operator settings, cheats, save states, run-ahead, One frame less (16 ms less lag), the board's speed, a custom soundtrack.
 
 > **Beta.** The game plays from start to ending and its code is checked instruction by instruction, but it has
 > been played on few machines and controllers yet. Expect rough edges, and please
@@ -74,6 +74,8 @@ block is checked against an interpreter of the same program ([how it was made](P
   [More →](../../docs/TIMING.md)
 - **Run-ahead** (Game page): what you press seen a frame or two sooner than on the board, with the game running
   exactly as without it.
+- **One frame less** (experimental, Game page, Input latency): the picture the game holds back a frame shown at once,
+  16 ms less lag with the game exactly the same ([how it is measured](../../docs/LATENCY.md)).
 - **A custom soundtrack**: your own music in place of the board's, with the board's sound effects and voices: a
   folder of music plays as a playlist (in order or shuffled), or files named for the game's songs replace those
   songs. The `songs.txt` the game writes in the soundtrack folder names the music: each character's theme, the
