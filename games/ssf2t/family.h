@@ -131,6 +131,10 @@ inline constexpr uint32_t kCameraCopies[] = {0xFF8ED4, 0xFF8FEA, 0xFF8FEC, 0xFF8
 // (none: this game's row scroll buffer is not moved in two steps; src/row_scroll.cpp)
 inline constexpr uint32_t kRowScrollStep = 0, kBlankInterrupt = 0;
 
+// Stage a frame sooner (src/early_picture.cpp): the vertical blank's frame service, a watch (game.cfg's watches), not a
+// hook: the game's blocks are the same with it
+inline constexpr uint32_t kEarlyFrameService = 0x001A6C;
+
 // Dhalsim's stage's elephants (src/elephants.cpp): where an elephant asks for its trumpet, after the random draw and the
 // registers put by (jsr 007D24's), and past the request, where they are taken back (jsr 007D3A's)
 inline constexpr uint32_t kElephantSound1 = 0x02AE50, kElephantSound2 = 0, kElephantSoundSkip = 0x02AE7A;

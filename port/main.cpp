@@ -4155,7 +4155,10 @@ void Port::LagMeasure() {
     int found = 0;
     for (int n = 0; n < Lag::kFrames; n++) {
         memset(machine->players, 0, sizeof(machine->players));
-        machine->players[0] = held ? kPunch1 : 0;
+        // (CPS2RECOMP_LAG_PRESS=HEX: what is held instead of the light punch, say a direction, for measuring that)
+        static const char *const pressEnv = getenv("CPS2RECOMP_LAG_PRESS");
+        static const uint16_t press = pressEnv ? static_cast<uint16_t>(strtoul(pressEnv, nullptr, 16)) : kPunch1;
+        machine->players[0] = held ? press : 0;
         if (game.beforeFrame) {
             game.beforeFrame(*machine);
         }
