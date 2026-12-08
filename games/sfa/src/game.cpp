@@ -14,6 +14,7 @@ void CoinsFrame(Machine &machine);
 void RegisterCheats(); // cheats.cpp
 void CheatsState(Archive &ar);
 void RegisterTitle(); // title.cpp
+void RegisterEarlyPicture(); // early_picture.cpp
 void RegisterBoard(); // board.cpp
 void BoardState(Archive &ar);
 void RegisterMusic(); // music.cpp
@@ -51,6 +52,7 @@ void RegisterGame() {
     RegisterCoins();
     RegisterCheats();
     RegisterTitle();
+    RegisterEarlyPicture();
     RegisterBoard();
     RegisterMusic();
     TheGame().beforeFrame = [](Machine &machine) {

@@ -14,7 +14,7 @@ as each attack needs, Alpha counters, techs throws, recovers in the air, rises q
 **alternative modes** (attract mode, the stage and model viewers, survival, endless battle, ring out, and the tag team
 battle with its Marvel-style tag style), **widescreen**, **custom colours** with a colour editor, the **hidden
 characters** with no code (Balrog, Juni and Juli), and the features every game shares: free play, straight to the
-title, the board's operator settings, cheats, save states, run-ahead, the board's speed, a custom soundtrack.
+title, the board's operator settings, cheats, save states, run-ahead, One frame less (16 ms less lag), the board's speed, a custom soundtrack.
 
 **[Get started: download it and play →](#playing)**
 
@@ -80,6 +80,8 @@ checked against an interpreter of the same program ([how it was made](PROGRESS.m
   [More →](../../docs/TIMING.md)
 - **Run-ahead** (Game page): what you press seen a frame or two sooner than on the board, with the game running
   exactly as without it.
+- **One frame less** (experimental, Game page, Input latency): the picture the game holds back a frame shown at once,
+  16 ms less lag with the game exactly the same ([how it is measured](../../docs/LATENCY.md)).
 - **A custom soundtrack**: your own music in place of the board's, with the board's sound effects and voices: a folder
   of music plays as a playlist (in order or shuffled), or files named for the game's songs replace those songs. The
   `songs.txt` the game writes in the soundtrack folder names its music: each character's theme, the ladder's last
