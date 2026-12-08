@@ -34,6 +34,12 @@ inline constexpr uint32_t kInFight = 3;
 inline constexpr uint8_t kInFightValue = 2;
 // What a player handed to the computer mid-fight is given first (training.cpp): its scripts (enough here)
 inline constexpr uint32_t kComputerStarts = 0x068CFC;
+// One frame less (src/early_picture.cpp, game.cfg's watches): the interrupt's instruction before its first write to the
+// registers the scroll values and the palette base are kept for (not one that game.cfg's video_writes names: the video
+// takes that address's watch), and the frame work's start (the stars' values); the object bank the sprite pass flips and
+// the byte that counts the pass until the interrupt hands the bank over (work RAM). 0: not found
+inline constexpr uint32_t kEarlyScrollWrites = 0x00083C, kEarlyFrameService = 0x004B1A;
+inline constexpr uint32_t kEarlyBank = 0xFF81DF, kEarlyPending = 0xFFF532;
 // Where the computer's play runs for a player (A6) apart from the player's step, which that check goes before too (0:
 // none; Darkstalkers' 033A80 and 033A9A run it for each player)
 inline constexpr uint32_t kComputerPlays = 0, kComputerPlays2 = 0;
