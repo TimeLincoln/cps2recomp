@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Training with one set of controls chooses player 2's speed too** in Marvel vs. Capcom and Marvel Super Heroes vs.
+  Street Fighter: player 1's controls now pick Normal or Turbo for player 2, instead of the box waiting for player 2's
+  controls or running out.
 - **Other games' stages is on the Stage page**, under the Stage choice, instead of Display (Vampire Savior Definitive's
   Darkstalkers' stages too). It is still each player's own online.
 - **Opponent's stages** (on the Stage page): with Stage on the game's choice, each match is fought on one of the
