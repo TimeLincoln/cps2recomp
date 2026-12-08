@@ -31,11 +31,13 @@ namespace {
     constexpr uint32_t kFlipNoted = 0xFF8095; // set by the sprite pass's flip, cleared by the interrupt's frame work
     constexpr uint32_t kBasesNext = 0xFF8018; // the layers' bases and the palette's, as the game sets them: 8018 to 8020
     constexpr uint32_t kBasesKept = 0xFF8040; // ... as the interrupt writes them to the registers: 8040 to 8048
+    constexpr uint32_t kBasesReset = 0xFF80A9; // set: the bases go back to the game's first ones before the writes
     constexpr uint32_t kCameras = 0xFF8022;   // the three layers' cameras, x then y (8022 to 802C), and the row scroll's y (802E)
     constexpr uint32_t kScrollsKept = 0xFF804A; // the scroll registers' values, x then y (804A to 8054), and the row scroll's (8056)
 
-    // Where the interrupt writes the bases (move.w 0x40(a5),$804102) and the frame service begins
-    constexpr uint32_t kWriteBases = 0x001288, kFrameService = 0x00161A;
+    // Where the interrupt starts on the bases (the call just before move.w 0x40(a5),$804102: that instruction is the
+    // video's own watch, and an address holds one) and where the frame service begins
+    constexpr uint32_t kWriteBases = 0x001282, kFrameService = 0x00161A;
 
     bool On() {
         return FeatureOn("one_frame_less");
@@ -55,8 +57,11 @@ namespace {
             return false;
         }
         Machine &m = static_cast<Machine &>(c.bus);
+        // (the call before the writes, 00177A, puts the bases back to the game's first ones while FF80A9 says so)
+        static constexpr uint16_t kFirstBases[5] = {0x9000, 0x9080, 0x9040, 0x90E0, 0x90C0};
+        const bool reset = m.Read8(kBasesReset) != 0;
         for (uint32_t n = 0; n < 5; n++) {
-            m.Write16(kBasesKept + n * 2, m.Read16(kBasesNext + n * 2));
+            m.Write16(kBasesKept + n * 2, reset ? kFirstBases[n] : m.Read16(kBasesNext + n * 2));
         }
         return false;
     }

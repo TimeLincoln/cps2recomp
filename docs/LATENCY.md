@@ -114,7 +114,9 @@ the next vertical blank be worked out now. It needs, per game:
    registers from values it kept the vertical blank before, and where it works them out from the cameras. Add a watch
    (`AddWatch`, and the address in game.cfg's `watches`) before the writes, which works them out from the cameras now,
    with the game's own sums. A watch starts no new block of translated code and charges no time, so the game's timing
-   is the board's. An address that already has a hook can't also take a watch: use the next instruction.
+   is the board's. An address that already has a hook can't also take a watch: use the next instruction. Nor can one that game.cfg's
+   `video_writes` names: the video's own watch goes there after the game's and replaces it, without a word (an address
+   holds one watch). Check the list, and prove each watch runs (a temporary print, removed before committing).
 4. **Check it:** `lag_search.sh` should show a frame less for each press; `check_sooner.sh` should show the game the same
    but for the kept values, and only animations or palette cycling apart; `tools/check_rollback.sh` with
    `FEATURES=one_frame_less` should pass. Then measure it with `probe.sh`.
