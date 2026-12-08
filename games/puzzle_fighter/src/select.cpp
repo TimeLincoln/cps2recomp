@@ -1392,10 +1392,8 @@ namespace {
 
 void RegisterSelect() {
     TheGame().features.push_back({"hidden_characters", "Game", "Hidden characters",
-                                  "At the choice of characters a kick chooses one of the three hidden characters outright, with no "
-                                  "code: light kick Devilot, medium kick Akuma, hard kick Dan. (The board's codes still work.) "
-                                  "A person playing one of them sends three quarters of the usual attack, as on the board. "
-                                  "For player 1, player 2 or both.",
+                                  "No codes needed: at character select, light, medium or hard kick chooses Devilot, "
+                                  "Akuma or Dan. As on the board, they send three quarters of the usual attack.",
                                   0, {"Off", "Player 1", "Player 2", "Both"}});
     // (the last number is the time a call is charged)
     constexpr uint32_t kScratch = kFreeD0 | kFreeD1 | kFreeD2 | kFreeD3 | kFreeD4 | kFreeD5 | kFreeD6 | kFreeD7 | kFreeA0 | kFreeA1 |
