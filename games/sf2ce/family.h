@@ -216,6 +216,8 @@ inline constexpr uint32_t kChosen = 0x2B5, kSide = 0x281, kPerson = 0x28E, kTagg
                           kColourChoice = 0x2B4;
 // (whether a player's record has a choice of colours, kColourChoice: it has)
 inline constexpr bool kOtherColours = true;
+// A stage chosen at the character select by the game itself, apart from the stage word (modes.cpp, PutStage): none here
+inline constexpr uint32_t kStagePick = 0;
 // None of these here: one thing thrown at a time, no being seen from the other player, keeping in always (003224 has
 // no tests first); a round's start clears the records to +280 (0028C2, 0xA0 longs each)
 inline constexpr uint32_t kThrownToo = 0, kSeenAsOther = 0, kNotKeptIn = 0, kClearedTo = 0x280;
