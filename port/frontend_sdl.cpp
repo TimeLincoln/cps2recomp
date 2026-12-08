@@ -1501,7 +1501,7 @@ int RunWindowed(Port &port) {
             if (buttonSetup.IsOpen()) {
                 // (drawn each frame: what is held lights up, the button asked for blinks)
                 menuPicture = menuBase;
-                buttonSetup.Draw(menuPicture.data(), static_cast<int>(menuWidth), static_cast<int>(menuHeight), SDL_GetTicks(), port.menu.Compact(), port.menu.Font());
+                buttonSetup.Draw(menuPicture.data(), static_cast<int>(menuWidth), static_cast<int>(menuHeight), SDL_GetTicks(), port.menu.Compact());
                 menuDirty = true; // (the menu again once it closes)
             } else if (menuDirty) {
                 menuDirty = false;
