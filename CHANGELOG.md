@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 2.4.0
+
+**1941, 19XX, 1944 and Cyberbots EX, the CPS-2's timing matched to a real board, and the classic Street Fighter IIs'
+stages in the other fighting games.** Three Capcom vertical shoot-'em-ups join the collection with training mode, score
+attack and the rest, and strygo's Cyberbots EX plays as a set of Cyberbots. Every CPS-2 game's timing now matches a real
+board's measurements. The launcher has covers (each game's arcade flyer), searchable lists and an Export to MP4 for kept
+matches; buttons can be set up from the in-game menu on a picture of an arcade panel. Online, both players can reset the
+game (F3), the lobby shows each match's ping, and the board's settings can be changed in a match. **Online, both players
+need this version.**
+
 - **Online: a won FT3/FT5/FT10 set stays on the screen for ten seconds** before the game closes, with CLOSING IN 10...
   counted down under the winner, so the players have time to say good games in the chat. It was two seconds.
 - **Cyberbots EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/cybots-ex/), USA and Japan: the arcade game with
@@ -48,6 +58,27 @@
   every other sound left as they are, in The World Warrior, Champion Edition (all three sets), Hyper Fighting, Super,
   Super Turbo and Hyper Street Fighter II (Corner Store Legends' are quiet already). Off by default; online, the
   host's choice holds for both.
+- **Set up buttons from the in-game menu** (Game > Set up buttons): a picture of an arcade panel lights each button in
+  turn and the player presses the one they want on their own stick or pad, so a stick with no labels or odd directions
+  can be set up at any time. A test shows each press afterwards; it is saved for every game that shares the layout.
+- **Covers in the launcher** (Filter & Sort > Pictures > Cover): each game's arcade flyer, downloaded from libretro's
+  thumbnails the first time, with a choice of the regions' flyers for most games (**Cover < 2 of 4 >**). None is in the
+  release; a player's own picture always wins. The launcher also opens larger on a big screen.
+- **Export a kept match as an MP4** from the launcher's Tools tab, next to Watch: the game's picture and sound alone,
+  made as fast as the computer can.
+- **Long lists in the launcher can be searched** (the Online page's game lists, now A to Z, among them), by words or
+  initials (`ssf2t`, `xmvsf`). Favourites, a random game at start up, Shut down in the top bar and a game's own controls
+  come with it.
+- **Fix: the launcher was slow to open and froze with a full ROM collection** (thousands of sets in the ROM folder): it
+  now checks each game's set from the zip's list of files, on its own thread.
+- **Online: Reset game for both players** (the match menu's Online tab, or F3 as in Fightcade), keeping the set's
+  score.
+- **Online: the board's settings in the match menu**, the host's for both, with Restart the board; each player's own
+  input lag, display and sound options there too. The win streak counts matches won (from the set's score), a draw
+  counts for both, and Enter after a chat line no longer presses Start.
+- **Fix: a challenger coming in during a Street Fighter II bonus stage** left it with no car, no clock and no end when a
+  stage was chosen on the Stage page.
+- **The plain CRT shader is named CRT Geom**, after the shader it is; saved settings keep it.
 
 ## 2.3.1
 
