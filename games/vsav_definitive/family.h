@@ -68,7 +68,7 @@ inline constexpr std::initializer_list<Character> kArrangeRoster = {};
 inline constexpr bool kOneFrameLess = true;
 // Where the interrupt writes the layers' bases to the registers (move.w 0x40(a5),$804102) and the frame service begins: the
 // same in each game made from this program (its work RAM variables are too: src/early_picture.cpp)
-inline constexpr uint32_t kEarlyWriteBases = 0x001288, kEarlyFrameService = 0x00161A;
+inline constexpr uint32_t kEarlyWriteBases = 0x001282, kEarlyFrameService = 0x00161A;
 inline constexpr bool kArrangeHasRules = false, kOwnStageAnimations = false;
 inline constexpr uint8_t kArrangeDarkGallon = 0;
 inline constexpr uint32_t kArrangeFirstLineOnly = 0, kArrangeFaces[2] = {0, 0};
