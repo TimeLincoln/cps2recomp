@@ -92,25 +92,36 @@ public:
         address &= 0xFFFFFF;
         return address < unwaitedLow || address >= unwaitedHigh;
     }
-    // A write in [slowWriteLow, slowWriteHigh) or from slowWriteFrom up waits a clock more: a CPS-1's video RAM and its
-    // work RAM, as jotego's jtcps1 has them
-    // (docs/TIMING.md). 0, 0: none.
-    uint32_t slowWriteLow = 0, slowWriteHigh = 0;
-    uint32_t slowWriteFrom = 0x1000000; // (and from here up: a CPS-1's work RAM, FF0000-FFFFFF)
-    void WriteWait(uint32_t address) {
-        BusWait(address);
-        address &= 0xFFFFFF;
-        if (busWait && ((address >= slowWriteLow && address < slowWriteHigh) || address >= slowWriteFrom)) {
-            cycles += busWait;
-            waitsCounted += busWait;
-        }
-    }
     void BusWait(uint32_t address) {
-        if (busWait && WaitedFor(address)) {
+        if (!busWait) {
+            return;
+        }
+        if (WaitedFor(address)) {
             cycles += busWait;
             waitsCounted += busWait;
+        } else if (soundBusCps2 && (address & 0xFF8000) == 0x708000) {
+            ObjectWait();
+        } else if (soundBus) {
+            SoundBusWait(address);
         }
     }
+    // A CPS-1's QSound board (its D-board) answers F00000-FEFFFF in its own time: the memory it shares with its Z80
+    // when that Z80 has given the bus up, at the end of a machine cycle; the rest of it at an edge of 4 MHz
+    // (docs/TIMING.md, "The QSound board"). No Z80 is asked: one is kept here that goes round the sound program's idle
+    // loop, so that what the 68000 waits is the same however the sound is made (soundBusAt, in 1024ths of a clock: when
+    // it last got its bus back, or the place in the loop it was at then, soundBusPlace, went by).
+    // `accessAt`: when the instruction being done started, and the accesses to this board it has made since ended. Every
+    // way of running the code sets it alike (ExecuteOne; translated code, tools/recomp.py --sound-bus).
+    bool soundBus = false, soundBusCps2 = false;
+    uint64_t accessAt = 0, soundBusAt = 0;
+    uint32_t soundBusPlace = 0;
+    void SoundBusWait(uint32_t address);
+    // A CPS-2's object RAM answers at once, but for the sprite engine's reads of the list it shows: from the start of
+    // vertical blanking, an entry every 18.5 us to the list's end, each holding the RAM for about 33 clocks; an access
+    // that comes while one holds it waits for it (docs/TIMING.md). objectWalk: when this frame's walk starts and ends.
+    static constexpr uint64_t kObjectEntry = 296, kObjectHold = 33;
+    uint64_t objectWalkFrom = 0, objectWalkTo = 0;
+    void ObjectWait();
     uint64_t waitsCounted = 0; // (CPS2RECOMP_BUS_LOG: the waits since the last frame)
     // While one lives: reads with no waits counted, for the reads the game's sources make outside the program's own run
     // (the training session's boxes, readouts and dummy: fight/session.cpp). Counted, they would move the game's
@@ -158,6 +169,7 @@ public:
             }
         }
         fetchedWords = 0;
+        accessAt = cycles;
         if (callLog) {
             // (CPS2RECOMP_CALL_LOG: each jsr and bsr the interpreter runs, where from and where to)
             const uint16_t op = bus.Fetch16(start);
@@ -243,6 +255,8 @@ public:
     uint32_t watchLow = 1, watchHigh = 0;
     // (CPS2RECOMP_PC_HISTORY=1: the places the run loop last came to, translated routines and instructions the
     // interpreter ran, printed when it meets something that is not an instruction)
+    // The program is a patched set's (RomSet::patched): translated code leaves the instructions it changed to the interpreter
+    bool patched = false;
     bool keepHistory = false;
     uint32_t history[64] = {};
     unsigned historyAt = 0;

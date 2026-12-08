@@ -88,6 +88,7 @@ struct Description {
     // ... or, for a game that keeps it some other way, the same worked out from its memory (nullptr: the byte)
     uint8_t (*resultNow)() = nullptr;
     int roundsToWin = 2;            // rounds a player wins a match with (the board's usual: online play's win streaks)
+    int (*roundsToWinNow)() = nullptr; // or as the board is set now (Vampire Savior: its damage gauges, each a round)
     // Online sets (Casual's score, FT3, FT5, FT10): every fighting game's, from the round's result and the players' records
     // as the win streaks have them (false: none)
     bool onlineSets = true;
@@ -258,6 +259,9 @@ unsigned PanelLayers(); // (the scroll screens that are the panel: Description::
 bool StageBehind(NativeVideo::FrameData &frame);
 bool OnlineSets();
 bool TwoPeopleNow(); // both active player records belong to people, not the computer
+// A side the game's computer plays given to whoever holds its controls (a match replay's side taken over), as soon as the
+// game lets it change: asked every frame meanwhile. True once a person plays it (or for a game with no description).
+bool GiveToPerson(int side);
 // Online (port.h, OnlineEvent): a mode begun on both sides at the same frame, its choices at random from `seed` (so both
 // make the same), each side a person: 0 the game as it is (the battle ended, the board reset), 1 the ball battle (the
 // court: fight/court.h), 2 the tag team battle. False for one this game has not got.
@@ -270,6 +274,10 @@ void RegisterTeamTag(float labelY);
 
 // Whether one of these modes is on, and ending it
 bool BattleMode();
+// Whether one of these modes is on with another stage's machine behind the fight (the endless battle's shuffle and
+// scroll, the ring out's stages): run-ahead is not run there (the game's noRunAhead), as its frames would mix that
+// machine's sound in again. The other modes' state is all in a save state (online rollback's too), so they run ahead.
+bool BattleNoRunAhead();
 // The player's stage (the menu's Stage page: session.h) in the survival, the team battle or the endless battle's one
 // stage when it is another game's, after the game's own in the list (the game's `stages` first): its number there, from
 // 1 (0: none, or the game's own). Such a match is fought on the game's first stage, and the other drawn behind it

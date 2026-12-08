@@ -42,8 +42,18 @@ public:
     void Show(const uint32_t *pixels, int width, int height, const SDL_FRect &where, bool shade, const Zoomed *zoomed = nullptr);
     // Waiting for the screen's refresh to show a picture (present.h, Presenter::SetVsync)
     void SetVsync(bool on);
-    // What is drawn over the whole window after the picture (present.h, Presenter::SetOverlay); nullptr: nothing
-    void SetOverlay(const uint32_t *pixels, int width, int height);
+    // What is drawn over the whole window after the picture (kOverlay: present.h, Presenter::SetOverlay), or before it
+    // (kBackdrop: Presenter::SetBackdrop); nullptr: nothing
+    enum Layer { kOverlay, kBackdrop };
+    void SetLayer(Layer layer, const uint32_t *pixels, int width, int height);
+    // The game's own picture, blurred and dimmed to cover the window, drawn in place of the backdrop layer under the
+    // picture shown by each Show after this (Side art: Blurred game, backdrop.h): the unshaded picture made smaller and
+    // smaller and blurred in a few small passes in OpenGL, never read back. Off: the backdrop layer. `strength`: Side art
+    // blur's choice (backdrop.h, BackdropDivisor)
+    void SetBackdrop(bool on, int strength = 0) {
+        m_backdrop = on;
+        m_backdropStrength = strength;
+    }
     // For the checks (CPS2RECOMP_SHADER_SHOT): each picture shown kept, and the last one, its first row its top
     bool keepLast = false;
     bool ReadBack(std::vector<uint32_t> &pixels, int &width, int &height);
@@ -61,10 +71,22 @@ private:
     std::vector<uint32_t> m_last;
     int m_lastWidth = 0, m_lastHeight = 0;
     void Keep();
-    // (the overlay: its texture, and the program that blends it over the window)
-    uint32_t m_overlay = 0, m_overlayProgram = 0, m_overlayArray = 0;
-    int m_overlayWidth = 0, m_overlayHeight = 0;
-    void DrawOverlay(int windowWidth, int windowHeight);
+    // (the overlay and the backdrop: their textures, and the program that blends one over the window)
+    struct LayerTexture {
+        uint32_t texture = 0;
+        int width = 0, height = 0;
+    };
+    LayerTexture m_layers[2];
+    // (the blurred backdrop: its textures with a framebuffer each, a quarter of the picture as shown, an eighth and two the
+    // size it is blurred at (BackdropDivisor), and the program that draws a pass of it)
+    bool m_backdrop = false;
+    int m_backdropStrength = 0;
+    uint32_t m_bd[4] = {}, m_bdFrame[4] = {}, m_bdProgram = 0, m_bdArray = 0;
+    int m_bdW[4] = {}, m_bdH[4] = {};
+    void Backdrop(const SDL_FRect &where, int windowWidth, int windowHeight);
+    void BackdropPass(uint32_t from, int frameIndex, int w, int h, float stepX, float stepY, float bright, const float *map);
+    uint32_t m_overlayProgram = 0, m_overlayArray = 0;
+    void DrawLayer(Layer layer, int windowWidth, int windowHeight);
     // A texture whose colours are premultiplied by its alpha blended over the window's rectangle at (x, y), w x h of
     // its pixels, counted from its foot (the overlay over all of it; zoomed, the game's panel over the picture)
     void Lay(uint32_t texture, int x, int y, int w, int h);

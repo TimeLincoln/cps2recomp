@@ -29,14 +29,17 @@ namespace {
     // state, which Start and Reset set: never a row.
     bool InGameMenu(const cps2recomp::Feature &feature) {
         const std::string name = feature.name, category = feature.category;
-        if (category == recomp::layout::kBoard || category == "Arcade monitor") {
-            return false; // (the board's operator settings: the launcher's Board card; the CRT: its Settings)
+        if (category == "Arcade monitor") {
+            return false; // (the CRT: its Settings)
+        }
+        if (category == cps2recomp::kAdvanced) {
+            return false; // (a game's Advanced options: set once, on its page in the launcher)
         }
         if (category == "Online") {
             return name == "online_first_to"; // (beside Host a match; the rest: the launcher and the match's menu)
         }
         for (const char *one : {"socd", "slowdown", "hidden_characters", "skip_intro", "keyboard_only", "export_svg", "window_size",
-                                "display_vsync", "display_picture", "video_size", "video_replay", "scene_clip_length",
+                                "display_vsync", "display_borderless", "display_drawn", "video_size", "video_replay", "scene_clip_length",
                                 "model_export_size", "training_mode"}) {
             if (name == one) {
                 return false;
@@ -52,8 +55,8 @@ namespace {
     // The order a tab's rows come in: those most often changed first (the rest after them, as the game lists them)
     int MenuRank(const char *name) {
         static const char *const kOrder[] = {
-            "free_play", "run_ahead", "rewind", "practice_point", "rapid_fire",                                   // Game
-            "display_shader", "display_shape", "display_scaling", "overlay_opacity", "custom_colours", "other_stages", "widescreen_walls", "input_lag", "fps_counter", "speedrun_timer", // Display
+            "free_play", "run_ahead", "early_frame", "one_frame_less", "rewind", "practice_point", "rapid_fire",                                   // Game
+            "display_shader", "display_shape", "display_scaling", "overlay_opacity", "custom_colours", "widescreen_walls", "input_lag", "fps_counter", "speedrun_timer", // Display
             "custom_soundtrack", "sound_filter",                                                                  // Sound
             "hit_boxes", "frame_data", "frame_meter", "input_display", "damage_readout", "health_refill", "gauge_refill",
             "restart_at", "frame_log",                                                                            // Training
@@ -70,6 +73,13 @@ namespace {
     enum { kCoin = 1, kStart2, kTest, kLeave };
 
 } // namespace
+
+bool InGameMenuRow(const cps2recomp::Feature &feature) {
+    return InGameMenu(feature);
+}
+
+// (what a row of the board's settings adds to its description: when it is taken)
+constexpr const char *kBoardWhen = "Taken when the board starts: Reset game (or quitting and starting the game again) puts it in.";
 
 void Menu::OpenOnline(Online online) {
     m_menu.Close();
@@ -105,7 +115,15 @@ void Menu::OpenOnline(Online online) {
     m_online = true;
 }
 
+namespace {
+    constexpr const char *kSavedMatches = "Saved matches";
+    constexpr const char *kSavedScenes = "Saved scenes";
+} // namespace
+
 void Menu::Open(bool withStates) {
+    if (onOpen) {
+        onOpen();
+    }
     m_online = false;
     m_onlineMenu.Close();
     Configure(withStates);
@@ -167,6 +185,35 @@ void Menu::Configure(bool withStates) {
     rows.resetDescription = "Starts the board again, as if switched off and on.";
     // (as tabs: layout::Tabbed, which lays out the pages as Standard does as well; issue: the tabbed menu)
     recomp::layout::Tabbed(config, rows);
+    // (the match replays, a tab of their own after Training: Keep my matches, the Replay viewer page, the replays; Tabbed
+    // put the page as a row of the Game tab, as a page no tab has)
+    if (replaysTab) {
+        for (recomp::MenuPage &page : config.pages) {
+            if (page.name == "Replays") {
+                page.description = "Your matches, kept as you play them, to watch again, study and play on from.";
+                page.counts = false;
+            }
+        }
+        if (std::none_of(config.pages.begin(), config.pages.end(), [](const recomp::MenuPage &page) { return page.name == "Replays"; })) {
+            config.pages.push_back({"Replays", "", "Your matches, kept as you play them, to watch again, study and play on from.", false});
+        }
+        for (recomp::MenuTab &tab : config.tabs) {
+            tab.rows.erase(std::remove_if(tab.rows.begin(), tab.rows.end(),
+                                          [](const recomp::MenuRow &row) { return row.kind == recomp::MenuRow::Page && row.title == "Replays"; }),
+                           tab.rows.end());
+        }
+        auto training = std::find_if(config.tabs.begin(), config.tabs.end(),
+                                     [](const recomp::MenuTab &tab) { return tab.name == recomp::layout::kTabTraining; });
+        config.pages.push_back({kSavedMatches, "Replays", "", false});
+        for (const ReplayPage &page : replayPages) {
+            config.pages.push_back({page.name, kSavedMatches, page.description, false});
+        }
+        config.tabs.insert(training == config.tabs.end() ? config.tabs.end() : training + 1, recomp::MenuTab{"Replays", {"Replays", kSavedMatches}});
+    }
+    if (scenesPage) {
+        config.pages.push_back({kSavedScenes, recomp::layout::kSceneExport,
+                                "This game's saved scenes, clips and whole stages. Choose one to see it as 3D cut-outs in your browser.", false});
+    }
     // (during an online match, the features the match decides for both players are left as it has them: a change on
     // one side alone would leave the two games apart; the host sets them before hosting)
     const std::function<bool(size_t)> decided = matchDecides;
@@ -185,6 +232,9 @@ void Menu::Configure(bool withStates) {
         m_ids.push_back(game.features[i].name);
         const cps2recomp::Feature &feature = game.features[i];
         std::string description = feature.description;
+        if (!strcmp(feature.category, recomp::layout::kBoard)) {
+            description += std::string(" ") + kBoardWhen;
+        }
         if (decided && decided(i)) {
             description += " During an online match it stays as the match has it (the host's, set before hosting, or off "
                            "for both), and can't be changed here.";
@@ -254,18 +304,33 @@ void Menu::Configure(bool withStates) {
         }
         config.commands.push_back({command.category, command.title, command.description});
     }
+    // (the replays' rows: commands after the game's, Act tells them by their place)
+    for (const ReplayRow &row : replays) {
+        config.commands.push_back({row.page.empty() ? kSavedMatches : row.page, row.title, row.detail});
+    }
+    // (then the saved scenes')
+    if (scenesPage) {
+        for (const SceneRow &row : scenes) {
+            config.commands.push_back({kSavedScenes, row.title, row.detail});
+        }
+    }
     // (a row's feature, by its place in the game's: SIZE_MAX for a row that is none)
     const auto featureOf = [of, base](size_t row) { return row >= base && row - base < of->size() ? (*of)[row - base] : SIZE_MAX; };
     config.value = [featureOf](size_t row) {
         const size_t feature = featureOf(row);
         return feature == SIZE_MAX ? 0 : cps2recomp::FeatureSetting(cps2recomp::TheGame().features[feature].name);
     };
-    config.setValue = [decided, featureOf](size_t row, int value) {
+    config.setValue = [this, decided, featureOf](size_t row, int value) {
         const size_t feature = featureOf(row);
         if (feature == SIZE_MAX || (decided && decided(feature)) || ReadOnly(cps2recomp::TheGame().features[feature].name)) {
             return;
         }
-        cps2recomp::SetFeatureValue(cps2recomp::TheGame().features[feature].name, value);
+        const cps2recomp::Feature &f = cps2recomp::TheGame().features[feature];
+        const bool changed = cps2recomp::FeatureSetting(f.name) != value;
+        cps2recomp::SetFeatureValue(f.name, value);
+        if (changed && !strcmp(f.category, recomp::layout::kBoard) && boardChanged) {
+            boardChanged();
+        }
     };
     // (of a long choice, those the launcher leaves in the menu: settings.ini's [menu], recomp-common/settings.h)
     {
@@ -436,6 +501,14 @@ Menu::Action Menu::Act(const recomp::Menu::Chosen &chosen) {
     case recomp::Menu::Chosen::ResetOptions: return Action::ResetOptions;
     case recomp::Menu::Chosen::Command:
         m_command = static_cast<size_t>(chosen.id);
+        if (!m_online && m_command >= cps2recomp::TheGame().commands.size()) {
+            m_replay = m_command - cps2recomp::TheGame().commands.size();
+            if (m_replay >= replays.size()) {
+                m_scene = m_replay - replays.size();
+                return Action::Scene;
+            }
+            return Action::Replay;
+        }
         return m_online ? Action::OnlineCommand : Action::Command;
     case recomp::Menu::Chosen::Action:
         return chosen.id == kLeave    ? Action::Leave

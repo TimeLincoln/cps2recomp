@@ -88,6 +88,8 @@ public:
     int LocalPort() const { return raw.LocalPort(); }
     bool Six() const { return raw.Six(); }
     void Send(const NetAddress &to, const uint8_t *data, size_t size);
+    // ... through the relay, though the peer was not heard through it (nothing, when it can't be reached that way)
+    void SendRelayed(const NetAddress &to, const uint8_t *data, size_t size);
     int Receive(uint8_t *data, size_t size, NetAddress &from);
     // (the servers, as UdpSocket::Resolve gave them: the next tried when one says nothing for a moment (its port blocked,
     // say); the username and password; every packet through it, or not)
@@ -121,7 +123,7 @@ public:
     static constexpr int kDefaultPort = 7845;
     // The packets' layout (2: the host's state sent at the start); two copies must have the same to play, and the
     // lobby shows only matches of this one (the launcher asks with it too)
-    static constexpr int kProtocol = 22; // (3: the version said in the hello and to the service; 4: the welcome's flags;
+    static constexpr int kProtocol = 28; // (3: the version said in the hello and to the service; 4: the welcome's flags;
                                         // 5: the welcome's program words, so two regions' sets play together;
                                         // 6: each player's name in the hello and the welcome, and the chat;
                                         // 7: two players at each machine, as the welcome says, and each one's controls;
@@ -141,7 +143,15 @@ public:
                                         // 20: the host's seat change in a match of two too: Swap sides;
                                         // 21: the training session played online, mode 3, and Start over's restart event;
                                         // 22: no Ready: either player's pause in the menu, the host's "set" options of
-                                        // the modes' pages and "again"; the training page all the host's)
+                                        // the modes' pages and "again"; the training page all the host's;
+                                        // 23: a CPS-1's timing as a board's is measured: not with the timing before;
+                                        // 24: and its QSound board's bus and raster counters;
+                                        // 25: either player's Reset game, "reset", the board started again for both;
+                                        // 26: the host's board settings ("set" of the Board page) and Restart the
+                                        // board, "reboot";
+                                        // 27: a CPS-2's timing as a board's is measured: not with the timing before;
+                                        // 28: Straight to the title from the board's reset run at once on each
+                                        // machine, the match begun at the title: Port::OnlineSkipIntro)
     static constexpr int kMostSeats = 2;    // players at one machine
     static constexpr int kMostMachines = 4; // machines in a match: the host's, and up to three joining
     static constexpr int kMostAhead = 8;    // frames run on guessed controls at most
@@ -289,10 +299,18 @@ public:
     bool Ready(uint64_t frame);
     // The frame, with this machine's players' controls (People(Local()) of them, its first player's first): rollback
     // first if a guess was wrong, then the frame itself
-    void Frame(Port &port, const uint16_t *controls);
+    // (`hold`, Early frame's: its controls are not sent until SendHeld, Amend may change them until then)
+    void Frame(Port &port, const uint16_t *controls, bool hold = false);
+    // The frame just run, with other controls for this machine's players: run again, if it was run with them (no input delay)
+    void Amend(Port &port, const uint16_t *controls);
+    void SendHeld(); // (the controls held are sent)
     void BeginSet();
     const FirstTo &Set() const { return set; }
     bool SetFinished() const { return setFinished; }
+    // A set won and agreed on: the seconds left before the match closes (counted down on the screen, time for the
+    // players to say their good games in the chat); 0 until then
+    int SetClosingIn() const;
+    static constexpr uint64_t kSetShownMs = 10000; // (how long the game stands still on the set's result)
     // Why the match is over ("" while it goes on); and whether that is a failure (a desync, a machine lost)
     std::string ended;
     bool failed = false;
@@ -314,6 +332,13 @@ public:
     // was last asked, in order, each with the machine that said it
     static constexpr size_t kChatMost = 120; // (on a 4:3 picture two lines, three in the small letters; an older version shortens a longer one it is sent to 60)
     void Say(const std::string &text);
+    // Hosting: whether the spectators are sent the chat, and whether theirs reaches anyone (one who writes meanwhile is
+    // told once that it doesn't). At any other machine `speak` is its own screen's: spectators' lines not shown there
+    void SpectatorChat(bool hear, bool speak) {
+        viewersHear = hear;
+        viewersSpeak = speak;
+    }
+    bool Spectators() const { return settings.spectators; }
     std::vector<std::pair<int, std::string>> TakeHeard();
     void Command(const std::string &text);
     std::vector<std::pair<int, std::string>> TakeEvents();
@@ -363,8 +388,10 @@ private:
         std::deque<Line> unheard;
         uint32_t said = 0, heardUpTo = 0;
         uint64_t saidAt = 0;
+        bool toldMuted = false;
     };
     std::vector<Viewer> viewers;
+    bool viewersHear = true, viewersSpeak = true; // (SpectatorChat)
     std::vector<std::pair<std::string, NetAddress>> invitedViewers;
     std::array<WatchInput, kWatchFrames> watchInputs{};
     uint64_t watchStart = 0, watchUpTo = 0, watchSent = 0;
@@ -449,6 +476,21 @@ private:
     std::vector<uint32_t> polledGone; // departures in the outstanding poll; retained in gone until acknowledged
     int toldPlayers = 0, toldHere = 0; // (hosting: the match's players and the host's, as the service was told them)
     uint64_t punchedAt = 0;
+    uint64_t candidatesAt = 0; // (hosting: when the last of them was told)
+    static constexpr uint64_t kRelayAfter = 3000; // (ms the direct ways are given before the relay's is tried for them)
+    void Punch(uint64_t now);  // (hosting: packets to those who joined by the code, which open the way for their hellos)
+    // (joining by a code) the host's packet came from an address the service didn't say: a strict router gives each
+    // place it sends to a port of its own, so this is the port that reaches the host from here. The hello goes there too
+    static constexpr size_t kMostLearned = 8;
+    size_t learned = 0;
+    void Punched(const NetAddress &from);
+    // (hosting, waiting: a STUN server asked every 15 seconds, or the router forgets the port the others were told; and
+    // when the answer is another address, `moved`: the service is told it, with the same code)
+    static constexpr uint64_t kKeepOpen = 15000;
+    NetAddress seenBy; // (the server seenAs is from)
+    bool keeping = false, moved = false;
+    void AskStun(uint64_t now);
+    void KeepOpen(uint64_t now);
     bool Introduce(uint64_t now, std::string &error);
     bool TakeStun(const uint8_t *data, int size, const NetAddress &from);
     std::string Addresses() const; // (this side's, as JSON)
@@ -486,6 +528,7 @@ private:
     using Controls = std::array<uint16_t, kMostSeats>;
     std::array<std::array<Controls, kInputs>, kMostMachines> inputs{};
     std::array<uint64_t, kMostMachines> upTo{}; // each machine's controls are known for the frames before this
+    bool holding = false;     // (Frame's `hold`: upTo[local] a frame short of the controls there are)
     uint64_t Slowest() const; // (the least of the other machines')
     // A machine this one talks to: for the host, each joining machine; for a joining machine, the host
     struct Link {
@@ -529,6 +572,9 @@ private:
         std::array<Controls, kMostMachines> used{}; // each machine's controls it was run with
         uint32_t hash = 0;          // the game after it, last run (when hashed)
         FirstTo::Frame result;     // replaced on rollback; scored only when this frame is confirmed
+        // (match replays, Port::MatchConfirmed: whether a round was being fought before it, whether the game ran, not
+        // stopped by a player's menu, and whether an event changed the game itself)
+        bool fighting = false, ran = true, changed = false;
     };
     std::array<Kept, kKept> kept;
     uint64_t confirmed = 0;  // the frames before this were run with every machine's real controls

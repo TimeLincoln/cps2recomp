@@ -31,6 +31,7 @@ void RegisterColours(); // colours.cpp
 void RegisterBattle(); // battle.cpp
 void ChoosingBeforeFrame(Machine &machine);
 void RegisterTag(); // tag.cpp
+void RegisterEarlyPicture(); // early_picture.cpp
 
 // 001608, the game's random number: a long divs (001614, about 150 cycles), then the number kept (00161A). The board
 // takes an interrupt between any two instructions, and the frame's interrupt, which asks for a random number of its own
@@ -38,7 +39,7 @@ void RegisterTag(); // tag.cpp
 // interrupts only where a block starts; a block starting after the divs (where nothing is done) lets it take this one
 // where the board does, or the game's numbers part from the board's (seen at frame 5,227 of the ladder movie).
 static void RandomNumberAsTheBoardDoes() {
-    AddHook(HookAt(0x001618), "AfterRandomDivide", [](M68K &) { return false; });
+    AddHook(HookAt(xmvsf::At(0x001618)), "AfterRandomDivide", [](M68K &) { return false; });
 }
 
 void RegisterStages(); // stages.cpp
@@ -50,20 +51,21 @@ void RegisterGame() {
     RegisterTraining();
     RegisterChoosing();
     // (the model viewer: the camera's way chosen at 070232; the characters are about twice as tall as the Alpha games')
-    marvel::RegisterModel(HookAt(0x070232), 80);
+    marvel::RegisterModel(HookAt(xmvsf::At(0x070232)), 80);
     RegisterColours();
     RegisterBattle();
     // (widescreen: the camera kept between its ends at 074488, a character kept inside the picture at 010806)
-    marvel::RegisterWidescreen(HookAt(0x074488), HookAt(0x010806));
+    marvel::RegisterWidescreen(HookAt(xmvsf::At(0x074488)), HookAt(xmvsf::At(0x010806)));
     // (the routine that says whether an object is in the picture, at its test across: played wide, the wide picture's)
-    AddHook(HookAt(0x001ED6), "InPicture", marvel::InPicture);
-    AddHook(HookAt(0x001F40), "InPicture", marvel::InPicture);
+    AddHook(HookAt(xmvsf::At(0x001ED6)), "InPicture", marvel::InPicture);
+    AddHook(HookAt(xmvsf::At(0x001F40)), "InPicture", marvel::InPicture);
     RegisterTag();
     RegisterCoins();
     RegisterCheats();
     RegisterTitle();
     RegisterBoard();
     RegisterMusic();
+    RegisterEarlyPicture();
     TheGame().beforeFrame = [](Machine &machine) {
         tag::BeforeFrame(machine);
         BoardBeforeFrame(machine);
@@ -96,7 +98,7 @@ void RegisterGame() {
         marvel::WidescreenState(ar);
     };
     // (run-ahead: not in the modes, whose workings a save state does not wholly hold)
-    TheGame().noRunAhead = [] { return modes::AttractMode() || modes::StageViewer() || BattleMode() || marvel::ModelViewer(); };
+    TheGame().noRunAhead = [] { return modes::AttractMode() || modes::StageViewer() || BattleNoRunAhead() || marvel::ModelViewer(); };
     // With the arcade timing, the game's own code runs in place of the rewrites but where they carry what the port adds
     TheGame().rewritesNeeded = [] {
         return session::InSession() || modes::AttractMode() || modes::StageViewer() || BattleMode() || marvel::ModelViewer() || marvel::WidePlay() ||

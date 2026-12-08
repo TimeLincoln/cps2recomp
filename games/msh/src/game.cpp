@@ -22,6 +22,7 @@ void RegisterBoard(); // board.cpp
 void BoardBeforeFrame(Machine &machine);
 void BoardState(Archive &ar);
 void RegisterMusic(); // music.cpp
+void RegisterEarlyPicture(); // early_picture.cpp
 void RegisterModes(); // modes.cpp
 void ModesState(Archive &ar);
 void RegisterTraining(); // training.cpp
@@ -36,7 +37,7 @@ void RegisterBattle();  // battle.cpp
 // block starts; a block starting after the divs (where nothing is done) lets it take this one where the board does, as
 // X-Men vs. Street Fighter's has to (the same routine there, 001608).
 static void RandomNumberAsTheBoardDoes() {
-    AddHook(HookAt(0x00135E), "AfterRandomDivide", [](M68K &) { return false; });
+    AddHook(HookAt(msh::At(0x00135E)), "AfterRandomDivide", [](M68K &) { return false; });
 }
 
 void RegisterStages(); // stages.cpp
@@ -48,19 +49,20 @@ void RegisterGame() {
     RegisterTraining();
     RegisterChoosing();
     // (the model viewer: the camera's way chosen at 082440; the characters are about twice as tall as the Alpha games')
-    marvel::RegisterModel(HookAt(0x082440), 80);
+    marvel::RegisterModel(HookAt(msh::At(0x082440)), 80);
     RegisterColours();
     RegisterBattle();
     // (widescreen: the camera kept between its ends at 083A46, a character kept inside the picture at 00DFF2)
-    marvel::RegisterWidescreen(HookAt(0x083A46), HookAt(0x00DFF2));
+    marvel::RegisterWidescreen(HookAt(msh::At(0x083A46)), HookAt(msh::At(0x00DFF2)));
     // (the routine that says whether an object is in the picture, at its test across: played wide, the wide picture's)
-    AddHook(HookAt(0x001C06), "InPicture", marvel::InPicture);
-    AddHook(HookAt(0x001C70), "InPicture", marvel::InPicture);
+    AddHook(HookAt(msh::At(0x001C06)), "InPicture", marvel::InPicture);
+    AddHook(HookAt(msh::At(0x001C70)), "InPicture", marvel::InPicture);
     RegisterCoins();
     RegisterCheats();
     RegisterTitle();
     RegisterBoard();
     RegisterMusic();
+    RegisterEarlyPicture();
     TheGame().beforeFrame = [](Machine &machine) {
         BoardBeforeFrame(machine);
         ChoosingBeforeFrame(machine);
@@ -92,7 +94,7 @@ void RegisterGame() {
     };
     // (run-ahead: not in the modes, whose workings a save state does not wholly hold)
     TheGame().noRunAhead = [] {
-        return modes::AttractMode() || modes::StageViewer() || BattleMode() || marvel::ModelViewer();
+        return modes::AttractMode() || modes::StageViewer() || BattleNoRunAhead() || marvel::ModelViewer();
     };
     // With the arcade timing, the game's own code runs in place of the rewrites but where they carry what the port adds
     TheGame().rewritesNeeded = [] {

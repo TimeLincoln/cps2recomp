@@ -14,6 +14,8 @@
 #include "state.h"
 #include "tag.h"
 
+#include "../video/records.h"
+
 #include <algorithm>
 #include <cstdlib>
 #include <array>
@@ -1353,7 +1355,7 @@ namespace {
     // drawn: Description::notTheStage; nor are the panel's, which is in front of everything, a fighter's.)
     void MarkStageFront(uint16_t *list, int &last) {
         auto entry = [list](int i, uint32_t &tile, uint16_t &attributes) {
-            tile = list[i + 2] + ((list[i + 1] & 0x6000u) << 3);
+            tile = native_video::FirstTile(list[i + 2], list[i + 1], PlusBoard());
             attributes = list[i + 3];
         };
         int fighters = -1;
@@ -1803,7 +1805,7 @@ namespace {
                 if (g.since >= kFallFor && g.out == 0) {
                     g.phase = Phase::Over;
                     g.since = 0;
-                    if (g.score > FeatureValue("ringout_best")) {
+                    if (g.score > FeatureValue("ringout_best") && !RunningAhead()) { // (a best is the frame's own, not run-ahead's)
                         SetFeatureValue("ringout_best", std::min(g.score, 99));
                     }
                 } else if (g.since >= kFallFor && g_next.ready && g_dropBack.ready) {
@@ -1899,7 +1901,7 @@ namespace {
                 } else if (g.kind == Kind::Survival) {
                     if (result != 1) {
                         g.phase = Phase::Over;
-                        if (g.score > FeatureValue("survival_best")) {
+                        if (g.score > FeatureValue("survival_best") && !RunningAhead()) { // (a best is the frame's own, not run-ahead's)
                             SetFeatureValue("survival_best", std::min(g.score, 99));
                         }
                     } else {
@@ -2019,6 +2021,9 @@ namespace {
 
 bool BattleMode() {
     return g.kind != Kind::None;
+}
+bool BattleNoRunAhead() {
+    return g.kind != Kind::None && Layered();
 }
 int BattleStage() {
     // (the player's stage, the menu's Stage page: the survival's, the team battle's, the ball battle's, and the endless battle's one stage)
@@ -2270,7 +2275,7 @@ int battle::RoundResultNow() {
 }
 
 int battle::RoundsToWin() {
-    return d.roundsToWin;
+    return d.roundsToWinNow ? d.roundsToWinNow() : d.roundsToWin;
 }
 
 bool battle::OnlineSets() {
@@ -2312,6 +2317,21 @@ bool battle::TwoPeopleNow() {
     return true;
 }
 
+bool battle::GiveToPerson(int side) {
+    if (!g_described || !d.computer) {
+        return true;
+    }
+    g.computer[side] = false; // (in a battle mode, which says who plays each frame)
+    const uint32_t player = Player(side);
+    if ((Ram8(player + d.computer) != 0) != d.computerIsZero) {
+        if (d.handOver && !d.handOver(player)) {
+            return false; // (not yet: once the move under way is over)
+        }
+        SetComputer(side, false);
+    }
+    return true;
+}
+
 void battle::Register(const Description &description) {
     d = description;
     g_described = true;
@@ -2319,10 +2339,8 @@ void battle::Register(const Description &description) {
     if (d.onlineSets) {
         // (online_first_to: it was online_set, Casual, FT5 and FT10, until FT3 came first)
         game.features.push_back({"online_first_to", "Online", "Set format",
-                                 "The host chooses Casual, or a set of first to 3, 5 or 10 games, before connecting. Both "
-                                 "players see the score at the top of the picture (in Casual, the games each has won). After "
-                                 "both confirm the winner of a set, the result is shown briefly, then both return to the "
-                                 "launcher. Offline play is unchanged.",
+                                 "The host picks Casual or a first-to-3, 5 or 10 set before connecting. The score shows "
+                                 "at the top; after a set, both return to the launcher.",
                                  0, {"Casual", "FT3", "FT5", "FT10"}});
     }
     // (the zoom that keeps the panel where it is: port/zoom.h)

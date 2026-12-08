@@ -31,10 +31,10 @@ namespace {
     // byte that steps by two each time the player has been stunned (30, then 34, then 35)
     // (a game of the family may stun as Super Turbo does, with its own byte for the times: family.h's SSF2T_FAMILY_STUN_TIMES)
 #ifdef SSF2T_FAMILY_STUN_TIMES
-    constexpr uint32_t kStun = 0x5E, kStunTimes = SSF2T_FAMILY_STUN_TIMES, kStunMost = At(0x07F1C6);
+    constexpr uint32_t kStunTimes = SSF2T_FAMILY_STUN_TIMES, kStunMost = At(0x07F1C6);
     constexpr bool kStunSteps = true;
 #else
-    constexpr uint32_t kStun = 0x5E, kStunTimes = 0x2B1, kStunMost = At(0x07F1C6);
+    constexpr uint32_t kStunTimes = 0x2B1, kStunMost = At(0x07F1C6);
     constexpr bool kStunSteps = family::kTurbo;
 #endif
 

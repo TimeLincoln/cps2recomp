@@ -66,6 +66,10 @@ enum : unsigned {
     kFeatureLauncherOnly = 1024,
 };
 
+// The category of a game's Advanced options: rare, narrow ones (a fix for one game's own board fault, say), set once on
+// the game's page in the launcher, under their own heading there, and not in the in-game menu (port/main.cpp, menu.cpp)
+inline constexpr const char *kAdvanced = "Advanced";
+
 // Something the game's sources can do when the player asks (a row of the in-game menu, and a key if it has
 // one): starting a training session, putting the players back where they began and the like.
 struct Command {
@@ -84,6 +88,9 @@ enum : unsigned {
 
 // More about a page of the in-game menu than its name (a page is a category of features and commands), for
 // the pages that need it: a page under another page, or at the head of the menu.
+// The Game page's page of the ways to less input lag than the board (run-ahead, early frame, a game's own: port/main.cpp)
+inline constexpr const char *kInputLatencyPage = "Input latency";
+
 struct Page {
     const char *name;        // the category
     const char *parent;      // the page its row is on ("": the first page)
@@ -156,6 +163,9 @@ struct Game {
     // The game's sources decide the board's timing (machine.h, SetBoardTiming) in place of the port's slowdown
     // feature, which is then left out: a shooting game's own Slowdown row (shmup/shmup.h). Not given: the port's.
     bool (*boardTiming)() = nullptr;
+    // The fighter player `player` (0: player 1) is in the match now, by the name the side art's portraits have
+    // (port/side_art.h: "Fighter: Ryu"); nullptr: none (no match on). Not given: Side art never follows the fighters.
+    const char *(*fighterName)(int player) = nullptr;
     // How many players an online match is for, as the host's features have it now (fight/tag.h sets it to three or four
     // for split-team versus). Not given: two.
     int (*matchPlayers)() = nullptr;
@@ -176,6 +186,10 @@ struct Game {
     std::vector<Song> songs;
 };
 Game &TheGame();
+// The patched set played ("" for the game's own or another region's; docs/TOOLKIT.md): said before RegisterGame, so that
+// the game's sources can offer what the patch adds
+const std::string &PatchedSet();
+void SetPatchedSet(const std::string &set);
 // The game's sources fill it in (games/<id>/src; runtime/no_game.cpp when a game has none)
 void RegisterGame();
 
@@ -210,6 +224,10 @@ void ResetFeatures();
 // What the player has chosen for a feature, whether it works now or not (the menu shows this; FeatureValue gives
 // 0 for a training aid outside a training session)
 int FeatureSetting(const char *name);
+// A match replay is being watched (port/match_replay.h): the training aids that only show things (the readouts, the
+// input display, frame data and its meter, hit boxes) work then too, as the Replay viewer page's switches say
+void SetWatching(bool on);
+bool Watching();
 // The game's sources mark features of theirs as training aids (kFeatureTraining), by name
 void TrainingAids(std::initializer_list<const char *> names);
 // ... and as their own (kFeatureOwn), by name
@@ -300,8 +318,12 @@ const std::vector<HudBox> &Boxes();
 void SetProgram(uint8_t *program, uint32_t size);
 void SetProgramOpcodes(uint8_t *opcodes);
 uint32_t ProgramSize();
-uint8_t *Program(uint32_t address); // (the extra set's too, where the 68000 sees it)
-bool InProgram(uint32_t address);   // (the game's program or the extra set's)
+uint8_t *Program(uint32_t address); // (the extra set's too, and a CPS+'s second ROM, where the 68000 sees them)
+bool InProgram(uint32_t address);   // (the game's program, the extra set's or a CPS+'s second ROM)
+// A CPS+ (machine/romset.h, Board::plus): its second program ROM, where the 68000 sees it. And is the board one? (for what
+// is told of an object by its tile: native_video::FirstTile)
+void SetPlusBoard(uint8_t *window, uint32_t size, uint32_t base);
+bool PlusBoard();
 // ... and as the 68000 reads it as program (deciphered: what a table read through the program counter gives)
 uint8_t *ProgramOpcodes(uint32_t address);
 // The extra set's program (game.cfg's extra_set; none: nullptr), as data and as program, and where the 68000 sees it

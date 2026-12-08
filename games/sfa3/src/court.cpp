@@ -164,7 +164,7 @@ bool CourtNoThrow(M68K &c) {
     if (!court::On()) {
         return false;
     }
-    c.pc = 0x02E52A;
+    c.pc = At(0x02E52A);
     return true;
 }
 
@@ -230,7 +230,7 @@ void RegisterCourt() {
     };
     d.state = [](Archive &ar) { ar.Pod(g_spent); }; // (the gauges' last values: in a save state, for rollback)
     court::Register(d);
-    AddHook(HookAt(0x0249E0), "CourtPushApart", PushApart);
+    AddHook(HookAt(At(0x0249E0)), "CourtPushApart", PushApart);
 }
 
 } // namespace cps2recomp

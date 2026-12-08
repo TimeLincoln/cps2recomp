@@ -327,6 +327,14 @@ across the middle. Now:
   started the guest's round over each frame (its pieces running fast with it).
 - **Alpha 3** runs its pools of objects (033696, 033522, 0336D6, 0335E0) and its object list each frame, and its own
   stage viewer shows the stage's objects (the panel and fighters left out as in a match's).
+- **The classic Street Fighter IIs** (World Warrior, Champion Edition, Hyper Fighting) are guests on a board of their own
+  kind: a guest's game.cfg board facts (`board`, `cps_b`, `gfx_map`, `dip`, `cpu_clock`) reach its machine
+  (`GuestGame`), so its CPS-1 video, graphics mapper and YM2151 and OKI sound are its own. Their stage code is that of the program Super
+  Turbo grew out of, the same steps at their own places (`games/sf2*/guest.h`). Champion Edition's first build routine
+  (0026D2) is called in its parts: one frame in four it calls a routine the game writes into video RAM, not there on a
+  board kept at its main loop. Their sound queue is a ring of words (`Guest::soundEntry` 2). `tools/stage_look.py`
+  leaves out of the camera's place a scroll screen that moves by itself (their clouds, a step every four frames), and
+  tells apart guests whose stages are named alike by the one the own game's list leaves out.
 
 And a check that looks at the picture as a person does (`--stage-look FILE`, `tools/stage_look.py`): the stage viewer of
 the game showing another's stage and of that stage's own game each record their stage's picture, the camera held still
@@ -868,8 +876,9 @@ Sizes: S a session, M a few, L a week or more. Done:
   window, the readouts over it, the game's side in the save state for online play's rollback; guest boards' stages under
   the game's fighters, each drawn from its own board's records on the same device and put together in one pass
   (in the game's frame's last pass, colours.frag reading the stage's picture: its pieces in front of the fighters, the game's panel over all).
-- **The GPU picture by default** (the Display page's **Picture drawn by**, the GPU unless the CPU is chosen; `--video
-  gpu`, or `native`/`cpu` and `board` for the CPU's), after it was looked at in the window. Frames it cannot draw are the
+- **The GPU picture on the Display page** (**Picture drawn by**: the CPU unless the GPU is chosen, `display_drawn`;
+  `--video gpu`, or `native`/`cpu` and `board` for the CPU's). It was the default for a while (`display_picture`); the
+  CPU's is again, as the GPU's shows the same picture and is the less tried on players' machines. Frames it cannot draw are the
   CPU's: those put together on the CPU (`MarkPictureMade`: the spares, the endless battle, the colour editor), a shader
   preset's (OpenGL), and every frame where the window is not drawn with SDL_GPU (no usable device: SDL's renderer; a
   GLES window on Android) or the GPU's picture cannot be made there (it says so and goes on with the CPU's).

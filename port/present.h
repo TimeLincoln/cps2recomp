@@ -103,15 +103,47 @@ public:
     }
     // What is drawn over the whole window with each picture after this (the touch controls: touch.h): `width` x
     // `height` pixels, red in the low byte, each colour already multiplied by its alpha; stretched to the window.
-    // None (nullptr) draws nothing over it. Not through a shader preset.
+    // None (nullptr) draws nothing over it.
     void SetOverlay(const uint32_t *pixels, int width, int height);
+    // What is drawn under the picture, over the whole window (the bezels, bezel.h, and Side art, side_art.h), as the
+    // overlay is over it but opaque: `width` x `height` pixels, red in the low byte, stretched to the window. Through a
+    // shader preset too. None (nullptr): black there
+    void SetBackdrop(const uint32_t *pixels, int width, int height);
+    // Side art's Blurred game (backdrop.h): in place of the backdrop's pixels, the game's own picture, much smaller,
+    // blurred, dimmed and stretched to cover the window, under the picture and what is over it, each frame, in every way
+    // the picture is shown (SDL's GPU API, a shader preset's OpenGL, SDL's renderer). Made on the GPU in a few tiny
+    // passes, nothing read back and no pixel blurred on the processor. Off: the backdrop's pixels again. `strength`:
+    // Side art blur's choice (backdrop.h, BackdropDivisor)
+    void SetBlurredBackdrop(bool on, int strength = 0);
 
     // For tests: the GPU path with no window. The picture is drawn into `outWidth` x `outHeight` at `where`
     // as Show would draw it, and read back. False (with the reason) where there is no GPU device.
     static bool Render(const uint32_t *pixels, int width, int height, int outWidth, int outHeight, const SDL_FRect &where,
-                       Scaling scaling, std::vector<uint32_t> &out, std::string &error, const Zoomed *zoomed = nullptr);
+                       Scaling scaling, std::vector<uint32_t> &out, std::string &error, const Zoomed *zoomed = nullptr,
+                       int blur = -1, // (`blur`: over the blurred backdrop, this strong: SetBlurredBackdrop; -1: none)
+                       const uint32_t *backdrop = nullptr, int backdropWidth = 0, int backdropHeight = 0); // (SetBackdrop's)
 
 private:
+    // (the blurred backdrop, GPU: textures a quarter, an eighth and two the size it is blurred at (BackdropDivisor) of the
+    // picture as the window shows it, its shader's pipeline, and what the window's pass stretches from them)
+    bool m_blur = false;
+    int m_blurStrength = 0;
+    SDL_GPUTextureFormat m_targetFormat = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+    SDL_GPUGraphicsPipeline *m_blurPipeline = nullptr;
+    SDL_GPUTexture *m_bd[4] = {};
+    int m_bdW[4] = {}, m_bdH[4] = {};
+    SDL_GPUTexture *m_bdShown = nullptr;
+    float m_bdMap[4] = {1, 1, 0, 0};
+    Uint32 m_targetWidth = 0, m_targetHeight = 0; // (the window pass being built for)
+    void BlurPass(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, SDL_GPUTexture *target, SDL_GPUTexture *from, float stepX, float stepY,
+                  float bright, const float *map);
+    void BuildBlur(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *picture, float textureW, float textureH, float width, float height,
+                   const SDL_FRect &where);
+    void ReleaseBlur();
+    // (SDL's renderer: the picture halved with linear filtering down to about BackdropSmallest across)
+    std::vector<SDL_Texture *> m_blurTextures;
+    int m_blurFromW = 0, m_blurFromH = 0, m_blurMadeStrength = 0;
+    void RenderBlur(SDL_Texture *picture, float sourceW, float sourceH, const SDL_FRect &where);
     bool OpenGpu(SDL_Window *window, std::string &error);
     bool MakePipeline(SDL_GPUTextureFormat target, std::string &error);
     bool Upload(SDL_GPUCommandBuffer *commands, const uint32_t *pixels, int width, int height);
@@ -129,16 +161,26 @@ private:
     SDL_GPUTexture *m_picture = nullptr;
     SDL_GPUTransferBuffer *m_transfer = nullptr;
     int m_width = 0, m_height = 0;
-    // The overlay (SetOverlay): its pixels, waiting to be sent to the GPU texture or the renderer's when changed
-    std::vector<uint32_t> m_overlay;
-    int m_overlayWidth = 0, m_overlayHeight = 0;
-    bool m_overlayChanged = false;
+    // What is drawn over (the overlay: SetOverlay) or under (the backdrop: SetBackdrop) the picture, the whole window:
+    // its pixels, waiting to be sent to the GPU's texture or the renderer's when changed
+    struct Layer {
+        std::vector<uint32_t> pixels;
+        int width = 0, height = 0;
+        bool changed = false;
+        SDL_GPUTexture *texture = nullptr;
+        SDL_GPUTransferBuffer *transfer = nullptr;
+        int textureWidth = 0, textureHeight = 0;
+        SDL_Texture *rendered = nullptr;
+        void Set(const uint32_t *from, int w, int h);
+    };
+    Layer m_overlay, m_backdrop;
     SDL_GPUGraphicsPipeline *m_overlayPipeline = nullptr;
-    SDL_GPUTexture *m_overlayTexture = nullptr;
-    SDL_GPUTransferBuffer *m_overlayTransfer = nullptr;
-    int m_overlayTextureWidth = 0, m_overlayTextureHeight = 0;
-    SDL_Texture *m_overlayRendered = nullptr;
-    bool UploadOverlay(SDL_GPUCommandBuffer *commands);
+    // (sent to the GPU's texture in a copy pass of `commands`; false: none to draw)
+    bool UploadLayer(SDL_GPUCommandBuffer *commands, Layer &layer);
+    // (drawn over the whole window through SDL's renderer)
+    void RenderLayer(Layer &layer);
+    // (its GPU texture and renderer texture let go; its pixels kept, to be sent to whatever draws next)
+    void ReleaseLayer(Layer &layer);
     // SDL's renderer
     SDL_Renderer *m_renderer = nullptr;
     SDL_Texture *m_texture = nullptr, *m_enlarged = nullptr;

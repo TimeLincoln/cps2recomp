@@ -281,13 +281,13 @@ namespace {
 void RegisterAttack() {
     // (the last number is the time a call is charged: the average the check measured for the game's own code)
     constexpr uint32_t kScratch = kFreeD0 | kFreeD1 | kFreeD2 | kFreeD3 | kFreeD4 | kFreeA0 | kFreeA1 | kFreeA2 | kFreeA3 | kFreeFlags;
-    AddRewrite(0x00F8E0, "BigGemBonus", BigGemBonus, kScratch, 3313);
-    AddRewrite(0x00FF14, "ManyGemsBonus", ManyGemsBonus, kScratch, 125);
-    AddRewrite(0x00FEE4, "ChainBonus", ChainBonus, kScratch, 75);
-    AddRewrite(0x00FEA8, "ColourBonus", ColourBonus, kScratch, 268);
-    AddRewrite(0x00FD64, "AddAttack", AddAttack, kScratch, 5050);
-    AddRewrite(0x00FCC6, "CounterStrength", CounterStrength, kFreeD2 | kFreeD3 | kFreeD4 | kFreeFlags, 40);
-    AddRewrite(0x00FAB0, "ScoreBreak", ScoreBreak, kScratch, 11300);
+    AddRewrite(At(0x00F8E0), "BigGemBonus", BigGemBonus, kScratch, 3313);
+    AddRewrite(At(0x00FF14), "ManyGemsBonus", ManyGemsBonus, kScratch, 125);
+    AddRewrite(At(0x00FEE4), "ChainBonus", ChainBonus, kScratch, 75);
+    AddRewrite(At(0x00FEA8), "ColourBonus", ColourBonus, kScratch, 268);
+    AddRewrite(At(0x00FD64), "AddAttack", AddAttack, kScratch, 5050);
+    AddRewrite(At(0x00FCC6), "CounterStrength", CounterStrength, kFreeD2 | kFreeD3 | kFreeD4 | kFreeFlags, 40);
+    AddRewrite(At(0x00FAB0), "ScoreBreak", ScoreBreak, kScratch, 11300);
 }
 
 } // namespace cps2recomp

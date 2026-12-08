@@ -16,12 +16,16 @@
 #include "../nwarr/guest.h"
 #include "../pocket_fighter/guest.h"
 #include "../cybots/guest.h"
+#include "../sf2/guest.h"
+#include "../sf2ce/guest.h"
+#include "../sf2hf/guest.h"
 #include "../sfa/guest.h"
 #include "../ssf2t/guest.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 
 #include "game.h"
 
@@ -689,10 +693,22 @@ inline constexpr Character kHidden[] = {{0x19, "Oboro Bishamon", nullptr}, {0x18
 inline constexpr uint8_t kDarkGallon = 0, kOboroBishamon = 0x19;
 inline constexpr uint32_t kHiddenAtColours = 0x01F7EC, kHiddenShadow = 0x01F8C4;
 inline constexpr const char *kHiddenWords =
-    "Choosing Bishamon gives Oboro Bishamon (on the board: Start held as he is chosen); a punch chooses his first "
-    "colours, a kick his second. The \"?\" box gives Shadow, who becomes each opponent beaten (on the board: Start five "
-    "times on it). For player 1, player 2 or both; the alternative modes' fighters too. (Also on the board: Start seven "
-    "times on the box for Marionette, and Start held as Phobos or Donovan is chosen for their other way.)";
+    "Bishamon gives Oboro Bishamon (punch or kick picks his colours); the \"?\" box gives Shadow. For either player, the "
+    "modes' fighters too.";
+
+// Its Arrange (patched/: the PlayStation 2 collection's, as arcade sets), which this program plays: the sets, the characters
+// it has besides, whether its fights have rules of their own and its stages' animations a table of their own, its own Dark
+// Gallon if this game has none, and its own of what is further down (kFirstLineOnly, the faces in kPanelTiles)
+inline constexpr const char *kArrangeSets = "vsav2s05 vsav2s06";
+inline constexpr std::initializer_list<Character> kArrangeRoster = {{0x02, "Gallon", "Talbain"}, {0x09, "Aulbath", "Rikuo"}, {0x0A, "Sasquatch", nullptr}, {0x15, "Dee", nullptr}};
+// One frame less (src/early_picture.cpp, game.cfg's watches): its program has the same code at the same places as Vampire Savior's
+inline constexpr bool kOneFrameLess = true;
+// Where the interrupt writes the layers' bases to the registers (move.w 0x40(a5),$804102) and the frame service begins: the
+// same in each game made from this program (its work RAM variables are too: src/early_picture.cpp)
+inline constexpr uint32_t kEarlyWriteBases = 0x001282, kEarlyFrameService = 0x00161A;
+inline constexpr bool kArrangeHasRules = false, kOwnStageAnimations = false;
+inline constexpr uint8_t kArrangeDarkGallon = 0x12;
+inline constexpr uint32_t kArrangeFirstLineOnly = 0xEFBAEF96, kArrangeFaces[2] = {0x1FFA0, 0x1FFA2};
 
 // The stages, in the order of their numbers (the word at FF8100 is the number doubled)
 inline constexpr const char *kStageNames[] = {
@@ -716,7 +732,8 @@ constexpr std::array<const char *, A + B> Joined(const std::array<const char *, 
     }
     return out;
 }
-inline constexpr auto kMoreStageNames = Joined(Joined(Joined(Joined(Joined(Joined(Joined(Joined(Joined(Joined(Joined(Joined(dstlk_guest::kStageNames, sfa2_guest::kStageNames), sfa3_guest::kStageNames), ssf2t_guest::kStageNames), sfa_guest::kStageNames), nwarr_guest::kStageNames), msh_guest::kStageNames), xmvsf_guest::kStageNames), mshvsf_guest::kStageNames), mvsc_guest::kStageNames), xmcota_guest::kStageNames), pocket_fighter_guest::kStageNames), cybots_guest::kStageNames);
+inline constexpr auto kMoreStageNames = Joined(Joined(Joined(Joined(Joined(Joined(Joined(Joined(Joined(Joined(Joined(Joined(Joined(Joined(Joined(dstlk_guest::kStageNames, sfa2_guest::kStageNames), sfa3_guest::kStageNames), ssf2t_guest::kStageNames), sfa_guest::kStageNames), nwarr_guest::kStageNames), msh_guest::kStageNames), xmvsf_guest::kStageNames), mshvsf_guest::kStageNames), mvsc_guest::kStageNames), xmcota_guest::kStageNames), pocket_fighter_guest::kStageNames), cybots_guest::kStageNames), sf2_guest::kStageNames),
+                                             sf2ce_guest::kStageNames), sf2hf_guest::kStageNames);
 
 // The frame's lists of objects to draw that the objects of kind 12 have, one for each depth (src/picture.cpp): one more
 // than Vampire Savior's (the table at 013D0C), so that the stage's pieces' lists come one later

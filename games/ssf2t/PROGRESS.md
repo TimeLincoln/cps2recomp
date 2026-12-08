@@ -125,6 +125,10 @@ this set (peon2/fbneo-training-mode, `games/ssf2t`) named some of them first; ea
   - *Stun*: +124 is 1 while stunned (07A7B2, cleared at 07A7D2); a person shortens it (07A80E: 2 for the stick from
     the middle, 1 for a button new, 2 in Hyper Fighting, and at 3 the step's time off +60). Mashing every other frame:
     130 frames stunned became 43.
+  - *No stun*: a hit's stun is added at 07F1EA and a throw's at 004F36, the returns of the calls that draw the random
+    part (blocks of translated code already); the rest of either routine is left out and +5E and +5C cleared. The routine
+    ends there in every game of the family. Clearing +5E alone would not do in the classic games: the random part can be
+    below nothing, and the compare with what stuns has no sign.
   - *The box tables of the other games*: Super Street Fighter II's attack boxes are twelve bytes (Super Turbo's
     sixteen), and the classic games keep an attack's table at +8 and the pushing box's at +A (Super Turbo's +6 and
     +8; +6 there is a fourth box the hit test looks at only after a hit), twelve bytes an attack box: family.h's
@@ -132,6 +136,31 @@ this set (peon2/fbneo-training-mode, `games/ssf2t`) named some of them first; ea
     attack and pushing boxes from Super Turbo's places (in Champion Edition no attack box showed at all).
   - *The computer*: +38E to 0 and back when the game lets the player change hands (battle.cpp's HandOver), the
     computer set up by `src/computer.cpp` as for the fighting modes.
+
+## Super Street Fighter II EX (`patched/`)
+
+- `ssf2tuc` (USA) and `ssf2xuc` (Japan), rc15, both of `ssf2xj`. The interpreter runs what they change.
+- EX's code goes past 07804A, where the computer's step sets up a player it takes over in a round: it does the instruction at
+  1F24F4 and comes back to 07804C. `computer.cpp` hooks that place too. Without it a tag team battle ended in "instruction 4334 at
+  080934".
+- The hidden characters with no code did nothing on EX, whose character choice has code of its own (the same eight choices gave the
+  same fighters with the feature on and off), so the feature is left out on these sets.
+- The colours EX adds are sets 8 and 9, the old version's, worn by the new version too.
+- The bonus stages' tune is 3B, as in Super Street Fighter II: `bonus` in the custom soundtrack.
+- The bonus stages, the console mode, Akuma, Shin Akuma, Ten Akuma and the random choice were each run from made-up input and looked at; nobody has played them by hand.
+- Checked 2026-12-04, both sets: `--cpu native` and `--cpu blocks` the same over versus (12,000 frames) and the ladder (30,000, with
+  the three bonus stages); `--video check` over both; `check-rewrites`; online's rollback; every stage painted to both ends in
+  widescreen, and invisible walls the board's. The alternative modes and training were run on the USA set.
+
+## The English Restoration (`patched/`)
+
+- `ssf2tgmc` (rc5), of `ssf2xj`: made from the Japanese set, whose code is this game's but for a few words.
+- No change is inside a rewritten routine or at an address the sources name.
+- Its staff roll is black, and that is the patch's (rc5): its new code at 001A96 sets the palette base to an empty bank (9020)
+  while the game is faded out (FFE166 1, FFE168 0), and the game shows the whole staff roll in that state. The interpreter
+  alone does the same; the game's own set shows the roll.
+- Checked 2026-12-04: `--cpu native` and `--cpu blocks` the same over versus (12,000 frames) and the ladder (40,000);
+  `--video check` over versus; online's rollback.
 
 ## Checks
 

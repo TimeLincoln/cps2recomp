@@ -151,14 +151,15 @@ the game, a ROM set and the same version as the players, and can come in at any 
 a moment behind the players, from the host's game as all players' controls have it. An FT5 or FT10 set's score
 comes along too.
 
-A viewer's controls and chat never reach the match, and the players never wait for a viewer. Up to eight can watch; one
+A viewer's controls never reach the match, and the players never wait for a viewer. Up to eight can watch; one
 who falls too far behind is let go and can choose Watch again. Esc asks **Stop watching?**; leaving changes nothing for
 the players. A match that isn't in the lobby can't be watched by code. From a terminal: `--net-spectators` when hosting,
 `--watch CODE` to watch (or `--watch ADDRESS:PORT`, with `--net-service off`, on the same network).
 
 ## The match's menu
 
-Esc (or the gamepad's menu button) opens the in-game menu, small, over the game; it opens on its **Online match**
+Esc (or the gamepad's menu button), pressed twice within two seconds, opens the in-game menu, small, over the game (the
+first press only says **PRESS AGAIN FOR THE MENU**, so one by mistake changes nothing; one press closes it); it opens on its **Online match**
 page. The modes have a page each there, as on the Alternative modes page offline: **Ball battle**, **Tag team
 battle** and **Training mode**, each with its **Start** and its options. The host has them all the time; the other
 player has the page of the mode being played, while it is played. On the Online match page too: the host's **Back to
@@ -224,7 +225,8 @@ A strip at the top shows the two players' names around the score (`2 FT5 1`); in
 computer, and only once the games have the real controls for it (a guess that a rollback replaced never counts). The
 rounds won so far survive the few frames between a game's rounds when its players' records are put back; thirty seconds
 out of versus play let them go. When a side reaches the target, the playing machines agree on the score, show the
-winner for two seconds and close, back to the launcher; host again there for a new set. A dropped connection ends the
+winner for ten seconds with a countdown (CLOSING IN 10...: time for good games in the chat) and close, back to the
+launcher; host again there for a new set. A dropped connection ends the
 set unfinished, and coming back starts the score over. In a four-person match each side keeps one score for its two
 teammates under either team order. Nothing is kept or ranked.
 
@@ -253,6 +255,11 @@ and how many.
   that way; nothing is set in the router's settings. The forward is taken away when the match is over. The log says
   whether the router made it (`online: the router forwards a port`) or why not (`online: no forward from the router:
   ...`). `--net-forward off` doesn't ask.
+- **Whichever of the two hosts**: a strict router gives each place it sends to a port of its own, so the host's packets
+  can come from another port than the service told. The joining game answers the port it hears, as a host always did
+  (`online: the host was heard from another address than it told`). A waiting host keeps its port open on the router
+  and tells the service when its address changes, so a code works after a long wait too. Where neither network lets a
+  direct packet in, the two meet through the relay, after three seconds of trying without it.
 - **Joining by address** works too, without the service: on a home network, the host's own address (the Online card
   lists it); over the internet, the host's public address with UDP port 7845 forwarded to it on the router (`--host
   7900` and `--join ADDRESS:7900` for another port); or a VPN such as [Tailscale](https://tailscale.com). That is
@@ -318,14 +325,21 @@ and how many.
   The last few lines show at the bottom left for a few seconds, and under them how to chat (as a match begins) and
   how to send or put away the line you're typing. Chat goes straight from one game to the other, as the
   controls do (through the host's to the others, with more machines): nothing of it passes through our service. While you type, the keyboard is the chat's, so a keyboard
-  player's fighter stands still; a gamepad still plays.
+  player's fighter stands still; a gamepad still plays. **Chat text** (Small unless chosen) is on the launcher's Online page.
+- **Spectators and the chat**: spectators see the chat and can write in it. **Hide chat from spectators** keeps it
+  to the players in matches you host; **Mute spectators** takes theirs off your screen, and in matches you host
+  nobody gets it (one who writes is told so). Both are off unless chosen, on the launcher's Online page and the match's menu.
 - **Run-ahead** (Off, Auto, 1 to 3 frames) works online, each player's own (Game page); Auto too, which counts the
   rollbacks' time among the frame's. It shows the frames after the one played with your
   controls as they are and the others' as guessed, then puts the game back, so the match itself is the same for
   everyone. A guess the frames ahead got wrong is put right on the next frame, as any rollback is. The **Input lag
   readout** (Display page) adds up what a press takes to show: the game's own frames, your delay, less run-ahead,
   and the port's time to the screen.
-- **Leaving a match**: Esc, or the gamepad's menu button, opens the in-game menu over the game (which goes on): its
+- **Early frame** (Game page, each player's own): a press starts this machine's next frame at once instead of at the
+  board's next. It is sent when the board would have read it, since what is pressed with it is added to the frame until then
+  (docs/FEATURES.md), so nothing changes for the other player. It helps with an input delay of 0; with one, a press shows
+  when it would without it.
+- **Leaving a match**: Esc, or the gamepad's menu button, pressed twice, opens the in-game menu over the game (which goes on): its
   first page's **Leave the match** leaves. Watching, Esc asks **Stop watching?**: Confirm leaves, Back stays.
 - **Off during a match**: the cheats (on both sides, for a fair match), the in-game menu's other pages, save states, pause, the speed, the training mode and the
   other modes (endless battle, ring out, the viewers); in two-person matches, Ball battle and the tag team battle

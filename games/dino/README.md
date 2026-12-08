@@ -76,7 +76,8 @@ about a second. No key is in this repository.
 ## What you need
 
 - The ROM set `dino` (*Cadillacs and Dinosaurs*, World 930201): `dino.zip` or a folder with the set's files. It has
-  no key file. The launcher checks every file by checksum and tells you which is missing or different.
+  no key file. The launcher checks every file by checksum and tells you which is missing or different. Japan's `dinoj`
+  (930201) plays too, as [a version of its own](../dinoj/README.md).
 - One of: macOS 13 or later (Apple silicon or Intel); Linux x86_64 or SteamOS; Windows 10 or 11, 64-bit.
 - For three players: three gamepads, or keys chosen for the second and third players on the Controllers page.
 

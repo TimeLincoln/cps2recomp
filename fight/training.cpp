@@ -22,6 +22,14 @@ void SetButtonNames(const char *const *names) {
     g_buttonNames = names;
 }
 
+const char *ButtonName(int n) {
+    static const char *const kNames[] = {"LP", "MP", "HP", "LK", "MK", "HK"};
+    if (n < 0 || n >= 6) {
+        return "";
+    }
+    return g_buttonNames && g_buttonNames[n] ? g_buttonNames[n] : kNames[n];
+}
+
 std::string Notation(uint16_t held, bool facingLeft) {
     int column = 1, row = 1;
     bool left = held & kStickLeft, right = held & kStickRight;

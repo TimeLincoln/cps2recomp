@@ -14,6 +14,7 @@ void CoinsFrame(Machine &machine);
 void RegisterCheats(); // cheats.cpp
 void CheatsState(Archive &ar);
 void RegisterTitle(); // title.cpp
+void RegisterEarlyPicture(); // early_picture.cpp
 void RegisterBoard(); // board.cpp
 void BoardState(Archive &ar);
 void RegisterMusic(); // music.cpp
@@ -51,6 +52,7 @@ void RegisterGame() {
     RegisterCoins();
     RegisterCheats();
     RegisterTitle();
+    RegisterEarlyPicture();
     RegisterBoard();
     RegisterMusic();
     TheGame().beforeFrame = [](Machine &machine) {
@@ -73,7 +75,7 @@ void RegisterGame() {
         CoinsFrame(machine);
     };
     // (run-ahead: not in the modes, whose workings a save state does not wholly hold)
-    TheGame().noRunAhead = [] { return modes::AttractMode() || modes::StageViewer() || BattleMode() || ModelViewer(); };
+    TheGame().noRunAhead = [] { return modes::AttractMode() || modes::StageViewer() || BattleNoRunAhead() || ModelViewer(); };
     // (what the sources keep between frames, with save states and run-ahead's frames taken back)
     TheGame().state = [](Archive &ar) {
         CheatsState(ar);

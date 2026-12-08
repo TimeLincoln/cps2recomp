@@ -4,6 +4,8 @@
 // The guests' boards (guest.h).
 #include "guest.h"
 
+#include <cstdio>
+#include <cstdlib>
 #include <map>
 #include <memory>
 #include <vector>
@@ -70,9 +72,29 @@ namespace {
 
 bool LoadGuest(const GuestGame &game, const std::string &path, std::string &error) {
     One &one = Named(game.id);
-    const RomList list = ParseRomList(game.program, game.graphics, game.soundProgram, game.samples, game.key, game.set, game.set);
-    if (!LoadRomSet(path, list, one.roms, error) && !LoadFromArchive(path, list, one.roms, error)) {
+    RomList list = ParseRomList(game.program, game.graphics, game.soundProgram, game.samples, game.key, game.set,
+                                *game.parent ? game.parent : game.set, game.board, game.cpsB);
+    // (its board's facts, read as the port reads the game's own: port/main.cpp, Port::Init)
+    if (!ParseGfxMap(game.gfxMap, list.board)) {
+        error = std::string(game.id) + "'s gfx_map cannot be read";
         return false;
+    }
+    if (*game.cpuClock) {
+        list.board.cpuClock = std::atoi(game.cpuClock);
+    }
+    unsigned dip[3];
+    if (*game.dip && std::sscanf(game.dip, "%x %x %x", &dip[0], &dip[1], &dip[2]) == 3) {
+        for (int i = 0; i < 3; i++) {
+            list.board.dip[i] = static_cast<uint8_t>(dip[i]);
+        }
+    }
+    if (!LoadRomSet(path, list, one.roms, error)) {
+        // (a path without its ending: PATH.zip or PATH.7z; else the first try's reason is the one to give)
+        std::string archiveError;
+        if (!LoadFromArchive(path, list, one.roms, archiveError)) {
+            return false;
+        }
+        error.clear();
     }
     one.hooked.assign(one.roms.program.size() / 2 + 1, 0);
     for (const auto &[address, fn] : one.hooks) {

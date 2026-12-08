@@ -7,6 +7,8 @@
 #include "battle.h"
 #include "state.h"
 
+#include "../video/records.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -992,28 +994,32 @@ void Again() {
     Serve(g.pointTo >= 0 ? 1 - g.pointTo : 0);
 }
 
+namespace {
+    int g_wideBefore = -1; // (the game's Widescreen while a Ball battle has its own: put back when it ends; -1: none)
+
+    // The Ball battle's Widescreen in place of the game's (0 or 1), or the game's own put back (-1)
+    void PutWidescreen(int wide) {
+        if (wide >= 0) {
+            if (g_wideBefore < 0) {
+                g_wideBefore = FeatureSetting("widescreen");
+            }
+            if (FeatureSetting("widescreen") != wide) {
+                SetFeatureForNow("widescreen", wide); // (for now: settings.ini keeps the game's own)
+            }
+        } else if (g_wideBefore >= 0) {
+            SetFeatureForNow("widescreen", g_wideBefore);
+            g_wideBefore = -1;
+        }
+    }
+} // namespace
+
 void End() {
     g.phase = kOff;
     Widescreen(false);
 }
 
-namespace {
-    int g_wideBefore = -1; // (the game's Widescreen while a Ball battle has its own: put back when it ends; -1: none)
-}
-
 void Widescreen(bool inCourt) {
-    if (inCourt) {
-        if (g_wideBefore < 0) {
-            g_wideBefore = FeatureSetting("widescreen");
-        }
-        const int want = FeatureOn("court_wide") ? 1 : 0;
-        if (FeatureSetting("widescreen") != want) {
-            SetFeatureForNow("widescreen", want); // (for now: settings.ini keeps the game's own)
-        }
-    } else if (g_wideBefore >= 0) {
-        SetFeatureForNow("widescreen", g_wideBefore);
-        g_wideBefore = -1;
-    }
+    PutWidescreen(inCourt ? (FeatureOn("court_wide") ? 1 : 0) : -1);
 }
 
 void State(Archive &ar) {
@@ -1021,6 +1027,16 @@ void State(Archive &ar) {
     ar.Pod(g);
     if (d.state && (ar.version == 0 || ar.version >= 11)) { // (a save state from before has none)
         d.state(ar);
+    }
+    // The Widescreen the Ball battle has in place of the game's (-1: the game's own is in place). The frame goes by it (the
+    // camera, and whether the game's own code runs: rewritesNeeded), so a frame run again must find the one it had: online,
+    // a rollback over the Ball battle's start ran its first frame with the court's, and the two players' games came apart.
+    if (ar.version == 0 || ar.version >= 19) {
+        int32_t wide = g_wideBefore >= 0 ? FeatureSetting("widescreen") : -1;
+        ar.Pod(wide);
+        if (!ar.Saving()) {
+            PutWidescreen(wide);
+        }
     }
 }
 
@@ -1032,7 +1048,7 @@ void TakeObjects(uint16_t *list, int &last) {
         return;
     }
     for (int i = 0; i <= last; i += 4) {
-        const uint32_t tile = list[i + 2] + ((list[i + 1] & 0x6000u) << 3);
+        const uint32_t tile = native_video::FirstTile(list[i + 2], list[i + 1], PlusBoard());
         if ((list[i + 1] & 0x3FF) < d.panelTop && d.panel(tile, list[i + 3])) {
             list[i + 1] = static_cast<uint16_t>((list[i + 1] & ~0x3FFu) | 0x300); // (a line the picture never shows)
         }

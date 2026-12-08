@@ -306,7 +306,7 @@ namespace {
     // doing; on At random, one hit in two does (the others as the game has them, a counter hit only when it was caught
     // attacking), so a player can practise seeing the counter hit and confirming into the combo for it.
     constexpr uint32_t kAttacking = 0xA9, kNoCounter = 0xC7, kCounterHit = 0x26C, kDamageModifier = 0x294;
-    constexpr uint32_t kCounterTest = 0x023DD2, kDamageModifiers = 0x0244A8;
+    constexpr uint32_t kCounterTest = At(0x023DD2), kDamageModifiers = At(0x0244A8);
     constexpr int32_t kCounterSpark = -0x5CBE; // from A5
     enum { kCounterOff, kCounterAlways, kCounterAtRandom }; // the feature's choices
     constexpr uint32_t kGameRandom = 0xFF80AE; // the game's random number, a word (01BDA6 steps it)
@@ -390,7 +390,7 @@ void StartTraining(Machine &machine) {
 void RegisterTraining() {
     Game &game = TheGame();
     AddHook(HookAt(kPlayerDispatch), "PlayerStep", PlayerStep);
-    AddHook(HookAt(0x02E3FE), "ThrowTested", ThrowTested);
+    AddHook(HookAt(At(0x02E3FE)), "ThrowTested", ThrowTested);
     AddHook(HookAt(kCounterTest), "CounterTest", CounterTest);
     AddHook(HookAt(kDamageModifiers), "DamageModifiers", DamageModifiers);
     session::Description d;

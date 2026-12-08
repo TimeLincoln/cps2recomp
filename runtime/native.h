@@ -44,6 +44,7 @@ bool HasNativeCode();
 #ifdef CPS2RECOMP_CHECK
 namespace check {
     extern bool side, noting;
+    extern bool handed; // the block has an instruction a patched set changed: the interpreter's alone (RunPatched)
     void Note(uint32_t address, unsigned size, uint32_t value);
 } // namespace check
 uint64_t BlocksChecked();
@@ -75,16 +76,16 @@ namespace native {
         return CheckRead(c, address, 2);
     }
     inline void W8(M68K &c, uint32_t address, uint32_t value) {
-        c.WriteWait(address);
+        c.BusWait(address);
         CheckWrite(c, address, 0, value);
     }
     inline void W16(M68K &c, uint32_t address, uint32_t value) {
-        c.WriteWait(address);
+        c.BusWait(address);
         CheckWrite(c, address, 1, value);
     }
     inline void W32(M68K &c, uint32_t address, uint32_t value) {
-        c.WriteWait(address);
-        c.WriteWait(address + 2);
+        c.BusWait(address);
+        c.BusWait(address + 2);
         CheckWrite(c, address, 2, value);
     }
 #else
@@ -118,7 +119,7 @@ namespace native {
         return (high << 16) | R16(c, address + 2);
     }
     inline void W8(M68K &c, uint32_t address, uint32_t value) {
-        c.WriteWait(address);
+        c.BusWait(address);
         address &= 0xFFFFFF;
         if (address >= 0xFF0000) {
             c.ram[address & 0xFFFF] = static_cast<uint8_t>(value);
@@ -127,7 +128,7 @@ namespace native {
         }
     }
     inline void W16(M68K &c, uint32_t address, uint32_t value) {
-        c.WriteWait(address);
+        c.BusWait(address);
         address &= 0xFFFFFE;
         if (address >= 0xFF0000) {
             uint8_t *p = &c.ram[address & 0xFFFF];
@@ -196,6 +197,13 @@ namespace native {
     }
 // An instruction with a watch (lift.h, AddWatch): told before it runs; the block goes on
 #define WATCH(address) cps2recomp::RunWatch(c, address);
+// An instruction a patched set of the game has changed (game.cfg's patched_at): with such a set, the interpreter does
+// the block from here to its end, as it does when the code is run that way (Mode::Blocks), and the routine is left
+#define PATCHED(address)                                                                                               \
+    if (c.patched) {                                                                                                   \
+        cps2recomp::RunPatched(c, address);                                                                            \
+        return;                                                                                                        \
+    }
 // Leaving the routine for the block at `address`
 #define LEAVE(address)                                                                                                 \
     do {                                                                                                               \

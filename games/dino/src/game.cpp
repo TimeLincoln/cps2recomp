@@ -103,8 +103,7 @@ void RegisterGame() {
     RegisterModes();
     game.features.push_back({"free_play", "Game", "Free play", "Start works without a coin.", kFeatureEnhanced});
     game.features.push_back({"skip_intro", "Game", "Straight to the title",
-                             "When the game starts, and when it is reset, goes straight to the title: the board's start, its version "
-                             "and its warning are run unseen.",
+                             "Goes straight to the title when the game starts or resets.",
                              0});
     game.features.push_back({"start_stage", "Game", "Start at stage",
                              "A new game starts at the beginning of the stage chosen (the board starts at stage 1).", 0,
@@ -112,7 +111,7 @@ void RegisterGame() {
     game.features.push_back({"infinite_health", "Cheats", "Infinite health", "No player's health goes down."});
     game.features.push_back({"infinite_lives", "Cheats", "Infinite lives", "A player who goes down always has another life."});
     game.features.push_back({"infinite_time", "Cheats", "Infinite time", "The stage's clock stands still."});
-    AddHook(0x00A9F2, "GameBegins", GameBegins);
+    AddHook(At(0x00A9F2), "GameBegins", GameBegins);
     game.beforeFrame = ModesBeforeFrame;
     game.frame = Frame;
     game.state = ModesState;

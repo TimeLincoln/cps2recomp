@@ -17,6 +17,7 @@ Output: native_NNN.cpp (the routines), native_decl.h, native_table.cpp (which bl
 
 import argparse
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -183,7 +184,7 @@ def make_routines(blocks, first, rest):
     return routines
 
 
-def liveness(block):
+def liveness(block, patches=()):
     """For each instruction of the block, whether the flags it sets are wanted. At the block's end and at
     every way out of it all flags are (the state must be whole wherever the routine can be left)."""
     live = m68k.ALL
@@ -194,8 +195,8 @@ def liveness(block):
             live = m68k.ALL
         wanted[n] = bool(insn.defs & live)
         live = (live & ~insn.kills) | insn.uses
-        if insn.interp:
-            live = m68k.ALL
+        if insn.interp or insn.addr in patches:
+            live = m68k.ALL  # (the interpreter goes on from here: at once, or with a patched set)
     return wanted
 
 
@@ -216,7 +217,7 @@ def directly(insn, mem, nxt):
         return ["c.pc = 0x%Xu;" % nxt, "c.MoveToSR(0x%04X);" % value, "c.cycles += 16 + c.busWait;"]
     return None
 
-def emit_routine(out, head, members, blocks, mem, hooks=(), watches=()):
+def emit_routine(out, head, members, blocks, mem, hooks=(), watches=(), sound_bus=False, patches=()):
     def label(addr):
         return "L_%06X" % addr
 
@@ -245,14 +246,27 @@ def emit_routine(out, head, members, blocks, mem, hooks=(), watches=()):
         # two words there (M68K::RefillWait); added up over the instructions that run on, and charged before one that
         # may go elsewhere, and at the block's end; the instructions left to the interpreter count their own)
         fetched = 0
-        wanted = liveness(block)
+        wanted = liveness(block, patches)
         ended = False
         for n, insn in enumerate(block.insns):
             nxt = insn.addr + insn.length
             words = " ".join("%04X" % ((mem[a] << 8) | mem[a + 1]) for a in range(insn.addr, nxt, 2))
             out.append("    // %06X: %-22s %s" % (insn.addr, insn.text, words))
+            if insn.addr in patches:
+                if fetched:
+                    out.append("    c.cycles += c.busWait * %du;" % fetched)
+                    fetched = 0
+                out.append("    PATCHED(0x%Xu)" % insn.addr)
             if insn.addr in watches and not insn.interp:
                 out.append("    WATCH(0x%Xu)" % insn.addr)  # (one the interpreter does tells it itself)
+            lines = [] if insn.interp else insn.emit(wanted[n])
+            if sound_bus and any(re.search(r"\b[RW](8|16|32)\(c,", line) for line in lines):
+                # (the QSound's shared memory and a CPS-2's object RAM answer by when they are asked: the time the
+                # instruction starts at, as the interpreter has it, M68K::accessAt)
+                if fetched:
+                    out.append("    c.cycles += c.busWait * %du;" % fetched)
+                    fetched = 0
+                out.append("    c.accessAt = c.cycles;")
             if not (insn.interp and not directly(insn, mem, nxt)):
                 jumps = insn.flow in ("branch", "call", "jump", "calli", "return")
                 fetched += insn.length // 2 + (1 if jumps and insn.length == 2 else 0)
@@ -276,7 +290,6 @@ def emit_routine(out, head, members, blocks, mem, hooks=(), watches=()):
                     out.append("        return;")
                     out.append("    }")
                 continue
-            lines = insn.emit(wanted[n])
             if insn.flow == "cond":
                 out.append("    if (%s) {" % insn.cond)
                 out.append("        c.cycles += %d;" % insn.taken)
@@ -352,9 +365,15 @@ def main():
     ap.add_argument("--watches", default=None,
                     help="instructions with a watch (lift.h, AddWatch): told before they run, with no block started there "
                          "(files of them, hex, one a line, with %s between)" % os.pathsep)
+    ap.add_argument("--patches", default=None,
+                    help="instructions another set of the game has changed (game.cfg's patched_at): with that set, the interpreter "
+                         "does the block from there on; no block is started there (files of them, as --watches)")
     ap.add_argument("--places", default=None,
                     help="for sources shared with another game: the list of where the places they name as At(0x...) are in "
                          "this one (a game's family.h: {0x..., 0x...} pairs)")
+    ap.add_argument("--sound-bus", action="store_true",
+                    help="keep the time each instruction that reads or writes memory starts at (a QSound's shared memory and a CPS-2's "
+                         "object RAM answer by when they are asked)")
     args = ap.parse_args()
 
     mem = open(args.program, "rb").read()
@@ -371,7 +390,6 @@ def main():
     if folders:
         # AddHook(0x1234, ...), AddRewrite(kName, ...) or HookAt(0x1234), with "kName = 0x1234" somewhere in the sources;
         # a place may be At(0x1234): where that place of the game the sources were written for is in this one
-        import re
         places = {}
         if args.places and os.path.exists(args.places):
             # (the list is between the lines "places: begin" and "places: end"; none: the sources' own game)
@@ -414,6 +432,10 @@ def main():
     for path in (args.watches or "").split(os.pathsep):
         if path and os.path.exists(path):
             watches |= {int(line, 16) for line in open(path).read().split()}
+    patches = set()
+    for path in (args.patches or "").split(os.pathsep):
+        if path and os.path.exists(path):
+            patches |= {int(line, 16) for line in open(path).read().split()}
     entries += hooks  # (a hook's place is a place to translate from)
     entries = [e for e in dict.fromkeys(entries) if e < limit and not e & 1]
 
@@ -435,6 +457,10 @@ def main():
                 f.write(key + "\n" + "".join("%06X\n" % g for g in guessed))
         insns, starts, calls = discover(mem, entries + guessed, limit, not args.no_tables)
     blocks = make_blocks(insns, starts)
+    for address in sorted(patches):
+        # (a patched set's changed instruction has to be one of the translation's, or the old one would run unseen)
+        if address not in insns and any(b.addr <= address < b.end for b in blocks.values()):
+            sys.exit("recomp: patched_at %06X is inside an instruction, not at its start" % address)
     # Routines start at the reset entry and at call targets; then at whatever else nothing took in
     first = [reset] + sorted(calls - {reset})
     routines = make_routines(blocks, first, [e for e in entries + guessed if e not in calls] + sorted(starts))
@@ -457,7 +483,7 @@ def main():
     files = []
     current = list(header)
     for head, members in routines:
-        emit_routine(current, head, members, blocks, mem, set(hooks), watches)
+        emit_routine(current, head, members, blocks, mem, set(hooks), watches, args.sound_bus, patches)
         if len(current) > FILE_LINES:
             files.append(current)
             current = list(header)

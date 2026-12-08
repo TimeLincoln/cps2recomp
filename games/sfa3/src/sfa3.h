@@ -8,6 +8,7 @@
 // means something else, it says so.
 #pragma once
 
+#include "places.h"
 #include "game.h"
 #include "lift.h"
 #include "machine.h"
@@ -50,7 +51,7 @@ enum : uint16_t { kGameChoosing = 2, kGameMatch = 4, kMatchRound = 6, kRoundFoug
 // (009BFE: `subq.b #1` off the frames; at nothing a second goes, 009C08)
 constexpr uint32_t kClock = 0xFF8109, kClockFrames = 0xFF810A;
 constexpr uint8_t kClockFull = 99;
-constexpr uint32_t kClockTick = 0x009BFE;
+constexpr uint32_t kClockTick = At(0x009BFE);
 // From A5: the round's result (009BEE: 1 player 1 won, 2 player 2), time over (009C14)
 constexpr uint32_t kRoundResult = 0xFF810C, kTimeOver = 0xFF810D;
 // From A5: a bit for each player whose pose at the round's end is over (029E10, by the player's +101; the next round
@@ -208,7 +209,7 @@ constexpr int kThrownRecords = 12;
 
 // The damage of a hit or a throw (0240BC: D4 off the health of the player A1; one routine for all of them: the only
 // writer of the health in fights over three made-up games of 30,000 frames, both players)
-constexpr uint32_t kTakeDamage = 0x0240D2;
+constexpr uint32_t kTakeDamage = At(0x0240D2);
 
 // The control panel as the game read it this frame, from A5: a word a player, buttons above (punches in bits 8-10,
 // kicks in 12-14) and the stick below (bit 0 right, 1 left, 2 down, 3 up)
@@ -219,13 +220,13 @@ constexpr uint32_t kPlayersIn = 0xFF80A8, kPlayersChosen = 0xFF80AC;
 
 // --- routines (addresses in the program) ---
 
-constexpr uint32_t kPlayerDispatch = 0x027CBA; // a fighting player's routine goes on by kControl (027C94: once a step for
+constexpr uint32_t kPlayerDispatch = At(0x027CBA); // a fighting player's routine goes on by kControl (027C94: once a step for
                                                // each player, a person's and the computer's; the four records in an
                                                // order drawn by the random number each step, 0277EE: HSFA's index)
-constexpr uint32_t kSetAnimation = 0x02A762;   // D0: the animation of that number in the list at A0
-constexpr uint32_t kSetReelAnimation = 0x02A75E; // D0: the animation of that number in the reelings' list
-constexpr uint32_t kAnimate = 0x02A7EA;        // the animation on by a step
-constexpr uint32_t kFly = 0x01B0C4;            // a step through the air: the place by the speeds, the speeds by their pulls
+constexpr uint32_t kSetAnimation = At(0x02A762);   // D0: the animation of that number in the list at A0
+constexpr uint32_t kSetReelAnimation = At(0x02A75E); // D0: the animation of that number in the reelings' list
+constexpr uint32_t kAnimate = At(0x02A7EA);        // the animation on by a step
+constexpr uint32_t kFly = At(0x01B0C4);            // a step through the air: the place by the speeds, the speeds by their pulls
 
 // The player is free to do anything: in charge of itself, and standing, crouching, walking or in its guarding pose
 enum : uint8_t { kControlOwn = 0x00, kControlReeling = 0x02 };

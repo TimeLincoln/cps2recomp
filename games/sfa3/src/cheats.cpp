@@ -101,8 +101,8 @@ void RegisterCheats() {
         }
         return false;
     });
-    AddHook(HookAt(0x023C4C), "StunAdded", StunAdded);
-    AddHook(HookAt(0x024146), "RandomPart", RandomPart);
+    AddHook(HookAt(At(0x023C4C)), "StunAdded", StunAdded);
+    AddHook(HookAt(At(0x024146)), "RandomPart", RandomPart);
     Game &game = TheGame();
     game.features.push_back({"no_damage", "Cheats", "No damage", "Player 1's health does not go down."});
     game.features.push_back({"no_damage_2", "Cheats", "No damage, player 2", "Player 2's health does not go down (the opponent's, in a one-player game)."});

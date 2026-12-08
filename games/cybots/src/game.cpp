@@ -37,6 +37,7 @@ void ModelState(Archive &ar);
 bool ModelViewer();
 void RegisterColours(); // colours.cpp
 void RegisterChoosing(); // choosing.cpp
+void RegisterEarlyPicture(); // early_picture.cpp
 void ChoosingBeforeFrame(Machine &machine);
 void ChoosingState(Archive &ar);
 
@@ -53,6 +54,7 @@ void RegisterGame() {
     RegisterTitle();
     RegisterBoard();
     RegisterMusic();
+    RegisterEarlyPicture();
     TheGame().beforeFrame = [](Machine &machine) {
         BoardBeforeFrame(machine);
         ChoosingBeforeFrame(machine);
@@ -84,7 +86,7 @@ void RegisterGame() {
         ChoosingState(ar);
     };
     // (run-ahead: not in the modes, whose workings a save state does not wholly hold)
-    TheGame().noRunAhead = [] { return modes::AttractMode() || modes::StageViewer() || BattleMode() || ModelViewer(); };
+    TheGame().noRunAhead = [] { return modes::AttractMode() || modes::StageViewer() || BattleNoRunAhead() || ModelViewer(); };
     // With the arcade timing, the game's own code runs in place of the rewrites but where they carry what the port adds
     TheGame().rewritesNeeded = [] { return session::InSession() || modes::AttractMode() || modes::StageViewer() || BattleMode() || ModelViewer() || WidePlay() ||
                FeatureOn("widescreen");

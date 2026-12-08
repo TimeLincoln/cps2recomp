@@ -55,11 +55,13 @@ void RegisterTitle();    // title.cpp
 void TitleFrame(Machine &machine);
 
 void RegisterMusic(); // music.cpp
+void RegisterEarlyPicture(); // early_picture.cpp
 
 bool TrainingMode(); // training.cpp
 bool AttractMode();  // modes.cpp
 bool StageViewer();
 bool BattleMode();   // battle.cpp
+bool BattleNoRunAhead(); // battle.cpp
 bool WidePlay();     // widescreen.cpp
 
 void RegisterStages(); // stages.cpp
@@ -87,6 +89,7 @@ void RegisterGame() {
     RegisterComputer();
     RegisterWidescreen();
     RegisterTitle();
+    RegisterEarlyPicture();
     // The training aids work only in a training session (the dummy's are the toolkit's: fight::RegisterDummy)
     TrainingAids({"damage_readout", "stun_readout", "custom_combo_readout", "input_display", "hit_boxes", "throw_range", "frame_data",
                   "frame_log", "frame_meter", "health_refill", "fixed_damage", "dummy_stun_mash", "dummy_computer"});
@@ -111,7 +114,7 @@ void RegisterGame() {
         CheatsFrame(machine);
     };
     // (run-ahead: not in the modes, whose workings a save state does not wholly hold)
-    TheGame().noRunAhead = [] { return AttractMode() || StageViewer() || BattleMode() || ModelViewer(); };
+    TheGame().noRunAhead = [] { return AttractMode() || StageViewer() || BattleNoRunAhead() || ModelViewer(); };
     TheGame().state = [](Archive &ar) {
         TrainingState(ar);
         ModesState(ar);

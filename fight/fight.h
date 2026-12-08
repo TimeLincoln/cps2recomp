@@ -174,6 +174,8 @@ std::string Notation(uint16_t held, bool facingLeft = false);
 // The buttons' short names Notation writes, first to sixth (a game whose buttons are not punches and kicks gives its own;
 // nullptr: LP MP HP LK MK HK). Set once, as the game registers.
 void SetButtonNames(const char *const *names);
+// ... and one of them (0-5), as Notation writes it
+const char *ButtonName(int n);
 
 // The last few things a player held, and for how many frames each
 class InputHistory {

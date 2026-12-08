@@ -141,19 +141,23 @@ namespace {
     // own: how the picture is shown and the sound. Off for both: the cheats (a fair match), and the rest (the
     // alternative modes, training, the viewers: kept apart from the save state, or not worked out for two machines
     // yet). Run-ahead is each player's own: its frames are put back, so only the picture this machine shows changes
-    // (Port::RunAhead). A mode marked for matches (kFeatureMatch: tag team) is the host's.
+    // (Port::RunAhead); a game's own on the Input latency page (Super Turbo's One frame less) changes the game's memory, so is
+    // the host's. A mode marked for matches (kFeatureMatch: tag team) is the host's.
     enum class Share { Host, Own, Off, Keep };
     Share Shared(const Feature &feature) {
         const std::string category = feature.category, name = feature.name;
-        if (name == "keyboard_only" || name == "run_ahead" || name == "rewind" || name == "practice_point") return Share::Own; // (this machine's input devices; its picture)
+        if (name == "keyboard_only" || name == "run_ahead" || name == "early_frame" || name == "rewind" || name == "practice_point") return Share::Own; // (this machine's input devices; its picture)
         if (name == "custom_colours") {
             return Share::Off; // (custom colours: each player's own library, which the other side has not)
         }
         if (feature.flags & kFeatureMatch) {
             return Share::Host;
         }
-        if (name == "online_first_to" || name.rfind("widescreen", 0) == 0 || category == "Game" || category == "Board") {
+        if (name == "online_first_to" || name.rfind("widescreen", 0) == 0 || category == "Game" || category == kInputLatencyPage || category == "Board") {
             return Share::Host;
+        }
+        if (name == "other_stages" || name == "dstlk_stages" || name == "opponent_stages") {
+            return Share::Own; // (on the Stage page, but only what is drawn behind the fight: each player's own choice)
         }
         if (category == "Stage") {
             // (the stage is the game's own choice made for it, the same on both machines or they part: the host's.
@@ -179,7 +183,8 @@ namespace {
         if (category == "Cheats") {
             return Share::Off; // (a fair match: no damage for the host's player, say, is not)
         }
-        if (category == "Display" || category == "Arcade monitor" || category == "Sound" || category == "Online") {
+        if (category == "Display" || category == kBesidePage || category == "Arcade monitor" || category == "Sound" || category == "Online" || category == "Replays" ||
+            category == "Replay viewer") {
             return Share::Own; // (how each player sees and hears it, and what their screen says of the match)
         }
         if (feature.flags & kFeatureOwn) {
@@ -195,6 +200,10 @@ namespace {
         uLong h = crc32(0, nullptr, 0);
         h = crc32(h, reinterpret_cast<const Bytef *>(GAME_PROGRAM), static_cast<uInt>(strlen(GAME_PROGRAM)));
         h = crc32(h, port.roms.soundProgram.data(), static_cast<uInt>(port.roms.soundProgram.size()));
+        if (port.roms.patched) { // (a patched set plays only with the same one: its program is not the game's own)
+            const uint32_t own = port.roms.patchedCrc; // (as it was read: custom colours are written over it)
+            h = crc32(h, reinterpret_cast<const Bytef *>(&own), sizeof(own));
+        }
         return static_cast<uint32_t>(h);
     }
 #ifndef GAME_ONLINE_WORDS
@@ -212,8 +221,15 @@ namespace {
                 at++; // (" || " between the lines of them)
                 continue;
             }
-            words.push_back(static_cast<uint32_t>(word));
             at = end;
+            unsigned long last = word; // (a range, "0BBECE-0C09DE": its last word too)
+            if (*at == '-') {
+                last = strtoul(at + 1, &end, 16);
+                at = end;
+            }
+            for (unsigned long one = word; one <= last; one += 2) {
+                words.push_back(static_cast<uint32_t>(one));
+            }
         }
         return words;
     }
@@ -589,6 +605,15 @@ void RelaySocket::Send(const NetAddress &to, const uint8_t *data, size_t size) {
     raw.Send(to, data, size);
 }
 
+void RelaySocket::SendRelayed(const NetAddress &to, const uint8_t *data, size_t size) {
+    uint32_t ip = 0;
+    int port = 0;
+    if (!client.Ready() || to == server || !AsFour(to, ip, port) || !client.Reaches(ip)) return;
+    client.Permit(ip);
+    const std::vector<uint8_t> wrapped = client.Wrap(ip, port, data, size);
+    toServer.Send(server, wrapped.data(), wrapped.size());
+}
+
 int RelaySocket::Receive(uint8_t *data, size_t size, NetAddress &from) {
     Tick();
     // (the relay's socket first: the TURN server's answers, and the peers' packets it passes on)
@@ -825,6 +850,7 @@ void Netplay::Welcome(Port &port, const std::vector<uint8_t> *snapshot, uint32_t
     if (!snapshot) {
         needed = MatchPlayers();
         people = needed > 2 ? PeopleHere() : 1;
+        port.startedAtTitle = port.OnlineSkipIntro(); // (from the board's reset: the match begins at the title, which the others are sent)
     }
     Writer welcome(kWelcome);
     welcome.U16(kProtocol);
@@ -885,7 +911,7 @@ void Netplay::Welcome(Port &port, const std::vector<uint8_t> *snapshot, uint32_t
 void Netplay::Hello() {
     Writer hello(settings.watching ? kWatchHello : kHello);
     hello.U16(kProtocol);
-    hello.Text(GAME_ID);
+    hello.Text(PlayedId());
     hello.U32(build);
     hello.Text(RECOMP_VERSION);
     hello.Text(settings.name);
@@ -910,7 +936,7 @@ bool Netplay::Begin(Port &port, std::string &error) {
 #ifndef RECOMP_COMMIT
 #define RECOMP_COMMIT "unknown"
 #endif
-    fprintf(stderr, "online: %s %s (commit %s), protocol %d, game signature %08x\n", GAME_ID, RECOMP_VERSION, RECOMP_COMMIT, kProtocol,
+    fprintf(stderr, "online: %s %s (commit %s), protocol %d, game signature %08x\n", PlayedId().c_str(), RECOMP_VERSION, RECOMP_COMMIT, kProtocol,
             build);
     fprintf(stderr, "online: the game's UDP socket: port %d, %s\n", socket.LocalPort(), socket.Six() ? "IPv6 with IPv4" : "IPv4");
     began = NowMs();
@@ -1062,7 +1088,13 @@ bool Netplay::TakeStun(const uint8_t *data, int size, const NetAddress &from) {
                                      std::to_string((ip >> 8) & 0xFF) + "." + std::to_string(ip & 0xFF) + ":" + std::to_string(port);
             if (seenAs.empty()) {
                 seenAs = seen;
+                seenBy = from;
                 stunFirst = NowMs();
+                moved = keeping; // (no server answered before the code was asked for: told now)
+            } else if (keeping && from == seenBy && seen != seenAs) {
+                fprintf(stderr, "online: the internet sees this machine at %s now (it was %s)\n", seen.c_str(), seenAs.c_str());
+                seenAs = seen;
+                moved = strict != 1; // (a strict router's is no use to the others, whichever it is)
             }
             // (which server said it: with two answers, whether they saw the same address)
             stunSeen.resize(stunServers.size());
@@ -1083,6 +1115,55 @@ bool Netplay::TakeStun(const uint8_t *data, int size, const NetAddress &from) {
     return true;
 }
 
+void Netplay::AskStun(uint64_t now) {
+    // (a binding request: a type, no length, the cookie and a transaction id of our own)
+    for (uint8_t &b : stunId) {
+        b = static_cast<uint8_t>((random = random * 6364136223846793005ull + 1442695040888963407ull) >> 56);
+    }
+    std::vector<uint8_t> request = {0x00, 0x01, 0x00, 0x00, 0x21, 0x12, 0xA4, 0x42};
+    request.insert(request.end(), stunId.begin(), stunId.end());
+    for (const NetAddress &server : stunServers) {
+        socket.Send(server, request.data(), request.size());
+    }
+    stunSent = now;
+}
+
+void Netplay::KeepOpen(uint64_t now) {
+    if (!stunServers.empty() && now - stunSent > kKeepOpen) {
+        keeping = true;
+        AskStun(now);
+    }
+}
+
+void Netplay::Punched(const NetAddress &from) {
+    if (joinCode.empty() || welcomed || learned >= kMostLearned || Among(candidates, from)) {
+        return;
+    }
+    learned++;
+    candidates.push_back(from);
+    socket.Permit(from);
+    SendTo(from, greeting);
+    fprintf(stderr, "online: the host was heard from another address than it told: trying that too\n");
+}
+
+void Netplay::Punch(uint64_t now) {
+    if (Wanted() == 0 || candidates.empty() || now - punchedAt <= 250) {
+        return;
+    }
+    Writer punch(kPunch);
+    for (const NetAddress &to : candidates) {
+        if (!LinkFrom(to)) {
+            SendTo(to, punch.out);
+            // (nobody yet: from the relay's address too, for two networks that let only the relay's packets through. The
+            // joining side hears it through its own relay, and answers that way)
+            if (links.empty() && now - candidatesAt > kRelayAfter) {
+                socket.SendRelayed(to, punch.out.data(), punch.out.size());
+            }
+        }
+    }
+    punchedAt = now;
+}
+
 // A step of the introduction (see Intro); false and `error` when joining by a code cannot go on
 bool Netplay::Introduce(uint64_t now, std::string &error) {
     const std::string service = settings.service;
@@ -1094,7 +1175,7 @@ bool Netplay::Introduce(uint64_t now, std::string &error) {
         });
     };
     const auto answered = [&] { return asking.valid() && asking.wait_for(std::chrono::seconds(0)) == std::future_status::ready; };
-    const std::string about = "\"game\":\"" GAME_ID "\",\"title\":\"" GAME_NAME "\",\"version\":\"" RECOMP_VERSION "\",\"protocol\":" +
+    const std::string about = "\"game\":\"" + PlayedId() + "\",\"title\":\"" + PlayedName() + "\",\"version\":\"" RECOMP_VERSION "\",\"protocol\":" +
                               std::to_string(kProtocol) +
                               ",\"build\":\"" + std::to_string(build) + "\"";
     // (an address the service said, as one this socket can send to)
@@ -1167,16 +1248,7 @@ bool Netplay::Introduce(uint64_t now, std::string &error) {
         // (until the first answer, and a moment more for the other server's, to know whether the network is strict)
         if ((seenAs.empty() || (strict < 0 && now - stunFirst < 500)) && now - stunBegan < 3000) {
             if (!stunServers.empty() && now - stunSent > 400) {
-                // (a binding request: a type, no length, the cookie and a transaction id of our own)
-                for (uint8_t &b : stunId) {
-                    b = static_cast<uint8_t>((random = random * 6364136223846793005ull + 1442695040888963407ull) >> 56);
-                }
-                std::vector<uint8_t> request = {0x00, 0x01, 0x00, 0x00, 0x21, 0x12, 0xA4, 0x42};
-                request.insert(request.end(), stunId.begin(), stunId.end());
-                for (const NetAddress &server : stunServers) {
-                    socket.Send(server, request.data(), request.size());
-                }
-                stunSent = now;
+                AskStun(now);
             }
             return true;
         }
@@ -1302,6 +1374,11 @@ bool Netplay::Introduce(uint64_t now, std::string &error) {
                 fprintf(stderr, "online: the match's code is %s%s\n", code.c_str(), seenAs.empty() ? "" : (" (seen at " + seenAs + ")").c_str());
                 codeAt = now;
                 intro = Intro::Polling;
+            } else if (!code.empty()) {
+                // (the code asked for again, the network down for a moment, say: tried again after the next question)
+                fprintf(stderr, "online: the code not renewed yet: the online service did not answer (%d)\n", answer.status);
+                moved = true;
+                intro = Intro::Polling;
             } else {
                 fprintf(stderr, "online: no code: the online service did not answer (%d)\n", answer.status);
                 intro = Intro::Off; // (the host's address still works)
@@ -1337,6 +1414,7 @@ bool Netplay::Introduce(uint64_t now, std::string &error) {
         return false;
     }
     case Intro::Polling: {
+        KeepOpen(now);
         // (hosting: asked until everyone has joined, every 2 seconds, then 5 after two minutes and 10 after ten, the
         // most a joining player's 30 seconds of waiting allow; their addresses are then sent to. Each question says
         // who joined by the code and went before the match began, or never came: the service has room for others)
@@ -1373,14 +1451,26 @@ bool Netplay::Introduce(uint64_t now, std::string &error) {
                         if (!text.empty() && std::find(told.begin(), told.end(), text) == told.end() && address(text, to)) {
                             told.push_back(text);
                             candidates.push_back(to);
-                            socket.Permit(to);
-                    socket.Permit(to); // (its IP let through the relay, when there is one)
+                            candidatesAt = now;
+                            socket.Permit(to); // (its IP let through the relay, when there is one)
                         }
                         at = next;
                     }
                 }
                 if (invitation.empty()) {
                     invitation = JsonText(answer.body, "invite");
+                }
+                // (this machine's address changed while nobody had come: the service told, with the same code. Right after
+                // an answer that nobody has joined, as those who had would be forgotten)
+                if (moved && joined.empty() && links.empty()) {
+                    moved = false;
+                    settings.renewCode = code.substr(0, 3) + code.substr(4);
+                    settings.renewSecret = secret;
+                    tickets.clear();
+                    gone.clear();
+                    polledGone.clear();
+                    intro = Intro::Stun;
+                    return true;
                 }
             }
             polledGone.clear();
@@ -1411,7 +1501,7 @@ bool Netplay::Introduce(uint64_t now, std::string &error) {
             return true;
         }
         const uint64_t waited = now - codeAt;
-        if (now - askedAt > (waited < 120000 ? 2000u : waited < 600000 ? 5000u : 10000u)) {
+        if (now - askedAt > (waited < 120000 || moved ? 2000u : waited < 600000 ? 5000u : 10000u)) {
             std::string left;
             polledGone = gone;
             for (const uint32_t number : polledGone) {
@@ -1467,8 +1557,8 @@ int Netplay::Waiting(Port &port, std::string &error) {
                     why = "The other player has version " + version + " and this one " RECOMP_VERSION ": both need the same version.";
                 } else if (protocol != kProtocol) {
                     why = "The two copies of the game are different versions: update both.";
-                } else if (game != GAME_ID) {
-                    why = "The other player started " + game + ", this side " GAME_ID ".";
+                } else if (game != PlayedId()) {
+                    why = "The other player started " + game + ", this side " + PlayedId() + ".";
                 } else if (theirs != build) {
                     why = "The two copies of the game are different builds: use the same release on both.";
                 } else if (!in.ok) {
@@ -1612,15 +1702,7 @@ int Netplay::Waiting(Port &port, std::string &error) {
             sent = now;
         }
         // (someone joined by the code: packets their way, which open this side's router to their hello)
-        if (Wanted() > 0 && !candidates.empty() && now - punchedAt > 250) {
-            Writer punch(kPunch);
-            for (const NetAddress &to : candidates) {
-                if (!LinkFrom(to)) {
-                    SendTo(to, punch.out);
-                }
-            }
-            punchedAt = now;
-        }
+        Punch(now);
         return 0;
     }
     // Joining: the hello every quarter second to each of the host's addresses until the welcome comes (for 30 seconds)
@@ -1662,6 +1744,10 @@ int Netplay::Waiting(Port &port, std::string &error) {
     int got;
     while ((got = socket.Receive(packet, sizeof(packet), from)) >= 0) {
         if (TakeStun(packet, got, from) || got < 5 || memcmp(packet, kMagic, 4)) {
+            continue;
+        }
+        if (packet[4] == kPunch) {
+            Punched(from);
             continue;
         }
         if (settings.watching && std::none_of(candidates.begin(), candidates.end(), [&](const NetAddress &a) { return a == from; })) continue;
@@ -1888,7 +1974,7 @@ void Netplay::Queue(int from, const std::string &text, const Link *exceptLink, c
             link.unheard.push_back({link.said++, from, text, name});
         }
     }
-    if (settings.hosting) {
+    if (settings.hosting && viewersHear) {
         for (Viewer &viewer : viewers) {
             if (&viewer != exceptViewer) {
                 viewer.unheard.push_back({viewer.said++, from, text, name});
@@ -2204,7 +2290,7 @@ void Netplay::Take(Link &link, const uint8_t *data, size_t size) {
             link.heardUpTo++;
             const int machine = settings.hosting ? link.machine : from;
             if (!settings.hosting && from == kSpectator) {
-                if (!text.empty()) HearSpectator(name, text);
+                if (!text.empty() && viewersSpeak) HearSpectator(name, text);
             } else if (!text.empty() && machine >= 0 && machine < machines && (settings.watching || machine != local)) {
                 heard.push_back({machine, text});
                 if (settings.hosting) {
@@ -2339,6 +2425,7 @@ void Netplay::Pump() {
 }
 
 bool Netplay::Ready(uint64_t frame) {
+    SendHeld();
     Pump();
     WatchService();
     uint8_t packet[2048];
@@ -2412,7 +2499,7 @@ bool Netplay::Ready(uint64_t frame) {
         if (ended.empty() && SetAgrees()) {
             if (!setAgreed) setAgreed = now;
             SendInputs(now);
-            if (now - setAgreed >= 2000) FinishSet();
+            if (now - setAgreed >= kSetShownMs) FinishSet();
             return false;
         }
     }
@@ -2496,6 +2583,8 @@ void Netplay::Run(Port &port, uint64_t at, bool drawing) {
     }
     // (the host's options of the modes' pages as they were before this frame's events: a rollback runs it with them)
     if (needed == 2) port.OnlineOptionsBefore(at);
+    k.fighting = TheGame().fighting && TheGame().fighting();
+    port.onlineGameChanged = false;
     for (int machine = 0; needed == 2 && machine < machines; ++machine) {
         const auto event = events[machine].find(at);
         // (with the board's player the machine plays this frame: its own fighters' rows are that side's, Swap sides)
@@ -2504,6 +2593,8 @@ void Netplay::Run(Port &port, uint64_t at, bool drawing) {
     const bool versus = set.Counting() && battle::TwoPeopleNow();
     // (a player's pause for changing things in the menu, Port::onlineSetupLog: the game stands still for both)
     const bool runs = !port.OnlinePausedAt(at);
+    k.ran = runs;
+    k.changed = port.onlineGameChanged;
     if (runs) {
         port.machine->drawing = drawing;
         port.Step(players);
@@ -2521,7 +2612,29 @@ void Netplay::Run(Port &port, uint64_t at, bool drawing) {
     }
 }
 
-void Netplay::Frame(Port &port, const uint16_t *controls) {
+// (nothing of the frame has been sent, and none is confirmed before the next runs: it is this machine's alone still)
+void Netplay::Amend(Port &port, const uint16_t *controls) {
+    if (!holding) {
+        return;
+    }
+    for (int person = 0; person < roster[local].people; person++) {
+        inputs[local][(current + delay) % kInputs][person] = controls[person];
+    }
+    if (delay == 0) {
+        port.PutBackState(kept[current % kKept].state);
+        Run(port, current, true);
+    }
+}
+
+void Netplay::SendHeld() {
+    if (holding) {
+        holding = false;
+        upTo[local]++;
+        SendInputs(NowMs());
+    }
+}
+
+void Netplay::Frame(Port &port, const uint16_t *controls, bool hold) {
     if (settings.watching) {
         current = port.frame;
         const WatchInput &f = watchInputs[port.frame % kWatchFrames];
@@ -2531,7 +2644,8 @@ void Netplay::Frame(Port &port, const uint16_t *controls) {
         port.Step(players);
         if (set.Counting()) {
             // (the viewer's frames are all confirmed ones: the set's score counted as the players count it)
-            if (set.Confirm(port.frame, {battle::RoundResultNow(), battle::RoundsToWin(), versus}) >= 0) {
+            if (const int won = set.Confirm(port.frame, {battle::RoundResultNow(), battle::RoundsToWin(), versus}); won >= 0) {
+                port.MatchWon(won);
                 fprintf(stderr, "online: set %s frame %llu score %d-%d%s\n", set.Format().c_str(),
                         static_cast<unsigned long long>(port.frame + 1), set.Score(0), set.Score(1),
                         set.Winner() >= 0 ? " complete" : "");
@@ -2554,7 +2668,8 @@ void Netplay::Frame(Port &port, const uint16_t *controls) {
     for (int person = 0; person < roster[local].people; person++) {
         inputs[local][(frame + delay) % kInputs][person] = controls[person];
     }
-    upTo[local] = frame + delay + 1;
+    holding = hold;
+    upTo[local] = frame + delay + (hold ? 0 : 1);
     if (needed != 2) {
         // (a match of more than two sends only the host's seat changes: a joining machine's "hello" was queued in the
         // handshake, before the match knew its players, and the others would refuse the packet that carried it)
@@ -2630,6 +2745,7 @@ void Netplay::Frame(Port &port, const uint16_t *controls) {
         }
         const int won = set.Confirm(at, k.result);
         if (won >= 0) {
+            port.MatchWon(won); // (the win streak, with the score)
             fprintf(stderr, "online: set %s frame %llu score %d-%d%s\n", set.Format().c_str(),
                     static_cast<unsigned long long>(at + 1), set.Score(0), set.Score(1),
                     set.Winner() >= 0 ? " complete" : "");
@@ -2643,6 +2759,20 @@ void Netplay::Frame(Port &port, const uint16_t *controls) {
                 }
             }
             port.recMovie.RecordConfirmed(at, pads);
+        }
+        {
+            // (match replays: what every player held, for the frames that have the real ones; match_replay.h)
+            uint16_t pads[Machine::kMaxPlayers] = {};
+            for (int machine = 0; machine < machines; machine++) {
+                for (int person = 0; person < roster[machine].people; person++) {
+                    pads[seats[machine][person]] = inputs[machine][at % kInputs][person];
+                }
+            }
+            bool eventsAhead = false; // (one known for this frame or later: the features may be that one's already)
+            for (int machine = 0; machine < machines; machine++) {
+                eventsAhead = eventsAhead || events[machine].lower_bound(at) != events[machine].end();
+            }
+            port.MatchConfirmed({pads, k.state, k.fighting, k.ran, k.changed, eventsAhead, (at + 1) % kHashEvery == 0, k.hash});
         }
         if (port.hashFile) {
             fprintf(port.hashFile, "%llu %08x\n", static_cast<unsigned long long>(at + 1), k.hash);
@@ -2800,6 +2930,12 @@ bool Netplay::SetAgrees() const {
     return true;
 }
 
+int Netplay::SetClosingIn() const {
+    if (!setAgreed || !ended.empty()) return 0;
+    const uint64_t gone = NowMs() - setAgreed;
+    return gone >= kSetShownMs ? 0 : static_cast<int>((kSetShownMs - gone + 999) / 1000);
+}
+
 void Netplay::FinishSet() {
     setFinished = true;
     left = lost = false;
@@ -2865,7 +3001,7 @@ void Netplay::WatchPacket(const uint8_t *data, size_t size, const NetAddress &fr
         const bool invited = settings.service == "off" || std::any_of(invitedViewers.begin(), invitedViewers.end(),
             [&](const auto &v) { return v.first == token && v.second == from; });
         if (!in.ok || !invited || token.empty() || token.size() > 64) return;
-        if (protocol != kProtocol || game != GAME_ID || theirs != build || version != RECOMP_VERSION) {
+        if (protocol != kProtocol || game != PlayedId() || theirs != build || version != RECOMP_VERSION) {
             Writer refuse(kRefuse); refuse.Text("Watching needs the same game and build as the players.");
             SendTo(from, refuse.out); return;
         }
@@ -2887,9 +3023,14 @@ void Netplay::WatchPacket(const uint8_t *data, size_t size, const NetAddress &fr
         const std::string text = Printable(in.Text(), kChatMost);
         if (in.ok && n == v.heardUpTo) {
             v.heardUpTo++;
-            if (!text.empty()) {
+            if (!text.empty() && viewersSpeak) {
+                v.toldMuted = false;
                 HearSpectator(v.name, text);
                 Queue(kSpectator, text, nullptr, &v, v.name);
+            } else if (!text.empty() && !v.toldMuted) {
+                v.toldMuted = true;
+                v.unheard.push_back({v.said++, local, "Spectators are muted in this match.", ""});
+                SendChat(0);
             }
         }
         v.heard = NowMs();
@@ -3071,4 +3212,11 @@ void Netplay::Report(bool last) {
     reportedRollbacks = rollbacks;
 }
 
+} // namespace port
+
+namespace port {
+// (the version, for the files that keep it: match replays, match_replay.h; only this file is given it, CMakeLists.txt)
+std::string BuildVersion() {
+    return RECOMP_VERSION;
+}
 } // namespace port
