@@ -121,7 +121,7 @@ the next vertical blank be worked out now. It needs, per game:
 
 The SF2 family share Super Turbo's code (`games/ssf2t/src/early_picture.cpp`, with each game's addresses in its
 `family.h`: `kEarlyFrameService`, `kEarlyFlipScreen`, `kEarlySplitShift`, `kEarlyListBase`); Vampire Savior has its own
-(`games/vampire_savior/src/early_picture.cpp`).
+(`games/vampire_savior/src/early_picture.cpp`), and so do the Marvel games (see the results).
 
 ## Traps
 
@@ -158,6 +158,16 @@ off again, to show nothing drifted.
 | Vampire Savior Definitive, on | 2 / 2 / 2 | not probed | |
 | Hyper Fighting CSL / CSLR, off | 3 / 3 / 3 | not probed | |
 | Hyper Fighting CSL / CSLR, on | 2 / 2 / 2 | not probed | |
+| X-Men vs. Street Fighter (and Japan, Japan 960910), off | 3 / 3 / 3 | not probed | |
+| X-Men vs. Street Fighter (and Japan, Japan 960910), on | 2 / 2 / 2 | not probed | |
+| Marvel Super Heroes vs. Street Fighter (and Japan), off | 3 / 3 / 3 | not probed | |
+| Marvel Super Heroes vs. Street Fighter (and Japan), on | 2 / 2 / 2 | not probed | |
+| Marvel vs. Capcom, off | 3 / 3 / 3 | not probed | |
+| Marvel vs. Capcom, on | 2 / 2 / 2 | not probed | |
+| Marvel Super Heroes (and Japan), off | 3 / 3 / 3 | not probed | |
+| Marvel Super Heroes (and Japan), on | 2 / 2 / 2 | not probed | |
+| X-Men: Children of the Atom, off | 3 / 3 / 3 | not probed | |
+| X-Men: Children of the Atom, on | 2 / 2 / 2 | not probed | |
 
 Probes: `STAGE=1 tools/latency/probe.sh ssf2t "" one_frame_less ""`, the same for `sf2hf`, and
 `tools/latency/probe.sh vampire_savior "" one_frame_less ""`. Vampire Savior's punch reaches the screen about 15 ms sooner
@@ -174,9 +184,32 @@ scroll values). How much of the picture is the board's next one:
 | Hyper Fighting CSLR | 45% | 35 | 101 (1484) |
 | Vampire Savior | 0% | 0 | 917 (3581) |
 | Vampire Savior Definitive | 0% | 0 | 917 (3581) |
+| X-Men vs. Street Fighter | 94% | 35 | 136 (2827) |
+| X-Men vs. Street Fighter Japan, Japan 960910 | 99% | 41 | 0 (1942, 1934) |
+| Marvel Super Heroes vs. Street Fighter, and Japan | 35% | 41 | 0 (1622) |
+| Marvel vs. Capcom | 90% | 41 | 0 (967) |
+| Marvel Super Heroes, and Japan | 91% | 38 | 190 (18558) |
+| X-Men: Children of the Atom | 73% | 24 | 718 (17571) |
 
 In Vampire Savior the rest is Demitri's glow, whose colour the game cycles in the palette every frame; the fighters and
-the stage are the board's next picture. Online, the rollback check passes with it on in Super Turbo, Hyper Fighting
+the stage are the board's next picture. The Marvel games (the lag search's tries after the first agree; the first can be a frame more while the fight settles,
+and one Children of the Atom try landed in a move and read 8) share Capcom's later engine, in three sets of sources:
+X-Men vs. Street Fighter's (`games/xmvsf/src/early_picture.cpp`, with the Japanese sets' places in their `family.h`:
+`kEarlyBases`, `kEarlyPalette`, `kEarlyModeFlag`), Marvel Super Heroes vs. Street Fighter's and Marvel vs. Capcom's (the
+same code with their own variables; Marvel vs. Capcom's jump table names other indexes for the second and third way),
+and Marvel Super Heroes' and Children of the Atom's, an older version of it. In all of them the interrupt's frame work
+writes the layers' bases, the palette base and the scroll registers from values kept a vertical blank before, then
+works out the next from the cameras; the option works them out first, and the same sums run again at the end of the
+routine, so the game's memory after the interrupt is the same without any `IGNORE`. The watch cannot go on the routine's
+own first instruction (it is in `video_writes`), so it is on the call to it. The percentage is over the whole run
+from frame 1500, which includes the character select and the pictures before the fight: in Marvel Super Heroes vs.
+Street Fighter the select screen's flashing background pattern (drawn straight into video memory) is a frame apart, so
+the whole run reads 35% while the fight itself is exact (from frame 5500: 72% of the run, 101 of 101 frames exact in
+the fight). The frames that are not exact in Marvel Super Heroes and Children of the Atom are their stages' own
+animation (a sweeping light, water): Children of the Atom's moves along the stage at 5-frame steps. The tag modes
+(`tag_team=2`) show the same two frames of lag. Rollback with the option on passes in all of them.
+
+Online, the rollback check passes with it on in Super Turbo, Hyper Fighting
 Vampire Savior and Definitive (`FEATURES=one_frame_less GAME=<id> tools/check_rollback.sh 6000`). Definitive's program
 is Vampire Savior's at every place the option uses (its lag search needs `MOVIE=games/vampire_savior/movies/corners.txt`
 and the vsav2 set beside it).
