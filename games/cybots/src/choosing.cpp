@@ -35,7 +35,8 @@ void ChoosingState(Archive &ar) {
 
 // The player's machine as chosen, changed for the hidden one when Start was held (modes.cpp's PlayerMade, at 002188)
 void HiddenMachine(int n) {
-    if (FeatureOn("hidden_characters") && g_start[n]) {
+    // (not with EX: Super-8, Gaits, Warlock and Helion are on its SPECIAL plate)
+    if (!IsEx() && FeatureOn("hidden_characters") && g_start[n]) {
         SetRam8(Player(n) + kMachineChoice, static_cast<uint8_t>(kFirstHidden + (Ram8(Player(n) + kCursor) & 3)));
     }
 }

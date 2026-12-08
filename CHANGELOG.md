@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Cyberbots EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/cybots-ex/), USA and Japan: the arcade game with
+  what the Saturn and PlayStation versions added (Devilotte, Chiyomaru & Tessan, Shade and Zero Akuma to play, a console mode), with
+  everything this port adds. Its kit makes `cybotsex.zip` and `cybotsexj.zip` from your own `cybotsj` set and the two Japanese discs.
 - **Hyper Fighting CSL and CSL Remix: a stage chosen on the Stage page no longer breaks one picked at the character
   select.** CSL lets a player pick a stage with a button on a character's portrait; with a stage also set on the Stage
   page, the match was set up as the picked stage and then run as the chosen one, so parts of the stage were missing
