@@ -21,6 +21,10 @@
 // after the board has taken the list, and the scroll registers from values kept the vertical blank before. On, the
 // board takes the list from the kept base (family.h's kEarlyListBase), and the frame service is the same as above.
 //
+// The rest of the family (Super, Super Turbo's USA set, World Warrior and the Champion Edition sets) are each their own
+// build of the program, with the same scheme at their own addresses and, in World Warrior, the variables four bytes on
+// (family.h's kEarlyShift).
+//
 // What the game puts straight into the board's video memory or palette between vertical blanks (the floor's row
 // scroll table, filled for the picture after; tile animations; the 2P flag) is shown when the board shows it, so for
 // a frame it can be a frame apart from the sprites and the scrolling, which are the board's next picture. How it is

@@ -38,6 +38,7 @@ void RegisterLiveTag();  // livetag.cpp
 void RegisterDifficulty(); // difficulty.cpp
 void LiveTagBeforeFrame(Machine &machine);
 void RegisterWidescreen(); // widescreen.cpp
+void RegisterEarlyPicture(); // early_picture.cpp
 void WidescreenBeforeFrame(Machine &machine);
 void WidescreenState(Archive &ar);
 bool WidePlay();
@@ -60,6 +61,7 @@ void RegisterGame() {
     RegisterBoard();
     RegisterMusic();
     RegisterElephants();
+    RegisterEarlyPicture();
     TheGame().beforeFrame = [](Machine &machine) {
         BoardBeforeFrame(machine);
         WidescreenBeforeFrame(machine);

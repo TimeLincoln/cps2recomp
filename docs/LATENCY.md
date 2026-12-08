@@ -120,8 +120,15 @@ the next vertical blank be worked out now. It needs, per game:
    `FEATURES=one_frame_less` should pass. Then measure it with `probe.sh`.
 
 The SF2 family share Super Turbo's code (`games/ssf2t/src/early_picture.cpp`, with each game's addresses in its
-`family.h`: `kEarlyFrameService`, `kEarlyFlipScreen`, `kEarlySplitShift`, `kEarlyListBase`); Vampire Savior has its own
-(`games/vampire_savior/src/early_picture.cpp`).
+`family.h`: `kEarlyFrameService`, `kEarlyFlipScreen`, `kEarlySplitShift`, `kEarlyListBase`, and `kEarlyShift`, how far
+above Super Turbo's the cameras and kept values sit: 4 in World Warrior); Vampire Savior (`games/vampire_savior/src/
+early_picture.cpp`) and Hyper Street Fighter II (`games/hsf2/src/early_picture.cpp`, which has no stars) have their
+own. Each family member's program is its own build: the Champion Edition sets and Hyper Fighting hand the list over by
+the object base (CPS-1, FF8026, flipped by `bchg #7,0x27(a5)`); World Warrior's base is FF802A and its frame service is
+the subroutine the interrupt calls (001736), which writes the registers before it works the new values out. The
+`IGNORE` ranges for `check_sooner.sh` are the kept values: Super Turbo, Super and its USA set FF805C-FF807D and the
+split's copy (Super Turbo FF8FF6-FF8FF7, Super FF8EF6-FF8EF7); the Champion Edition sets FF805C-FF8071; World Warrior
+FF8060-FF8075; Hyper Street Fighter II FF8054-FF806D.
 
 ## Traps
 
@@ -158,6 +165,11 @@ off again, to show nothing drifted.
 | Vampire Savior Definitive, on | 2 / 2 / 2 | not probed | |
 | Hyper Fighting CSL / CSLR, off | 3 / 3 / 3 | not probed | |
 | Hyper Fighting CSL / CSLR, on | 2 / 2 / 2 | not probed | |
+| Super Turbo (USA, ssf2tur1), off / on | 3 / 3 / 3, 2 / 2 / 2 | not probed | |
+| Super Street Fighter II, off / on | 3 / 3 / 3, 2 / 2 / 2 | not probed | |
+| Champion Edition (sf2ce, sf2cej, sf2cejc), off / on | 3 / 3 / 3, 2 / 2 / 2 | not probed | |
+| World Warrior, off / on | 3 / 3 / 3, 2 / 2 / 2 | not probed | |
+| Hyper Street Fighter II, off / on | 3 / 3 / 3, 2 / 2 / 2 | not probed | |
 
 Probes: `STAGE=1 tools/latency/probe.sh ssf2t "" one_frame_less ""`, the same for `sf2hf`, and
 `tools/latency/probe.sh vampire_savior "" one_frame_less ""`. Vampire Savior's punch reaches the screen about 15 ms sooner
@@ -174,6 +186,11 @@ scroll values). How much of the picture is the board's next one:
 | Hyper Fighting CSLR | 45% | 35 | 101 (1484) |
 | Vampire Savior | 0% | 0 | 917 (3581) |
 | Vampire Savior Definitive | 0% | 0 | 917 (3581) |
+| Super Turbo (USA) | 40% | 27 | 219 (2074) |
+| Super Street Fighter II | 35% | 34 | 88 (3738) |
+| Champion Edition (and its two Japanese sets) | 65% | 41 | 0 (3749) |
+| World Warrior | 53% | 35 | 29 (4491) |
+| Hyper Street Fighter II | 69% | 41 | 0 (1452) |
 
 In Vampire Savior the rest is Demitri's glow, whose colour the game cycles in the palette every frame; the fighters and
 the stage are the board's next picture. Online, the rollback check passes with it on in Super Turbo, Hyper Fighting
