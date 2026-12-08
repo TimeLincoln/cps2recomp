@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Other games' stages is on the Stage page**, under the Stage choice, instead of Display (Vampire Savior Definitive's
+  Darkstalkers' stages too). It is still each player's own online.
+
 ## 2.4.0
 
 **1941, 19XX, 1944 and Cyberbots EX, the CPS-2's timing matched to a real board, and the classic Street Fighter IIs'
