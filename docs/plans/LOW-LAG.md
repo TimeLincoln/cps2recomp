@@ -102,7 +102,7 @@ default (the user, 2026-12-01).
   show sprites a frame sooner at no processor cost, unlike run-ahead's 2 to 3 times.
   - Doing it on the board's side alone doesn't work (found while writing part 1): the game writes its scroll
     registers in the same vertical blank, so sprites from the newest list would sit a frame ahead of the stage.
-  - **Reopened 2026-12-07: done on the game's side it works, for SSF2T at least.** ilitirit-za/ssf2t-decomp (a
+  - **Reopened 2026-12-07: ssf2t-decomp takes a frame back on the game's side.** ilitirit-za/ssf2t-decomp (a
     hand-kept C++ decompilation of ssf2t 940223, BSD-3) has it as "Frame delay: Reduced" (its commit 9bd8af1,
     `runtime/include/game/frame_delay.h`, `src/system/frame_video.cpp`, `src/system/sprite.cpp`). What it found:
     the game itself holds a frame back. Its sprite pass writes into the object RAM bank the video isn't showing, and
@@ -111,18 +111,34 @@ default (the user, 2026-12-01).
     the same frame, and the two agree. Reduced hands over the bank, the row scroll base (0x804108) and the palette
     (0x804170, 0x80410A) as the sprite pass ends, and has the interrupt take the scroll values (the three layers', the
     row scroll's, the stars', Dee Jay's split shift) from the cameras as they are. Sprites and layers stay together;
-    the claim is a full frame (16.8 ms) less: 2 frames for movement and 3 for attacks instead of 3 and 4. The game's
+    its claim is a full frame (16.8 ms) less: 2 frames for movement and 3 for attacks instead of 3 and 4. The game's
     logic and cycles are unchanged; work RAM matches but for the handover's own bytes over 20000 frames. Text sprites,
     tile animations and some palette fades keep the original timing.
-  - **For us that is a hook per game, not a board change:** at the end of the sprite pass, write the bank, row scroll
-    and palette registers; in the vertical blank's handler, scroll values from the cameras. Their RAM names map onto
-    our addresses through their `tools/labels.txt` (13,448 labels for ssf2t). Start with SSF2T, then the SF2 family
-    (`family.h`, same engine), then look in each other fighter for the same held-back bank and kept scroll values.
-    A game where it can't be done cleanly doesn't get it.
-  - **Proof before it ships:** in the jtcps2 sim, the press-to-picture frames with it off are the board's; with it on,
-    one fewer. Record a fight with the camera scrolling hard (corner pushes, Dee Jay's stage) and step it frame by
-    frame: no sprite apart from its stage or the life bars.
-  - **Online:** both sides take the host's choice (a match option), as they do with run-ahead.
+  - **Tried on SSF2T (2026-12-07): the sprite half gains nothing here; the stage half is a frame.**
+    - Sprites: at the vertical blank both object banks already hold the frame's list, so the board model draws the
+      newest sprites whichever bank 8040E0 names. Latching the bank the game has just finished, and even the other
+      bank every frame, changes no picture over 4000 frames of a training fight. The frame ssf2t-decomp takes back is
+      one this board model (MAME's object RAM mapping) does not have.
+    - Stage: the frame service (001A6C) writes scroll values kept from the vertical blank before, so the stage trails
+      the fighters by a frame while the camera moves. `games/ssf2t/src/early_picture.cpp` ("Stage a frame sooner",
+      off by default, the host's online) takes them from the cameras, as a watch: no block starts anywhere new and no
+      time is charged. Work RAM matches the board's in every frame but for the scroll values the video uses
+      (FF805C-FF807D, FF8FF6).
+    - Measured with the input lag search (frames from a press to the first changed picture, five tries each, a
+      training fight; `CPS2RECOMP_LAG_PRESS` chooses what is held):
+
+      | Held | Off | On |
+      |---|---|---|
+      | Light punch | 4 3 3 3 3 | 4 3 3 3 3 |
+      | Walk right | 3 3 1 3 3 | 3 3 1 2 2 |
+      | Walk left | 3 2 1 3 3 | 2 2 1 3 3 |
+
+      An attack is no sooner; a walk that scrolls the screen is a frame sooner. Of 2525 frames whose picture changes,
+      82 are the next frame's picture exactly and 426 have the stage a frame on with the fighters as before.
+    - Open: whether the real board shows SSF2T's sprites at the next vertical blank as this model does (the jtcps2 sim:
+      the testers measured cps2recomp a frame faster than FightCade, which may be this frame), and whether the stage a
+      frame sooner looks right to a player in a scrolling fight. Not offered for the other SF2 games until both are
+      known.
 - **With run-ahead:** each frame the latch saves is one frame less that run-ahead has to run, so the cap in part 1
   counts what remains.
 - **The game's read of the controls:** check in the sims where in its frame each game reads the controls. Most read

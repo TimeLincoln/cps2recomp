@@ -234,6 +234,8 @@ inline constexpr uint32_t kCameraCopies[] = {0xFF8ED4, 0xFF8FEA, 0xFF8FEC, 0xFF8
 
 // (none: this game's row scroll buffer is not moved in two steps; src/row_scroll.cpp)
 inline constexpr uint32_t kRowScrollStep = 0, kBlankInterrupt = 0;
+// (none: Stage a frame sooner is found for Super Turbo's program only so far; src/early_picture.cpp)
+inline constexpr uint32_t kEarlyFrameService = 0;
 
 // Dhalsim's stage's elephants (src/elephants.cpp): where an elephant asks for its trumpet, after the random draw and the
 // registers put by (jsr 007D24's), and past the request, where they are taken back (jsr 007D3A's)
