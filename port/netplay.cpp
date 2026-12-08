@@ -846,6 +846,7 @@ void Netplay::Welcome(Port &port, const std::vector<uint8_t> *snapshot, uint32_t
     if (!snapshot) {
         needed = MatchPlayers();
         people = needed > 2 ? PeopleHere() : 1;
+        port.startedAtTitle = port.OnlineSkipIntro(); // (from the board's reset: the match begins at the title, which the others are sent)
     }
     Writer welcome(kWelcome);
     welcome.U16(kProtocol);
@@ -2494,7 +2495,7 @@ bool Netplay::Ready(uint64_t frame) {
         if (ended.empty() && SetAgrees()) {
             if (!setAgreed) setAgreed = now;
             SendInputs(now);
-            if (now - setAgreed >= 2000) FinishSet();
+            if (now - setAgreed >= kSetShownMs) FinishSet();
             return false;
         }
     }
@@ -2923,6 +2924,12 @@ bool Netplay::SetAgrees() const {
             (!settings.hosting && !link.setReady)) return false;
     }
     return true;
+}
+
+int Netplay::SetClosingIn() const {
+    if (!setAgreed || !ended.empty()) return 0;
+    const uint64_t gone = NowMs() - setAgreed;
+    return gone >= kSetShownMs ? 0 : static_cast<int>((kSetShownMs - gone + 999) / 1000);
 }
 
 void Netplay::FinishSet() {

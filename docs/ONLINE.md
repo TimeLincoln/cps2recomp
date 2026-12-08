@@ -225,7 +225,8 @@ A strip at the top shows the two players' names around the score (`2 FT5 1`); in
 computer, and only once the games have the real controls for it (a guess that a rollback replaced never counts). The
 rounds won so far survive the few frames between a game's rounds when its players' records are put back; thirty seconds
 out of versus play let them go. When a side reaches the target, the playing machines agree on the score, show the
-winner for two seconds and close, back to the launcher; host again there for a new set. A dropped connection ends the
+winner for ten seconds with a countdown (CLOSING IN 10...: time for good games in the chat) and close, back to the
+launcher; host again there for a new set. A dropped connection ends the
 set unfinished, and coming back starts the score over. In a four-person match each side keeps one score for its two
 teammates under either team order. Nothing is kept or ranked.
 

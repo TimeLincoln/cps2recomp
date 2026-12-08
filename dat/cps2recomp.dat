@@ -353,6 +353,76 @@
 		<rom name="cyb.12m" size="2097152" crc="7066e9cc" sha1="eb6a9d4998b3311344d73bae88d661d81609c492"/>
 		<rom name="cybots.key" size="20" crc="9bbcbef3" sha1="ec7a322c8dceb16c98f7c2837679e91b738fdd0a"/>
 	</game>
+	<game name="cybotsex" cloneof="cybotsj" romof="cybotsj">
+		<description>Cyberbots: Fullmetal Madness (USA 950420) [EX rc1]</description>
+		<manufacturer>Steve Gordon (strygo)</manufacturer>
+		<rom name="cybex.03" size="524288" crc="62af0d50" sha1="b7293a1ae2eb8c33f1161b10cb30daa5678a8e5a"/>
+		<rom name="cybex.04" size="524288" crc="d4109373" sha1="21c329b10cdc1991606495b5765200f6d1305b09"/>
+		<rom name="cyb.05" merge="cyb.05" size="524288" crc="ec40408e" sha1="dd611c1708e7ef86e4f7cac4b7b0dff7baaee5ed"/>
+		<rom name="cyb.06" merge="cyb.06" size="524288" crc="1ad0bed2" sha1="2ea005f3e73b05f8f0ec006cd9e95f7731a73897"/>
+		<rom name="cyb.07" merge="cyb.07" size="524288" crc="6245a39a" sha1="4f607e733e2dea80211497522be6d0f09571928d"/>
+		<rom name="cyb.08" merge="cyb.08" size="524288" crc="4b48e223" sha1="9714579a7a78b9716e44bca6c18bf1a93aa4e482"/>
+		<rom name="cyb.09" merge="cyb.09" size="524288" crc="e15238f6" sha1="16abd92ebed921a6a7e8eac4b098dc61f7e5485c"/>
+		<rom name="cybex.10" size="524288" crc="8cfbcc27" sha1="0b7fde6a1181ef1e34feffd7c3c04e4ef265a792"/>
+		<rom name="cybex.prg" size="4194304" crc="769dc981" sha1="997a483e1077ca51857d159b28484678aa313b8f"/>
+		<rom name="cybex.13m" size="4194304" crc="c0e53c31" sha1="606378cad5f5b33291e9639e4e1fbacbdda84052"/>
+		<rom name="cybex.15m" size="4194304" crc="28437e3f" sha1="fc5f56182cba2dfea435b4a32ecd1cdf320cb5ee"/>
+		<rom name="cybex.17m" size="4194304" crc="b1c5db8c" sha1="e75c5263415a1315638f9b7154fe1cd1200b9b2f"/>
+		<rom name="cybex.19m" size="4194304" crc="afcac21f" sha1="8cb6c7f8e00eff92193e2856cde0605fb2e4401d"/>
+		<rom name="cybex.14m" size="4194304" crc="d34cf2ae" sha1="577fce84a886accbcf5058e616f8328b295cff4b"/>
+		<rom name="cybex.16m" size="4194304" crc="edb473b0" sha1="43bebbd8cc3f2fd0036fe90f716ba73c80c02e00"/>
+		<rom name="cybex.18m" size="4194304" crc="f8680b78" sha1="a330dc266ac6805824bb63146d16405d929481fe"/>
+		<rom name="cybex.20m" size="4194304" crc="548f798f" sha1="c10d1cce441e863962b66b0a13526037d1e9ab4f"/>
+		<rom name="cybex.21m" size="4194304" crc="fd3b19a8" sha1="2c3140437c043f806782ac2719074230a532528a"/>
+		<rom name="cybex.23m" size="4194304" crc="85398ce4" sha1="a95779ec49890c428dffd5a3ee5816da2c2f36e4"/>
+		<rom name="cybex.25m" size="4194304" crc="d0d0b89c" sha1="94f5e8c3beef14d6ba91946a5baf99a79a27dff7"/>
+		<rom name="cybex.27m" size="4194304" crc="952e2367" sha1="c28754f047e093c12087c014f11e5c28f99977d0"/>
+		<rom name="cybex.22m" size="4194304" crc="7d5b6975" sha1="d92e064abb09a1a5a5f9f9ac6b165c82844668c8"/>
+		<rom name="cybex.24m" size="4194304" crc="7d5b6975" sha1="d92e064abb09a1a5a5f9f9ac6b165c82844668c8"/>
+		<rom name="cybex.26m" size="4194304" crc="7d5b6975" sha1="d92e064abb09a1a5a5f9f9ac6b165c82844668c8"/>
+		<rom name="cybex.28m" size="4194304" crc="7d5b6975" sha1="d92e064abb09a1a5a5f9f9ac6b165c82844668c8"/>
+		<rom name="cybex.01" size="131072" crc="700711d5" sha1="4ad4c11dd162894b563aaec50112e5656e9c4327"/>
+		<rom name="cybex.02" size="131072" crc="82e5d79a" sha1="5e99bd205e0ff29c9b117930217ceb628357e90f"/>
+		<rom name="cyb.11m" merge="cyb.11m" size="2097152" crc="362ccab2" sha1="28e537067d4846f22657ee37166d18b8f05f4da1"/>
+		<rom name="cyb.12m" merge="cyb.12m" size="2097152" crc="7066e9cc" sha1="eb6a9d4998b3311344d73bae88d661d81609c492"/>
+		<rom name="cybex.q3" size="2097152" crc="5860f5ce" sha1="7421c64f5e7e1ce27cc290a61908cca2b0790317"/>
+		<rom name="cybotsj.key" merge="cybotsj.key" size="20" crc="d4d560b7" sha1="66f2d85a25140ab9071a0e192ee40e750381bffc"/>
+	</game>
+	<game name="cybotsexj" cloneof="cybotsj" romof="cybotsj">
+		<description>Cyberbots: Fullmetal Madness (Japan 950420) [EX rc1]</description>
+		<manufacturer>Steve Gordon (strygo)</manufacturer>
+		<rom name="cybexj.03" size="524288" crc="f842b1d1" sha1="9d84244cf635c46b86b1f073a0338ca686ca4e55"/>
+		<rom name="cybexj.04" size="524288" crc="43771c4d" sha1="804f269665c7e33402ad2850401e2457fb9b0f54"/>
+		<rom name="cyb.05" merge="cyb.05" size="524288" crc="ec40408e" sha1="dd611c1708e7ef86e4f7cac4b7b0dff7baaee5ed"/>
+		<rom name="cyb.06" merge="cyb.06" size="524288" crc="1ad0bed2" sha1="2ea005f3e73b05f8f0ec006cd9e95f7731a73897"/>
+		<rom name="cyb.07" merge="cyb.07" size="524288" crc="6245a39a" sha1="4f607e733e2dea80211497522be6d0f09571928d"/>
+		<rom name="cyb.08" merge="cyb.08" size="524288" crc="4b48e223" sha1="9714579a7a78b9716e44bca6c18bf1a93aa4e482"/>
+		<rom name="cyb.09" merge="cyb.09" size="524288" crc="e15238f6" sha1="16abd92ebed921a6a7e8eac4b098dc61f7e5485c"/>
+		<rom name="cyb.10" merge="cyb.10" size="524288" crc="75f4003b" sha1="8a65026ae35247cda016ce85a34034c62b3aa1a6"/>
+		<rom name="cybex.prg" size="4194304" crc="769dc981" sha1="997a483e1077ca51857d159b28484678aa313b8f"/>
+		<rom name="cyb.13m" merge="cyb.13m" size="4194304" crc="f0dce192" sha1="b743938dc8e772dc3f63ed88a4a54c34fffdba21"/>
+		<rom name="cyb.15m" merge="cyb.15m" size="4194304" crc="187aa39c" sha1="80e3cf5c69f13343de667e1476bb716d45d3ff63"/>
+		<rom name="cyb.17m" merge="cyb.17m" size="4194304" crc="8a0e4b12" sha1="40132f3cc79b0a74460ebd4e0d4ddbe240efc06f"/>
+		<rom name="cyb.19m" merge="cyb.19m" size="4194304" crc="34b62612" sha1="154bbceb7d303a208abb1b2f3d507d5afacc71ed"/>
+		<rom name="cyb.14m" merge="cyb.14m" size="4194304" crc="c1537957" sha1="bfb1cc6786277b94ce28bfd464e2bbb6f6d3486e"/>
+		<rom name="cyb.16m" merge="cyb.16m" size="4194304" crc="15349e86" sha1="b0cde577d29a9f4e718b673c8645529ef0ababc9"/>
+		<rom name="cyb.18m" merge="cyb.18m" size="4194304" crc="d83e977d" sha1="e03f4a120c95a2f476ffc8492bca85e0c5cea068"/>
+		<rom name="cyb.20m" merge="cyb.20m" size="4194304" crc="77cdad5c" sha1="94d0cc5f05de4bc2d43977d91f887005dc10310c"/>
+		<rom name="cybex.21m" size="4194304" crc="fd3b19a8" sha1="2c3140437c043f806782ac2719074230a532528a"/>
+		<rom name="cybex.23m" size="4194304" crc="85398ce4" sha1="a95779ec49890c428dffd5a3ee5816da2c2f36e4"/>
+		<rom name="cybex.25m" size="4194304" crc="d0d0b89c" sha1="94f5e8c3beef14d6ba91946a5baf99a79a27dff7"/>
+		<rom name="cybex.27m" size="4194304" crc="952e2367" sha1="c28754f047e093c12087c014f11e5c28f99977d0"/>
+		<rom name="cybex.22m" size="4194304" crc="7d5b6975" sha1="d92e064abb09a1a5a5f9f9ac6b165c82844668c8"/>
+		<rom name="cybex.24m" size="4194304" crc="7d5b6975" sha1="d92e064abb09a1a5a5f9f9ac6b165c82844668c8"/>
+		<rom name="cybex.26m" size="4194304" crc="7d5b6975" sha1="d92e064abb09a1a5a5f9f9ac6b165c82844668c8"/>
+		<rom name="cybex.28m" size="4194304" crc="7d5b6975" sha1="d92e064abb09a1a5a5f9f9ac6b165c82844668c8"/>
+		<rom name="cybex.01" size="131072" crc="700711d5" sha1="4ad4c11dd162894b563aaec50112e5656e9c4327"/>
+		<rom name="cybex.02" size="131072" crc="82e5d79a" sha1="5e99bd205e0ff29c9b117930217ceb628357e90f"/>
+		<rom name="cyb.11m" merge="cyb.11m" size="2097152" crc="362ccab2" sha1="28e537067d4846f22657ee37166d18b8f05f4da1"/>
+		<rom name="cyb.12m" merge="cyb.12m" size="2097152" crc="7066e9cc" sha1="eb6a9d4998b3311344d73bae88d661d81609c492"/>
+		<rom name="cybex.q3" size="2097152" crc="5860f5ce" sha1="7421c64f5e7e1ce27cc290a61908cca2b0790317"/>
+		<rom name="cybotsj.key" merge="cybotsj.key" size="20" crc="d4d560b7" sha1="66f2d85a25140ab9071a0e192ee40e750381bffc"/>
+	</game>
 	<game name="cybotsj" cloneof="cybots" romof="cybots">
 		<description>Cyberbots: Fullmetal Madness (Japan 950420)</description>
 		<year>1995</year>

@@ -216,6 +216,11 @@ inline constexpr uint32_t kChosen = 0x2B5, kSide = 0x281, kPerson = 0x28E, kTagg
                           kColourChoice = 0x2B4;
 // (whether a player's record has a choice of colours, kColourChoice: it has)
 inline constexpr bool kOtherColours = true;
+// A stage chosen at the character select by the game itself, apart from the stage word (modes.cpp, PutStage): the CSL
+// patch's. A button pressed on a character's portrait keeps that character's stage + 1 here (0FF500, from 0BA5F6), and
+// as the match is set up its code writes it into the stage word (0FF180, from 0B9A94; 0FF5A0, from 0BA708), after the
+// match's first step (0B9A48) and before the stage is built (6394)
+inline constexpr uint32_t kStagePick = 0xFF7F80;
 // None of these here: one thing thrown at a time, no being seen from the other player, keeping in always (003224 has
 // no tests first); a round's start clears the records to +280 (0028C2, 0xA0 longs each)
 inline constexpr uint32_t kThrownToo = 0, kSeenAsOther = 0, kNotKeptIn = 0, kClearedTo = 0x280;
