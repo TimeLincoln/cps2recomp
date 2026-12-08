@@ -263,6 +263,16 @@ inline constexpr uint32_t kCameraCopies[] = {0xFF8BC4, 0xFF8CE0};
 // The row scroll's buffer moved on (src/row_scroll.cpp): the game's andi.b #$30,$FF802F, after the addi.b #$10 that leaves
 // it 0x40 for one instruction; and the vertical blank's interrupt, which hands $FF802E to the board (800108)
 inline constexpr uint32_t kRowScrollStep = 0x0A642E, kBlankInterrupt = 0x01D1E0;
+// One frame less (src/early_picture.cpp): the vertical blank's interrupt, just after its first instruction (where
+// row_scroll.cpp's hook is) and before its first write to the video's registers, a watch (game.cfg's watches)
+inline constexpr uint32_t kEarlyFrameService = 0x01D1E6;
+// ... the screen's flip byte the frame service turns the stars with (bit 7); the kept split's place (Dee Jay's stage's
+// raster split, 0: none); and on a CPS-1, the object base the vertical blank hands to the video (0: a CPS-2's bank)
+inline constexpr uint32_t kEarlyFlipScreen = 0xFF8089;
+inline constexpr uint32_t kEarlySplitShift = 0;
+inline constexpr uint32_t kEarlyListBase = 0xFF8026;
+// ... and how many bytes above Super Turbo's the cameras (FF8032) and the kept scroll values (FF805C) sit in this program
+inline constexpr uint32_t kEarlyShift = 0;
 
 // Dhalsim's stage's elephants (src/elephants.cpp): the two blocks that ask for their sound, 39 (move.w #$39,d0 and a jmp
 // to the sound routine), as an elephant's trumpeting starts, and the first elephant's again at its next step (cmpi.b #1,0x21(a6))

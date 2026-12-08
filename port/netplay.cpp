@@ -141,7 +141,8 @@ namespace {
     // own: how the picture is shown and the sound. Off for both: the cheats (a fair match), and the rest (the
     // alternative modes, training, the viewers: kept apart from the save state, or not worked out for two machines
     // yet). Run-ahead is each player's own: its frames are put back, so only the picture this machine shows changes
-    // (Port::RunAhead). A mode marked for matches (kFeatureMatch: tag team) is the host's.
+    // (Port::RunAhead); a game's own on the Input latency page (Super Turbo's One frame less) changes the game's memory, so is
+    // the host's. A mode marked for matches (kFeatureMatch: tag team) is the host's.
     enum class Share { Host, Own, Off, Keep };
     Share Shared(const Feature &feature) {
         const std::string category = feature.category, name = feature.name;
@@ -152,8 +153,11 @@ namespace {
         if (feature.flags & kFeatureMatch) {
             return Share::Host;
         }
-        if (name == "online_first_to" || name.rfind("widescreen", 0) == 0 || category == "Game" || category == "Board") {
+        if (name == "online_first_to" || name.rfind("widescreen", 0) == 0 || category == "Game" || category == kInputLatencyPage || category == "Board") {
             return Share::Host;
+        }
+        if (name == "other_stages" || name == "dstlk_stages" || name == "opponent_stages") {
+            return Share::Own; // (on the Stage page, but only what is drawn behind the fight: each player's own choice)
         }
         if (category == "Stage") {
             // (the stage is the game's own choice made for it, the same on both machines or they part: the host's.

@@ -299,9 +299,9 @@ void Video::DrawObjects(int rasterLine, uint16_t *pens, uint8_t *priority, const
     }
 }
 
-void Video::LatchObjectsCps1() {
+void Video::LatchObjectsCps1(int register_) {
     m_priorityControl = 0;
-    const uint32_t base = (static_cast<uint32_t>(m_src.cpsA[0]) * 256) & ~0x7FFu & 0x3FFFF;
+    const uint32_t base = (static_cast<uint32_t>(register_ >= 0 ? register_ : m_src.cpsA[0]) * 256) & ~0x7FFu & 0x3FFFF;
     std::fill(std::begin(m_objects), std::end(m_objects), 0);
     for (int n = 0; n < 0x400 && base + n * 2 + 1 < 0x30000; n++) {
         m_objects[n] = Word(&m_src.videoRam[base + n * 2]);

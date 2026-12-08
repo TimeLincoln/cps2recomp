@@ -87,8 +87,7 @@ void RegisterGame() {
     Game &g = TheGame();
     g.features.push_back({"free_play", "Game", "Free play", "Start works without a coin (the board's own free play).", kFeatureEnhanced});
     g.features.push_back({"skip_intro", "Game", "Straight to the title",
-                          "When the game starts, and when it is reset, goes straight to the title: the board's start, its warning and "
-                          "the champion are run unseen.",
+                          "Goes straight to the title when the game starts or resets.",
                           0});
     g.features.push_back({"infinite_health", "Cheats", "Infinite health", "No player's health goes down."});
     g.features.push_back({"one_hit", "Cheats", "Worn out in one hit",

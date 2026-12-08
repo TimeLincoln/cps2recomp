@@ -693,16 +693,19 @@ inline constexpr Character kHidden[] = {{0x19, "Oboro Bishamon", nullptr}, {0x18
 inline constexpr uint8_t kDarkGallon = 0, kOboroBishamon = 0x19;
 inline constexpr uint32_t kHiddenAtColours = 0x01F7EC, kHiddenShadow = 0x01F8C4;
 inline constexpr const char *kHiddenWords =
-    "Choosing Bishamon gives Oboro Bishamon (on the board: Start held as he is chosen); a punch chooses his first "
-    "colours, a kick his second. The \"?\" box gives Shadow, who becomes each opponent beaten (on the board: Start five "
-    "times on it). For player 1, player 2 or both; the alternative modes' fighters too. (Also on the board: Start seven "
-    "times on the box for Marionette, and Start held as Phobos or Donovan is chosen for their other way.)";
+    "Bishamon gives Oboro Bishamon (punch or kick picks his colours); the \"?\" box gives Shadow. For either player, the "
+    "modes' fighters too.";
 
 // Its Arrange (patched/: the PlayStation 2 collection's, as arcade sets), which this program plays: the sets, the characters
 // it has besides, whether its fights have rules of their own and its stages' animations a table of their own, its own Dark
 // Gallon if this game has none, and its own of what is further down (kFirstLineOnly, the faces in kPanelTiles)
 inline constexpr const char *kArrangeSets = "vsav2s05 vsav2s06";
 inline constexpr std::initializer_list<Character> kArrangeRoster = {{0x02, "Gallon", "Talbain"}, {0x09, "Aulbath", "Rikuo"}, {0x0A, "Sasquatch", nullptr}, {0x15, "Dee", nullptr}};
+// One frame less (src/early_picture.cpp, game.cfg's watches): its program has the same code at the same places as Vampire Savior's
+inline constexpr bool kOneFrameLess = true;
+// Where the interrupt writes the layers' bases to the registers (move.w 0x40(a5),$804102) and the frame service begins: the
+// same in each game made from this program (its work RAM variables are too: src/early_picture.cpp)
+inline constexpr uint32_t kEarlyWriteBases = 0x001282, kEarlyFrameService = 0x00161A;
 inline constexpr bool kArrangeHasRules = false, kOwnStageAnimations = false;
 inline constexpr uint8_t kArrangeDarkGallon = 0x12;
 inline constexpr uint32_t kArrangeFirstLineOnly = 0xEFBAEF96, kArrangeFaces[2] = {0x1FFA0, 0x1FFA2};

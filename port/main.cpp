@@ -643,8 +643,11 @@ void RegisterPortFeatures() {
         }
     }
 
+    // (the input latency page, under Game: run-ahead, early frame, and a game's own such as Super Turbo's One frame less)
+    TheGame().pages.push_back({kInputLatencyPage, "Game",
+                               "Less input lag than the board, each its own way. The game plays the same with any of them."});
     // (run_ahead: Port::RunAhead)
-    TheGame().features.push_back({"run_ahead", "Game", "Run-ahead",
+    TheGame().features.push_back({"run_ahead", kInputLatencyPage, "Run-ahead",
                                   "Shows the game a frame or two further on than it is, so that what you press is seen sooner than "
                                   "on the board (input lag taken away). The game runs as it does without it; it takes two to four "
                                   "times the processor. Never more frames than the game's own lag (the Input lag readout finds it in a "
@@ -654,7 +657,7 @@ void RegisterPortFeatures() {
                                   "player's moves in the frames ahead are guessed, and put right as they come.",
                                   0, port::kRunAheadChoices, port::kRunAheadIds, port::kRunAheadNumbered});
     // (early_frame: frontend_sdl.cpp, the wait for the next frame)
-    TheGame().features.push_back({"early_frame", "Game", "Early frame (experimental)",
+    TheGame().features.push_back({"early_frame", kInputLatencyPage, "Early frame (experimental)",
                                   "A press or a release starts the game's next frame at once, instead of waiting for the "
                                   "board's next one: up to a frame (8 ms on average) taken off the input lag, beside what "
                                   "run-ahead takes. The frames after it keep the board's pace, so the game's speed is the "
@@ -681,14 +684,8 @@ void RegisterPortFeatures() {
     // a shooting game's own Slowdown row)
     if (!TheGame().boardTiming) {
         TheGame().features.push_back({"slowdown", "Game", "Slowdown",
-                                      "Arcade perfect: the processor runs as on the arcade board, waiting for its memory and giving "
-                                      "the bus to the video chip, so the game runs at the board's speed and slows down where and as "
-                                      "much as the board does (big supers, busy screens); checked frame by frame against a "
-                                      "cycle-exact model of the board. None: the processor has every clock, so the game seldom "
-                                      "slows, and a game that fits in more of its work when it has time (Street Fighter II's turbo "
-                                      "speeds) runs faster than on the board. In training mode, the game's other modes, widescreen "
-                                      "and with cheats on, the port's own code for some routines runs, and the timing there is "
-                                      "close but not exact.",
+                                      "Arcade perfect: the board's speed, slowing down exactly where the board does. "
+                                      "None: the processor runs faster than the board's, so the game seldom slows.",
                                       0, {"Arcade perfect", "None"}});
     }
     // (button_setup: frontend_sdl.cpp, recomp-common's button_panel.h)
@@ -702,11 +699,8 @@ void RegisterPortFeatures() {
                                   "including the chat button. Your keyboard bindings still work."});
     // (socd: port/socd.h, in the window's reading of the controls, so online the other side gets them cleaned)
     TheGame().features.push_back({"socd", "Game", "SOCD cleaner",
-                                  "What the game sees when you hold two opposite directions at once, as a hit box or a keyboard "
-                                  "can (the board passes both on, and games do odd things with them). Neutral: up and down is "
-                                  "neither, left and right is neither. Hit box: up and down is up, left and right is neither. "
-                                  "4-way: as Neutral, and no diagonals, the direction pressed last winning. Your own: online "
-                                  "the other player's choice is theirs.",
+                                  "What holding opposite directions does. Neutral: they cancel. Hit box: up beats down, "
+                                  "left and right cancel. 4-way: no diagonals, the last pressed wins.",
                                   0, {"Off", "Neutral (U+D=N, L+R=N)", "Hit box (U+D=U, L+R=N)", "4-way, no diagonals"}});
     // (rapid_fire: Port::RapidFire)
     TheGame().features.push_back({"rapid_fire", "Game", "Rapid fire",
@@ -827,10 +821,8 @@ void RegisterPortFeatures() {
                                       kFeatureSession, {"Off", "Player 1", "Player 2", "Both fighters", "By distance"}});
     }
     TheGame().features.push_back({"overlay_opacity", "Display", "Overlay opacity",
-                                  "How solid everything the port draws over the game's picture is: the online names, streak, score "
-                                  "and readings, the training readouts and boxes, and the modes' counters and labels (Survival, "
-                                  "Ring out, Endless, Ball battle, Tag team and the rest). Soft is the default, Faint shows more of "
-                                  "the picture, High contrast the most solid. The game's own graphics and the menu are as they are.",
+                                  "How solid the port's overlays are: online names and stats, training readouts, the "
+                                  "modes' counters. The game's own graphics are unchanged.",
                                   0, {"Soft", "Faint", "High contrast"}});
     TheGame().features.push_back({"input_lag", "Display", "Input lag readout",
                                   "At the bottom of the picture: how many frames the game itself takes to show a press (found in a "
@@ -848,9 +840,8 @@ void RegisterPortFeatures() {
                                   "The host sees its highest estimated ping to a guest. A guest sees the estimate to the farthest player through the host.",
                                   kFeatureEnhanced});
     TheGame().features.push_back({"online_stats", "Online", "Network stats",
-                                  "During an online match, in small letters at the top right of the picture: the ping and its "
-                                  "jitter (how much it wavers), each player's input delay and run-ahead, and the rollbacks of the "
-                                  "last second (how many, and the most frames one went back).",
+                                  "Online, small text at the top right: ping and jitter, each player's input delay and "
+                                  "run-ahead, and the last second's rollbacks.",
                                   kFeatureEnhanced});
     TheGame().features.push_back({"online_link_rtt", "Online", "Show direct link RTT",
                                   "Show the measured round-trip time to each directly connected machine, labelled by player number. Guests see their link to the host.",
@@ -878,10 +869,8 @@ void RegisterPortFeatures() {
                                   nullptr});
     // (SVG beside the PNGs: issue #368, model/image_files.h's WriteSvg)
     TheGame().features.push_back({"export_svg", "Game", "SVG pictures too",
-                                  "Screenshots (F12), Save scene, the stage viewer's Save whole stage and the model viewer's "
-                                  "saves also write SVG pictures beside their PNGs: each pixel a square, so they scale to "
-                                  "any size exactly. A scene's and a whole stage's has each layer as a layer of its own "
-                                  "(scene.svg, parts.svg, stage.svg), for drawing programs. Not for clips.",
+                                  "Screenshots, saved scenes and stage and model saves also write an SVG beside each "
+                                  "PNG, which scales to any size. Not for clips.",
                                   0});
     // (the video recording: Port::RecordVideo, video_record.h)
     TheGame().pages.push_back({"Video", "Game", "What you play and hear, recorded as an MP4 video that plays anywhere."});
@@ -903,9 +892,8 @@ void RegisterPortFeatures() {
                                   "the game in a few seconds, which goes on meanwhile. Also Alt+Shift+F12.",
                                   nullptr});
     TheGame().features.push_back({"video_replay", "Video", "Replay length",
-                                  "How much of what was just played Save replay saves. Kept as a save state every second and "
-                                  "the controls of every frame, so a minute of it is a few dozen megabytes of memory. Not "
-                                  "online.",
+                                  "How much of the last play Save replay saves. A minute takes a few dozen MB of "
+                                  "memory. Not online.",
                                   0,
                                   {"30 seconds", "60 seconds", "10 seconds", "Off"}});
     TheGame().commands.push_back({"video_show_folder", "Video", "Show videos folder",
@@ -927,54 +915,43 @@ void RegisterPortFeatures() {
     TheGame().features.push_back({"online_mute_spectators", "Online", "Mute spectators",
                                   "Spectators' chat isn't shown on your screen. In matches you host, nobody gets it.", 0});
     TheGame().features.push_back({"online_hide_names", "Online", "Hide names",
-                                  "During an online match, each player's name is along the top of the picture (the name each gave "
-                                  "on the launcher's Online page), with a win streak of two or more: this hides them.",
+                                  "Hides the player names and win streaks along the top of the picture online.",
                                   0});
     TheGame().features.push_back({"online_delay", "Online", "Input delay",
-                                  "During an online match, how many frames your own controls are held back, at the bottom of the "
-                                  "picture (\"DELAY 2\"), and the other player's when theirs is not the same: each player chooses their own.",
+                                  "Online, shows each player's input delay at the bottom of the picture.",
                                   0});
     TheGame().features.push_back({"online_hide_streak", "Online", "Hide online win streak",
                                   "Hide the win streak under the player names on this screen.", 0});
     TheGame().features.push_back({"online_wait_input", "Online", "Input during network waits",
-                                  "Retain short taps plays recent changes in order when frames resume. Current state uses only what you hold when a frame advances. This choice applies to your controllers.",
+                                  "While the connection catches up. Retain short taps: quick presses still count, in "
+                                  "order. Current state: only what you hold counts.",
                                   0, {"Retain short taps", "Current state"}});
     TheGame().features.push_back({"online_host_delay", "Online", "Your input delay",
-                                  "Frames your own controls wait before they count, in every match you host or join; the other player "
-                                  "chooses theirs. Fewer feel quicker, but the other player sees more of your moves corrected on a "
-                                  "slow connection. Use launcher setting follows the launcher's (0 unless chosen). From the next match.",
+                                  "Frames your controls wait in every match you host or join. Fewer feel quicker, but "
+                                  "on a slow connection more of your moves get corrected.",
                                   0, {"Use launcher setting", "0 frames", "1 frame", "2 frames", "3 frames", "4 frames",
                                       "5 frames", "6 frames", "7 frames", "8 frames"}});
     TheGame().features.push_back({"online_unlisted", "Online", "Unlisted match",
-                                  "Keep matches you host out of the public lobby, even with a player name. Share the code or "
-                                  "host address with the people you want to join. Anyone who has the code can use it.", 0});
+                                  "Keeps matches you host out of the public lobby. Anyone you give the code to can "
+                                  "still join.", 0});
     // How many physical controllers at this machine will play in the match.
     if (std::any_of(TheGame().features.begin(), TheGame().features.end(), [](const Feature &f) { return !strcmp(f.name, tag::kFeature); })) {
         TheGame().features.push_back({"online_people", "Online", "People at this machine",
-                                      "Choose 1 for your own controller, or 2 for two people sharing this machine in a tag match. "
-                                      "The host sets the number of people on each team under Tag team. With three or four machines "
-                                      "and one controller each, everyone chooses 1.",
+                                      "1: your own controller. 2: two people sharing this machine in a tag match (the "
+                                      "host sets team sizes under Tag team).",
                                       0, {"1", "2"}});
     }
     // (display_drawn: the CPU's picture, --video native, unless the GPU's is chosen, --video gpu; docs/NATIVE_VIDEO.md; read
     // as the game starts. It was display_picture, the GPU by default, and before that display_gpu, off, while the GPU's
     // was a test: a new name, so that settings files that kept display_picture's default all start on the CPU.)
     TheGame().features.push_back({"display_drawn", "Display", "Picture drawn by",
-                                  "The CPU: every frame drawn by the processor. The GPU: the game's picture drawn on the graphics "
-                                  "card from what the game's code hands over (its sprites, its scroll layers and palettes), the "
-                                  "same picture pixel for pixel; frames it cannot draw yet (a shader preset, the modes that put two "
-                                  "pictures together) are drawn by the CPU, and so is everything on a machine whose graphics card "
-                                  "cannot be used. Takes effect when the game starts.",
+                                  "Which chip draws the picture; it looks the same pixel for pixel. The GPU leaves "
+                                  "shader presets and two-picture modes to the CPU. Takes effect when the game starts.",
                                   0, {"The CPU", "The GPU"}});
     // (display_vsync: Presenter::SetVsync, issue #185)
     TheGame().features.push_back({"display_vsync", "Display", "VSync",
-                                  "Each picture shown when the screen refreshes, so the picture never tears. The game keeps the "
-                                  "board's pace (59.64 frames a second), so now and then a frame stays up for one more of the "
-                                  "screen's refreshes (on a 60 Hz screen, about every three seconds). Full screen on Windows, "
-                                  "each frame's controls are read as late before the refresh that shows it as the port can (a "
-                                  "frame delay), which takes most of the wait for the screen out of their lag; in a window and "
-                                  "elsewhere they can be a frame later. On a screen slower than 60 Hz the game slows to it. Off: "
-                                  "each picture shown as soon as it's made.",
+                                  "Shows each frame on the screen's refresh, so the picture never tears. Off: each "
+                                  "frame shown as soon as it's ready.",
                                   0});
 #ifndef __ANDROID__
     // (display_borderless: frontend_sdl.cpp, GoFullScreen; recomp-common's borderless.h)
@@ -4132,11 +4109,19 @@ void Port::LagMeasure() {
     // (searched for the readout, and for run-ahead's cap, from the game's own lag (Hideable): until the search has it, Auto runs
     // 1 at most; the readout is shown only when its row is on: LagLine)
     const bool on = (FeatureOn("input_lag") || FeatureOn("run_ahead")) && !opt.rollbackTest && !(net && (connecting || net->Watching()));
-    if (on != lag.wasOn) {
+    const Game &game = TheGame();
+    // (a game's own choice on the Input latency page, Super Turbo's One frame less, changes the game's lag itself)
+    std::string timing;
+    for (const Feature &feature : game.features) {
+        if (!strcmp(feature.category, kInputLatencyPage) && strcmp(feature.name, "run_ahead") && strcmp(feature.name, "early_frame")) {
+            timing += std::to_string(FeatureValue(feature.name)) + ",";
+        }
+    }
+    if (on != lag.wasOn || timing != lag.timing) {
         lag = {};
         lag.wasOn = on;
+        lag.timing = timing;
     }
-    const Game &game = TheGame();
     const bool done = lag.tries >= Lag::kMostTries || (lag.game && lag.tries >= Lag::kTries);
     if (!on || done || FastForward() || hurry || paused || SpareRan() || !game.fighting || !game.fighting()) {
         lag.plainRun = false;
@@ -4177,7 +4162,10 @@ void Port::LagMeasure() {
     int found = 0;
     for (int n = 0; n < Lag::kFrames; n++) {
         memset(machine->players, 0, sizeof(machine->players));
-        machine->players[0] = held ? kPunch1 : 0;
+        // (CPS2RECOMP_LAG_PRESS=HEX: what is held instead of the light punch, say a direction, for measuring that)
+        static const char *const pressEnv = getenv("CPS2RECOMP_LAG_PRESS");
+        static const uint16_t press = pressEnv ? static_cast<uint16_t>(strtoul(pressEnv, nullptr, 16)) : kPunch1;
+        machine->players[0] = held ? press : 0;
         if (game.beforeFrame) {
             game.beforeFrame(*machine);
         }
@@ -5042,7 +5030,7 @@ void Port::OpenOnlineMenu() {
     // here they change only this machine's screen and speakers, never the game both play: Netplay::MatchDecides)
     {
         const auto pageOf = [](const Feature &feature) -> std::string {
-            return !strcmp(feature.category, "Game") ? "Input lag" : feature.category;
+            return !strcmp(feature.category, "Game") ? kInputLatencyPage : feature.category;
         };
         std::vector<std::string> pages;
         for (const Feature &feature : TheGame().features) {
@@ -5063,7 +5051,7 @@ void Port::OpenOnlineMenu() {
                         if (*p.description) description = p.description;
                     }
                 }
-                if (page == "Input lag") description = "Run-ahead and early frame: yours alone, on your machine. The other player's game is the same.";
+                if (page == kInputLatencyPage) description = "Run-ahead and early frame: yours alone, on your machine. The other player's game is the same.";
                 online.pages.push_back({page, parent, description, true});
             }
             row(feature, page, OnlineRow::Own, 0, {}, std::string(recomp::Tr(feature.description)) + " " + recomp::Tr("Yours alone: the other player's isn't changed."));
@@ -5785,7 +5773,7 @@ void Port::RunFrame() {
             artScan->Frame(frame, scene.width, scene.height, scene.backdrop, layers);
         }
     }
-    if (opt.shotEvery && frame % opt.shotEvery == 0) {
+    if (opt.shotEvery && frame % opt.shotEvery == 0 && frame >= opt.shotsFrom) {
         char shot[512];
         snprintf(shot, sizeof(shot), "%s%06llu.png", opt.shotPrefix.c_str(), static_cast<unsigned long long>(frame));
         std::vector<uint32_t> shown;
@@ -6013,7 +6001,7 @@ void Usage() {
             "  --fullscreen  --window (a window, after --fullscreen)  --mute  --unthrottled\n"
             "  --headless             no window, no sound, as fast as it goes\n"
             "  --frames N             stop after N frames\n"
-            "  --shot-every N:PFX     write PFX<frame>.png every N frames\n"
+            "  --shot-every N:PFX     write PFX<frame>.png every N frames (--shots-from F: from frame F on)\n"
             "  --hash-log FILE        a line per frame with a hash of the game's state\n"
             "  --hash-picture         ... of the picture only (to compare runs whose timing is not the same)\n"
             "  --hash-no-picture      ... of all but the picture (--rollback-test then draws only the frames shown)\n"
@@ -6178,6 +6166,8 @@ bool ParseArgs(int argc, char **argv, port::Options &o) {
             const size_t colon = v.find(':');
             o.presentEvery = strtoull(v.c_str(), nullptr, 10);
             o.presentPrefix = colon == std::string::npos ? "present_" : v.substr(colon + 1);
+        } else if (a == "--shots-from") {
+            o.shotsFrom = strtoull(next(), nullptr, 10);
         } else if (a == "--shot-every") {
             const std::string v = next();
             const size_t colon = v.find(':');

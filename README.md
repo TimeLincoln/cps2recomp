@@ -161,6 +161,9 @@ Linux, the Steam Deck and Windows can play each other.
 - **Other games' stages**: Vampire Savior Definitive, the other Vampire Savior games, the Alpha games and the Street
   Fighter II games can fight on every other fighting game's stages in the collection, as those games show them, their
   music too, the classic CPS-1 Street Fighter IIs' among them. Each needs that game's ROM set.
+  With **Opponent's stages** each match is on one of the opponent's own stages from all those games, in turn: Ryu in
+  Alpha 3 fights you on his Alpha 3, Alpha 2, Alpha, Street Fighter II and Gem Fighter stages
+  ([more](docs/MODES.md#the-stage)).
   <img width="6144" height="4064" alt="vsav-all-stages" src="https://github.com/user-attachments/assets/71327539-0b51-499f-af01-8c0c55448471" />
 
 - **Stage select**: the in-game menu's **Stage** tab puts the fights on the stage you choose, the game's own or
@@ -196,7 +199,7 @@ Linux, the Steam Deck and Windows can play each other.
   slows down where and as much as the board does: matched to real CPS-1 and CPS-2 boards' measured timing
   ([docs/TIMING.md](docs/TIMING.md)) and checked frame by frame against the boards' FPGA cores
   ([the proof](docs/ACCURACY.md)). **Slowdown → None** gives it every clock instead.
-- **Run-ahead** (Auto picks as many frames as this machine can afford, never past the game's own lag) and **Early frame** (experimental: a press starts the next frame at once: about 6 ms less lag), the board's operator settings, free play, rapid fire, and straight to the title at start-up.
+- **Run-ahead** (Auto picks as many frames as this machine can afford, never past the game's own lag) **Early frame** (experimental: a press starts the next frame at once: about 6 ms less lag) and, in the fighting games (not the Slam Masters ones), **One frame less** (experimental: the picture the game holds back a frame shown at once: 16 ms less lag, the game the same; [how it is measured](docs/LATENCY.md)), the board's operator settings, free play, rapid fire, and straight to the title at start-up.
 - **A custom soundtrack**: your own music files in place of the board's music ([how](docs/SOUNDTRACK.md)).
 - **Multi game**: play several games one after another, such as an endless battle through every stage of each
   ([more](docs/MODES.md#multi-game)).

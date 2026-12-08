@@ -91,6 +91,7 @@ struct Options {
     std::string stateSave, stateLoad; // FRAME:path
     uint64_t frames = 0;       // stop after this many (0: run on)
     uint64_t shotEvery = 0;
+    uint64_t shotsFrom = 0; // --shots-from F: --shot-every's pictures from frame F only
     uint64_t autoSeed = 0;     // --auto: made-up input from this seed
     uint64_t soundTest = 0;    // --sound-test SEED[:EVERY]: every song and command sent to the sound side
     unsigned musicTest = 0;    // --music-test FRAMES: each piece of music on the board in turn
@@ -630,6 +631,7 @@ struct Port {
         uint64_t plainAt = 0; // (the frame its state is from)
         uint64_t nextAt = 0;
         bool wasOn = false;
+        std::string timing; // (the game's own Input latency choices it was found with: a change finds it again)
         uint64_t pressedAt = 0; // ns; 0: no press waiting to be shown
         double portMs = 0;
         int presses = 0;
