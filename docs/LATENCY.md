@@ -121,21 +121,23 @@ the next vertical blank be worked out now. It needs, per game:
    but for the kept values, and only animations or palette cycling apart; `tools/check_rollback.sh` with
    `FEATURES=one_frame_less` should pass. Then measure it with `probe.sh`.
 
-The SF2 family share Super Turbo's code (`games/ssf2t/src/early_picture.cpp`, with each game's addresses in its
-`family.h`: `kEarlyFrameService`, `kEarlyFlipScreen`, `kEarlySplitShift`, `kEarlyListBase`, and `kEarlyShift`, how far
-above Super Turbo's the cameras and kept values sit: 4 in World Warrior); Vampire Savior (`games/vampire_savior/src/
-early_picture.cpp`) and Hyper Street Fighter II (`games/hsf2/src/early_picture.cpp`, which has no stars) have their
-own. Each family member's program is its own build: the Champion Edition sets and Hyper Fighting hand the list over by
-the object base (CPS-1, FF8026, flipped by `bchg #7,0x27(a5)`); World Warrior's base is FF802A and its frame service is
-the subroutine the interrupt calls (001736), which writes the registers before it works the new values out. The
-`IGNORE` ranges for `check_sooner.sh` are the kept values: Super Turbo, Super and its USA set FF805C-FF807D and the
-split's copy (Super Turbo FF8FF6-FF8FF7, Super FF8EF6-FF8EF7); the Champion Edition sets FF805C-FF8071; World Warrior
-FF8060-FF8075; Hyper Street Fighter II FF8054-FF806D. Vampire Savior's file is run by Definitive, Vampire Savior 2,
-Vampire Hunter 2 and the USA set too, each family.h giving `kEarlyWriteBases` and `kEarlyFrameService` (the same places
-in all five). Night Warriors is an older
-engine with its own (`games/nwarr/src/early_picture.cpp`: the bank is FF81DF, the pass counts itself in a byte the
-interrupt clears, the kept scroll values come from one routine called inside the interrupt; Darkstalkers' places differ,
-its family.h). Watch an instruction no game.cfg `video_writes` names: the video takes that address's one watch. Street Fighter Alpha, Alpha 2 (with the Zero 2 sets) and Alpha 3 (with Zero 3 Japan) have their own (games/sfa, games/sfa2, games/sfa3: src/early_picture.cpp). The Marvel games have their own (games/xmcota, msh, xmvsf, mshvsf, mvsc: src/early_picture.cpp; their Japanese sets through family.h).
+Where each game's code is, and the `IGNORE` ranges for `check_sooner.sh` (the kept values; "none" where the game works
+the same values out again after its writes, so its memory is the same without IGNORE):
+
+| Games | Code (`src/early_picture.cpp` of) | Places from | IGNORE |
+|---|---|---|---|
+| Super Turbo, its USA set, Super | `games/ssf2t` | each `family.h`: `kEarlyFrameService`, `kEarlyFlipScreen`, `kEarlySplitShift` | FF805C-FF807D and the split's copy (Super Turbo FF8FF6-FF8FF7, Super FF8EF6-FF8EF7) |
+| Hyper Fighting (and CSL, CSLR), Champion Edition (3 sets) | `games/ssf2t` | `family.h`, and `kEarlyListBase`: the CPS-1 object base FF8026, flipped by `bchg #7,0x27(a5)` | FF805C-FF8071 |
+| World Warrior | `games/ssf2t` | `family.h`; base FF802A; `kEarlyShift` 4 (its cameras and kept values sit 4 bytes on); the frame service is the subroutine at 001736, which writes the registers before it works the new values out | FF8060-FF8075 |
+| Hyper Street Fighter II | `games/hsf2` (no stars) | the file | FF8054-FF806D |
+| Vampire Savior, Definitive, Vampire Savior 2, Vampire Hunter 2, USA | `games/vampire_savior` | each `family.h`: `kEarlyWriteBases`, `kEarlyFrameService` (the same places in all five) | FF8040-FF8057 |
+| Night Warriors, Vampire Hunter (Japan), Darkstalkers (and Japan) | `games/nwarr` (an older engine: the pass counts itself in a byte the interrupt clears) | each `family.h` | none |
+| Alpha, Alpha 2 (and the Zero 2 sets), Alpha 3 (and Zero 3 Japan) | `games/sfa`, `games/sfa2`, `games/sfa3` | the files; the Japanese and Asian sets' places in their `family.h` | FF8040-FF8057 (Alpha: FFAF50-FFAF67) |
+| X-Men: COTA, Marvel Super Heroes, XvSF, MSHvSF, MvC (and their Japanese sets) | `games/xmcota`, `msh`, `xmvsf`, `mshvsf`, `mvsc` | the files; the Japanese sets' places in their `family.h` | none |
+| Super Gem Fighter Mini Mix | `games/pocket_fighter` | the file | FF8044-FF805B |
+| Cyberbots (and Japan) | `games/cybots` | the file | FF804C-FF8057,FF805A-FF8065 |
+
+Not done: the Slam Masters games (left out on purpose) and the games that aren't fighting games.
 
 ## Traps
 
@@ -170,6 +172,10 @@ off again, to show nothing drifted.
 | Vampire Savior, on | 2 / 2 / 2 | 33.4 ms (32.9) | 17.1 ms |
 | Vampire Savior Definitive, off | 3 / 3 / 3 | not probed | |
 | Vampire Savior Definitive, on | 2 / 2 / 2 | not probed | |
+| Super Gem Fighter Mini Mix, off | 3 / 3 / 3 | not probed | |
+| Super Gem Fighter Mini Mix, on | 2 / 2 / 2 | not probed | |
+| Cyberbots (and Japan), off | 3 / 3 / 3 | not probed | |
+| Cyberbots (and Japan), on | 2 / 2 / 2 | not probed | |
 | Hyper Fighting CSL / CSLR, off | 3 / 3 / 3 | not probed | |
 | Hyper Fighting CSL / CSLR, on | 2 / 2 / 2 | not probed | |
 | Super Turbo (USA, ssf2tur1), off / on | 3 / 3 / 3, 2 / 2 / 2 | not probed | |
@@ -233,6 +239,8 @@ scroll values). How much of the picture is the board's next one:
 | Zero 2 (Japan) | 70% | 24 | 85 (5161) |
 | Street Fighter Alpha 3 | 39% | 18 | 345 (1120) |
 | Zero 3 (Japan) | 37% | 19 | 328 (936) |
+| Super Gem Fighter Mini Mix | 100% | 41 | 0 (1075) |
+| Cyberbots, Cyberbots Japan | 100% | 41 | 0 (1796) |
 
 In Vampire Savior the rest is Demitri's glow, whose colour the game cycles in the palette every frame; the fighters and
 the stage are the board's next picture. Online, the rollback check passes with it on in Super Turbo, Hyper Fighting

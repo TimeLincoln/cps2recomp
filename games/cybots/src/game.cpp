@@ -37,6 +37,7 @@ void ModelState(Archive &ar);
 bool ModelViewer();
 void RegisterColours(); // colours.cpp
 void RegisterChoosing(); // choosing.cpp
+void RegisterEarlyPicture(); // early_picture.cpp
 void ChoosingBeforeFrame(Machine &machine);
 void ChoosingState(Archive &ar);
 
@@ -53,6 +54,7 @@ void RegisterGame() {
     RegisterTitle();
     RegisterBoard();
     RegisterMusic();
+    RegisterEarlyPicture();
     TheGame().beforeFrame = [](Machine &machine) {
         BoardBeforeFrame(machine);
         ChoosingBeforeFrame(machine);
