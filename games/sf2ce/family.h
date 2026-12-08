@@ -271,6 +271,8 @@ inline constexpr uint32_t kEarlyFrameService = 0x0005D4;
 inline constexpr uint32_t kEarlyFlipScreen = 0xFF8089;
 inline constexpr uint32_t kEarlySplitShift = 0;
 inline constexpr uint32_t kEarlyListBase = 0xFF8026;
+// ... and how many bytes above Super Turbo's the cameras (FF8032) and the kept scroll values (FF805C) sit in this program
+inline constexpr uint32_t kEarlyShift = 0;
 
 // Dhalsim's stage's elephants (src/elephants.cpp): the two blocks that ask for their sound, 39 (move.w #$39,d0 and a jmp
 // to the sound routine), as an elephant's trumpeting starts, and the first elephant's again at its next step (cmpi.b #1,0x21(a6))
