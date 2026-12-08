@@ -31,6 +31,7 @@ void RegisterColours(); // colours.cpp
 void RegisterBattle(); // battle.cpp
 void ChoosingBeforeFrame(Machine &machine);
 void RegisterTag(); // tag.cpp
+void RegisterEarlyPicture(); // early_picture.cpp
 
 // 001608, the game's random number: a long divs (001614, about 150 cycles), then the number kept (00161A). The board
 // takes an interrupt between any two instructions, and the frame's interrupt, which asks for a random number of its own
@@ -64,6 +65,7 @@ void RegisterGame() {
     RegisterTitle();
     RegisterBoard();
     RegisterMusic();
+    RegisterEarlyPicture();
     TheGame().beforeFrame = [](Machine &machine) {
         tag::BeforeFrame(machine);
         BoardBeforeFrame(machine);

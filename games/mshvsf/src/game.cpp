@@ -31,6 +31,7 @@ void RegisterColours(); // colours.cpp
 void RegisterBattle(); // battle.cpp
 void ChoosingBeforeFrame(Machine &machine);
 void RegisterTag(); // tag.cpp
+void RegisterEarlyPicture(); // early_picture.cpp
 void TagState(Archive &ar);
 
 // 00192C, the game's random number: a long divs (001938), then the number kept (00193E), as in X-Men vs. Street
@@ -66,6 +67,7 @@ void RegisterGame() {
     RegisterTitle();
     RegisterBoard();
     RegisterMusic();
+    RegisterEarlyPicture();
     TheGame().beforeFrame = [](Machine &machine) {
         tag::BeforeFrame(machine);
         BoardBeforeFrame(machine);
