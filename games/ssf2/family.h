@@ -248,12 +248,13 @@ inline constexpr uint32_t kCameraCopies[] = {0xFF8DD4, 0xFF8EEA, 0xFF8EEC, 0xFF8
 
 // (none: this game's row scroll buffer is not moved in two steps; src/row_scroll.cpp)
 inline constexpr uint32_t kRowScrollStep = 0, kBlankInterrupt = 0;
-// (none: One frame less is found for Super Turbo's program only so far; src/early_picture.cpp)
-inline constexpr uint32_t kEarlyFrameService = 0;
+// One frame less (src/early_picture.cpp): the vertical blank's frame service, a watch (game.cfg's watches), not a
+// hook: the game's blocks are the same with it
+inline constexpr uint32_t kEarlyFrameService = 0x0019A6;
 // ... the screen's flip byte the frame service turns the stars with (bit 7); the kept split's place (Dee Jay's stage's
 // raster split, 0: none); and on a CPS-1, the object base the vertical blank hands to the video (0: a CPS-2's bank)
-inline constexpr uint32_t kEarlyFlipScreen = 0;
-inline constexpr uint32_t kEarlySplitShift = 0;
+inline constexpr uint32_t kEarlyFlipScreen = 0xFF8095;
+inline constexpr uint32_t kEarlySplitShift = 0xFF8EF4;
 inline constexpr uint32_t kEarlyListBase = 0;
 
 // Dhalsim's stage's elephants (src/elephants.cpp): where an elephant asks for its trumpet, after the random draw and the
