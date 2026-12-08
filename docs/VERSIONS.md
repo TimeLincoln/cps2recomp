@@ -9,7 +9,7 @@ included.
 - [Patches](#patches)
 - [Mods with a program of their own](#mods-with-a-program-of-their-own)
 
-**Having several.** Keep the sets side by side in one folder, each as a .zip or .7z with its set's name (`mvscj.zip`)
+**Having several.** Keep the sets side by side in one folder, each as a .zip, .7z or .rar with its set's name (`mvscj.zip`)
 or a folder of its files, and choose that folder in the launcher's settings. A game with more than one region there
 has a **Region** list on its page. Another release with a program of its own, and each patched set, is in the game's
 **Version** list.

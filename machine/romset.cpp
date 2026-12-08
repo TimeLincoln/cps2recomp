@@ -101,7 +101,7 @@ namespace {
         return got == data.size();
     }
 
-    // Where the set's files are looked for: archives (.zip or .7z) first (by checksum), then loose files in a folder (by name)
+    // Where the set's files are looked for: archives (.zip, .7z or .rar) first (by checksum), then loose files in a folder (by name)
     struct Places {
         std::vector<recomp::Archive> zips;
         std::string folder;
@@ -161,7 +161,7 @@ namespace {
             char crc[16];
             snprintf(crc, sizeof(crc), "%08x", file.crc);
             error = "the set has no " + file.name + (file.crc ? std::string(" (CRC32 ") + crc + ")" : std::string()) +
-                    " (it may be in the parent set's .zip or .7z, which should be beside this one)";
+                    " (it may be in the parent set's .zip, .7z or .rar, which should be beside this one)";
             return false;
         }
         const std::string path = places.folder + "/" + file.name;
@@ -433,7 +433,7 @@ namespace {
             if (zip.Open(zips[n])) {
                 folder.zips.push_back(std::move(zip));
             } else if (n == 0 && folder.folder.empty()) {
-                error = path + " is not a zip or 7z file";
+                error = path + " is not a zip, 7z or rar file";
                 return false;
             }
         }

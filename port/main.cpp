@@ -5987,10 +5987,10 @@ namespace {
 void Usage() {
     fprintf(stderr,
             "%s\n"
-            "  --rom PATH             the ROM set (%s): a folder with its files, or its zip or 7z\n"
+            "  --rom PATH             the ROM set (%s): a folder with its files, or its zip, 7z or rar\n"
             "  --patched NAME         only this patched set of the game (docs/TOOLKIT.md), or \"none\" of them\n"
             "  --rom-set NAME         which of the game's sets to play (mvscj, say), when several regions' are there\n"
-            "  --rom2 PATH            (a game that reads another set too) that set: a folder, zip or 7z (else\n"
+            "  --rom2 PATH            (a game that reads another set too) that set: a folder, zip, 7z or rar (else\n"
             "                         beside --rom, by the set's name)\n"
             "  --guest ID=PATH        (a game that runs other games' boards beside it) the set of game ID: the same\n"
             "  --eeprom FILE          where the board's settings memory is kept\n"

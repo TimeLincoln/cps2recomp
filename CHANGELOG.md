@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **ROM sets in .rar**: a set kept as a `.rar` (RAR 4 or RAR 5, solid or not) works as a `.zip` or `.7z` does, in the
+  games, the launcher's ROM check and **Add ROM sets…** (read with libarchive, recomp-common #169). Encrypted rars and
+  rars in parts are not read.
+
 ## 2.4.0
 
 **1941, 19XX, 1944 and Cyberbots EX, the CPS-2's timing matched to a real board, and the classic Street Fighter IIs'
