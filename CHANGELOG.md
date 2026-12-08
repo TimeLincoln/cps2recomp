@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Online: a won FT3/FT5/FT10 set stays on the screen for ten seconds** before the game closes, with CLOSING IN 10...
+  counted down under the winner, so the players have time to say good games in the chat. It was two seconds.
 - **Cyberbots EX**, strygo's patch from [arcadepatches.com](https://arcadepatches.com/cybots-ex/), USA and Japan: the arcade game with
   what the Saturn and PlayStation versions added (Devilotte, Chiyomaru & Tessan, Shade and Zero Akuma to play, a console mode), with
   everything this port adds. Its kit makes `cybotsex.zip` and `cybotsexj.zip` from your own `cybotsj` set and the two Japanese discs.
