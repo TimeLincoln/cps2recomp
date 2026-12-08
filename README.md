@@ -143,7 +143,8 @@ Linux, the Steam Deck and Windows can play each other.
   run-ahead, and rollbacks.
 - **FT3 / FT5 / FT10:** in every fighting game, the host chooses **Set format** under Host on the **Online** page.
   Everyone sees the score, and the first side to reach the target wins the set; after the machines agree on the
-  result it is shown for two seconds and they return to the launcher. Casual keeps the score with no end.
+  result it is shown for ten seconds, counted down on the screen (time to say good games in the chat), and they
+  return to the launcher. Casual keeps the score with no end.
 - **Watch** a match: a host who allows spectators has **Watch** on its lobby entry once the match is under way. Up to
   eight viewers follow it, a moment behind, without touching it.
 - **Chat** with the other players during a match: press T (or a gamepad's right stick, or the touch screen's Chat) and

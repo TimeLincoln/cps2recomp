@@ -2307,6 +2307,10 @@ void Port::Overlays(uint32_t *px, int W, int H, std::vector<SDL_Rect> *panels, b
             const std::string result = std::string(tag::Chosen() == tag::kOff ? "PLAYER " : "TEAM ") + std::to_string(net->Set().Winner() + 1) + " WINS THE FT" +
                                        std::to_string(net->Set().Target()) + " SET";
             said += status(result.c_str(), said, OverlayOpacity(), true);
+            if (const int closing = net->SetClosingIn()) {
+                const std::string countdown = "CLOSING IN " + std::to_string(closing) + "...";
+                said += status(countdown.c_str(), said, OverlayOpacity(), true);
+            }
         }
     }
     // (--net-arcade: the host playing while it waits; the wait, and the match's code to give, at the bottom)
