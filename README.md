@@ -143,7 +143,8 @@ Linux, the Steam Deck and Windows can play each other.
   run-ahead, and rollbacks.
 - **FT3 / FT5 / FT10:** in every fighting game, the host chooses **Set format** under Host on the **Online** page.
   Everyone sees the score, and the first side to reach the target wins the set; after the machines agree on the
-  result it is shown for two seconds and they return to the launcher. Casual keeps the score with no end.
+  result it is shown for ten seconds, counted down on the screen (time to say good games in the chat), and they
+  return to the launcher. Casual keeps the score with no end.
 - **Watch** a match: a host who allows spectators has **Watch** on its lobby entry once the match is under way. Up to
   eight viewers follow it, a moment behind, without touching it.
 - **Chat** with the other players during a match: press T (or a gamepad's right stick, or the touch screen's Chat) and
@@ -160,6 +161,9 @@ Linux, the Steam Deck and Windows can play each other.
 - **Other games' stages**: Vampire Savior Definitive, the other Vampire Savior games, the Alpha games and the Street
   Fighter II games can fight on every other fighting game's stages in the collection, as those games show them, their
   music too, the classic CPS-1 Street Fighter IIs' among them. Each needs that game's ROM set.
+  With **Opponent's stages** each match is on one of the opponent's own stages from all those games, in turn: Ryu in
+  Alpha 3 fights you on his Alpha 3, Alpha 2, Alpha, Street Fighter II and Gem Fighter stages
+  ([more](docs/MODES.md#the-stage)).
   <img width="6144" height="4064" alt="vsav-all-stages" src="https://github.com/user-attachments/assets/71327539-0b51-499f-af01-8c0c55448471" />
 
 - **Stage select**: the in-game menu's **Stage** tab puts the fights on the stage you choose, the game's own or
@@ -184,7 +188,7 @@ Linux, the Steam Deck and Windows can play each other.
 - **Arcade monitors and CRT TVs**: one setting (CRT output) and the game goes full screen on the CRT at the board's
   own 224 lines and exact 59.637 Hz, synced to it with a frame delay. On Windows the mode is made as the game starts
   with Switchres, as GroovyMAME does: CRT Emudriver is all it needs, no modes to install.
-- **Controls**: keyboard, gamepad or arcade stick, every button changeable per player and per game.
+- **Controls**: keyboard, gamepad or arcade stick, every button changeable per player and per game, also from the in-game menu: press each direction and button as the panel shown asks (handy for a stick with no labels).
 - **An in-game menu**: save states, reset and quit always in its top row, every option under the same tabs in every
   game (Game, Display, Sound, Online, Training, Modes, Stage, Cheats, Capture), rewind and a practice point, speed and
   pause, frame advance; for a keyboard, a gamepad (LB/RB change tab, X puts an option back) or the mouse. On an arcade

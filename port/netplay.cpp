@@ -156,6 +156,9 @@ namespace {
         if (name == "online_first_to" || name.rfind("widescreen", 0) == 0 || category == "Game" || category == kInputLatencyPage || category == "Board") {
             return Share::Host;
         }
+        if (name == "other_stages" || name == "dstlk_stages" || name == "opponent_stages") {
+            return Share::Own; // (on the Stage page, but only what is drawn behind the fight: each player's own choice)
+        }
         if (category == "Stage") {
             // (the stage is the game's own choice made for it, the same on both machines or they part: the host's.
             // Another game's stage is drawn by each side that has its ROM set; the fight is the same without)
@@ -2496,7 +2499,7 @@ bool Netplay::Ready(uint64_t frame) {
         if (ended.empty() && SetAgrees()) {
             if (!setAgreed) setAgreed = now;
             SendInputs(now);
-            if (now - setAgreed >= 2000) FinishSet();
+            if (now - setAgreed >= kSetShownMs) FinishSet();
             return false;
         }
     }
@@ -2925,6 +2928,12 @@ bool Netplay::SetAgrees() const {
             (!settings.hosting && !link.setReady)) return false;
     }
     return true;
+}
+
+int Netplay::SetClosingIn() const {
+    if (!setAgreed || !ended.empty()) return 0;
+    const uint64_t gone = NowMs() - setAgreed;
+    return gone >= kSetShownMs ? 0 : static_cast<int>((kSetShownMs - gone + 999) / 1000);
 }
 
 void Netplay::FinishSet() {

@@ -307,6 +307,10 @@ public:
     void BeginSet();
     const FirstTo &Set() const { return set; }
     bool SetFinished() const { return setFinished; }
+    // A set won and agreed on: the seconds left before the match closes (counted down on the screen, time for the
+    // players to say their good games in the chat); 0 until then
+    int SetClosingIn() const;
+    static constexpr uint64_t kSetShownMs = 10000; // (how long the game stands still on the set's result)
     // Why the match is over ("" while it goes on); and whether that is a failure (a desync, a machine lost)
     std::string ended;
     bool failed = false;
