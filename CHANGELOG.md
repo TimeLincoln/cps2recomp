@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Hyper Fighting CSL and CSL Remix: a stage chosen on the Stage page no longer breaks one picked at the character
+  select.** CSL lets a player pick a stage with a button on a character's portrait; with a stage also set on the Stage
+  page, the match was set up as the picked stage and then run as the chosen one, so parts of the stage were missing
+  or wrong (the sky gone and the select screen's portraits in its place, black bars across Honda's bathhouse). The
+  Stage page's stage is now the one used, all through.
 - **Online: no more fast-forwarded intro after a reset or when a match begins.** Straight to the title used to run over
   the network, as fast as the ping allowed, so after Reset game (or joining) the intro and its demo fights played at two
   to four times their speed for up to 20 seconds. Each machine now goes to the title on its own at once, as offline,
