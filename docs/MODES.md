@@ -21,7 +21,7 @@ stage keeps it (Apocalypse, Onslaught). In the Street Fighter II games, Night Wa
 opponent's own and the game goes by it, so their one-player game keeps its stages: only another game's stage is shown
 there.
 
-With the Stage page on the game's choice, Display's **Opponent's stages** puts each match on one of the opponent's
+With Stage on the game's choice, the Stage page's **Opponent's stages** puts each match on one of the opponent's
 own stages from every fighting game in the collection whose ROM set you have, the game's own among them: the next
 of them each time that character comes up again after another. Fight Ryu in Alpha 3 and it is Alpha 3's, Alpha 2's,
 Alpha's, the Street Fighter IIs' and Gem Fighter's Ryu stages in turn. A stage counts as a character's where the

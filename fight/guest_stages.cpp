@@ -953,7 +953,7 @@ namespace {
 } // namespace
 
 void RegisterOpponentsStages() {
-    TheGame().features.push_back({kOpponentsFeature, "Display", "Opponent's stages",
+    TheGame().features.push_back({kOpponentsFeature, "Stage", "Opponent's stages",
                                   "A match is fought on one of the opponent's own stages, from every fighting game in the "
                                   "collection whose ROM set is there (beside this game's, or chosen on its page in the "
                                   "launcher), this game's own among them: the next of them each time that character comes "

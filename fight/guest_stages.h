@@ -164,7 +164,7 @@ void LookFrame(Machine &machine);
 int Stages();
 const char *StageName(int stage); // (1 the first)
 bool Available(int stage);
-// The "Opponent's stages" feature (Display; each game that has it registers it with RegisterOpponentsStages): a match
+// The "Opponent's stages" feature (on the Stage page, each player's own online; each game that has it registers it with RegisterOpponentsStages): a match
 // is fought on one of the opponent's own stages, from every game in the collection whose set is here, and the game's
 // own stage for the match among them. A guest's stage is the character's where its list names it so ("Alpha 2: Ryu's
 // (moonlit snow)", "Gem Fighter: Chun-Li's and Sakura's (the elephant)"). Each match takes one of them (1 the guests'

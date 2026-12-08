@@ -89,8 +89,9 @@ namespace definitive {
 
 void RegisterStages() {
     Game &game = TheGame();
-    // (Display: it changes nothing of the game's play; online, each player sees the stage of their own choice)
-    game.features.push_back({"dstlk_stages", "Display", "Darkstalkers' stages",
+    // (on the Stage page, after its Stage choice; it changes nothing of the game's play: online, each player sees
+    // the stage of their own choice, port/netplay.cpp)
+    game.features.push_back({"dstlk_stages", "Stage", "Darkstalkers' stages",
                              "A match is fought on the opponent's own stage in the first Darkstalkers, where it has one (twelve "
                              "of the eighteen have): its picture and its music, as that game shows them. Needs Darkstalkers' ROM "
                              "set (dstlk) beside this game's, or chosen on its page in the launcher. The menu's Stage page and "
