@@ -397,6 +397,27 @@ inline uint16_t Size16(uint16_t difference) {
     return (difference & 0x8000) ? static_cast<uint16_t>(0u - difference) : difference;
 }
 
+// A character's name (by its number) as the other games' stages' lists name it (fight/guest_stages.h: the American names
+// of Darkstalkers and Night Warriors), for the opponent's stages; nullptr for one that has none there
+inline const char *DarkstalkersName(uint8_t character) {
+    switch (character) {
+    case 0x01: return "Demitri";
+    case 0x02: case 0x12: return "Jon Talbain"; // (Gallon, Dark Gallon)
+    case 0x03: return "Victor";
+    case 0x04: return "Lord Raptor"; // (Zabel)
+    case 0x05: return "Morrigan";
+    case 0x06: return "Anakaris";
+    case 0x07: return "Felicia";
+    case 0x08: case 0x18: return "Bishamon"; // (and Oboro Bishamon)
+    case 0x09: return "Rikuo"; // (Aulbath)
+    case 0x0A: return "Sasquatch";
+    case 0x0D: return "Hsien-Ko"; // (Lei-Lei)
+    case 0x10: return "Huitzil";
+    case 0x11: return "Pyron";
+    case 0x13: return "Donovan";
+    default: return nullptr;
+    }
+}
 inline uint32_t Player(int n) {
     return kPlayer1 + static_cast<uint32_t>(n) * kPlayerSize;
 }

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Opponent's stages** (Display): each match is fought on one of the opponent's own stages from every fighting game
+  in the collection whose ROM set you have, the game's own among them, the next one each time that character comes up
+  again. Fight Ryu in Alpha 3 and it goes through his Alpha 3, Alpha 2, Alpha, Street Fighter II and Gem Fighter stages.
+  In the Alpha games, Super Turbo, Hyper Street Fighter II, Gem Fighter, Night Warriors, Darkstalkers and the Vampire
+  Savior games.
+
 ## 2.4.0
 
 **1941, 19XX, 1944 and Cyberbots EX, the CPS-2's timing matched to a real board, and the classic Street Fighter IIs'

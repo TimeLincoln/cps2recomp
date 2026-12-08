@@ -66,11 +66,21 @@ namespace {
         if (wanted >= 1 && wanted <= kStages) {
             return 0;
         }
-        if (!FeatureOn("dstlk_stages") || Ram16(kMode) != 2 || Ram16(kGameStep) != kGameMatch) {
+        if (Ram16(kMode) != 2 || Ram16(kGameStep) != kGameMatch) {
             return 0;
         }
-        // The opponent's: the computer's, or player 2's
+        // The opponent's: the computer's, or player 2's; one of its stages in every game, in turn ("Opponent's stages"),
+        // or its own in Darkstalkers
         const int against = Ram8(Player(0) + kComputer) ? 0 : 1;
+        if (FeatureOn(guest_stages::kOpponentsFeature)) {
+            const int stage = guest_stages::OpponentsStage(DarkstalkersName(Ram8(Player(against) + kCharacter)));
+            if (stage >= 0) {
+                return stage;
+            }
+        }
+        if (!FeatureOn("dstlk_stages")) {
+            return 0;
+        }
         return DarkstalkersStageOf(Ram8(Player(against) + kCharacter));
     }
 } // namespace
@@ -99,6 +109,7 @@ void RegisterStages() {
     host.stageTunes.assign(std::begin(family::kStageTunes), std::end(family::kStageTunes));
     host.wanted = Wanted;
     host.feature = "dstlk_stages";
+    guest_stages::RegisterOpponentsStages();
     guest_stages::Register(host, guests::AllBut("vampire_savior")); // (fight/all_guests.h: family.h's kMoreStageNames the same)
 }
 
