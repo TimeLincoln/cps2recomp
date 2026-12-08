@@ -4113,11 +4113,19 @@ void Port::LagMeasure() {
     // (searched for the readout, and for run-ahead's cap, from the game's own lag (Hideable): until the search has it, Auto runs
     // 1 at most; the readout is shown only when its row is on: LagLine)
     const bool on = (FeatureOn("input_lag") || FeatureOn("run_ahead")) && !opt.rollbackTest && !(net && (connecting || net->Watching()));
-    if (on != lag.wasOn) {
+    const Game &game = TheGame();
+    // (a game's own choice on the Input latency page, Super Turbo's One frame less, changes the game's lag itself)
+    std::string timing;
+    for (const Feature &feature : game.features) {
+        if (!strcmp(feature.category, kInputLatencyPage) && strcmp(feature.name, "run_ahead") && strcmp(feature.name, "early_frame")) {
+            timing += std::to_string(FeatureValue(feature.name)) + ",";
+        }
+    }
+    if (on != lag.wasOn || timing != lag.timing) {
         lag = {};
         lag.wasOn = on;
+        lag.timing = timing;
     }
-    const Game &game = TheGame();
     const bool done = lag.tries >= Lag::kMostTries || (lag.game && lag.tries >= Lag::kTries);
     if (!on || done || FastForward() || hurry || paused || SpareRan() || !game.fighting || !game.fighting()) {
         lag.plainRun = false;
