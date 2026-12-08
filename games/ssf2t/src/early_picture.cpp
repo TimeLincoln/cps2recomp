@@ -86,7 +86,7 @@ void RegisterEarlyPicture() {
     Machine::objectBankShown = BankShown;
     AddWatch(family::kEarlyFrameService, "EarlyFrameService", FrameService);
     // (online and in match replays the host's for both: the kept scroll values are the game's memory)
-    TheGame().features.push_back({"one_frame_less", "Game", "One frame less (experimental)",
+    TheGame().features.push_back({"one_frame_less", kInputLatencyPage, "One frame less (experimental)",
                                   "The game holds each frame's picture back a frame before the board shows it. On, it is shown "
                                   "at once: a frame (16.8 ms) less input lag, and the game plays exactly the same. Not finished: "
                                   "the floor, a far background layer and the flags can be a frame apart while the screen "

@@ -643,8 +643,11 @@ void RegisterPortFeatures() {
         }
     }
 
+    // (the input latency page, under Game: run-ahead, early frame, and a game's own such as Super Turbo's One frame less)
+    TheGame().pages.push_back({kInputLatencyPage, "Game",
+                               "Less input lag than the board, each its own way. The game plays the same with any of them."});
     // (run_ahead: Port::RunAhead)
-    TheGame().features.push_back({"run_ahead", "Game", "Run-ahead",
+    TheGame().features.push_back({"run_ahead", kInputLatencyPage, "Run-ahead",
                                   "Shows the game a frame or two further on than it is, so that what you press is seen sooner than "
                                   "on the board (input lag taken away). The game runs as it does without it; it takes two to four "
                                   "times the processor. Never more frames than the game's own lag (the Input lag readout finds it in a "
@@ -654,7 +657,7 @@ void RegisterPortFeatures() {
                                   "player's moves in the frames ahead are guessed, and put right as they come.",
                                   0, port::kRunAheadChoices, port::kRunAheadIds, port::kRunAheadNumbered});
     // (early_frame: frontend_sdl.cpp, the wait for the next frame)
-    TheGame().features.push_back({"early_frame", "Game", "Early frame (experimental)",
+    TheGame().features.push_back({"early_frame", kInputLatencyPage, "Early frame (experimental)",
                                   "A press or a release starts the game's next frame at once, instead of waiting for the "
                                   "board's next one: up to a frame (8 ms on average) taken off the input lag, beside what "
                                   "run-ahead takes. The frames after it keep the board's pace, so the game's speed is the "
@@ -5023,7 +5026,7 @@ void Port::OpenOnlineMenu() {
     // here they change only this machine's screen and speakers, never the game both play: Netplay::MatchDecides)
     {
         const auto pageOf = [](const Feature &feature) -> std::string {
-            return !strcmp(feature.category, "Game") ? "Input lag" : feature.category;
+            return !strcmp(feature.category, "Game") ? kInputLatencyPage : feature.category;
         };
         std::vector<std::string> pages;
         for (const Feature &feature : TheGame().features) {
@@ -5044,7 +5047,7 @@ void Port::OpenOnlineMenu() {
                         if (*p.description) description = p.description;
                     }
                 }
-                if (page == "Input lag") description = "Run-ahead and early frame: yours alone, on your machine. The other player's game is the same.";
+                if (page == kInputLatencyPage) description = "Run-ahead and early frame: yours alone, on your machine. The other player's game is the same.";
                 online.pages.push_back({page, parent, description, true});
             }
             row(feature, page, OnlineRow::Own, 0, {}, std::string(recomp::Tr(feature.description)) + " " + recomp::Tr("Yours alone: the other player's isn't changed."));
