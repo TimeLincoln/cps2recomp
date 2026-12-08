@@ -42,7 +42,7 @@ namespace {
     constexpr uint32_t kRowKept = At5(0x774E);
     constexpr uint32_t kOther = At5(-0x3BF4);
     constexpr uint32_t kOtherKept = At5(-0x3BF0);
-    constexpr uint32_t kMode = At5(0x795A);        // a byte: set in the test menu's pause, and the like (the interrupt's second way)
+    constexpr uint32_t kMode = At5(0x795A);        // a byte the interrupt sets while a bit of the board's input is set (it takes the mode's way)
     constexpr uint32_t kModeFlag = At5(-0x3F00);   // a byte (bit 7), a long (80004) and a byte: which of its ways, in that mode
     constexpr uint32_t kModeLong = At5(-0x3EFC);
     constexpr uint32_t kModeIndex = At5(-0x3EED);
