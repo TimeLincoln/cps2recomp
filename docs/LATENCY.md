@@ -158,6 +158,8 @@ off again, to show nothing drifted.
 | Vampire Savior, on | 2 / 2 / 2 | 33.4 ms (32.9) | 17.1 ms |
 | Vampire Savior Definitive, off | 3 / 3 / 3 | not probed | |
 | Vampire Savior Definitive, on | 2 / 2 / 2 | not probed | |
+| Super Gem Fighter Mini Mix, off | 3 / 3 / 3 | not probed | |
+| Super Gem Fighter Mini Mix, on | 2 / 2 / 2 | not probed | |
 | Hyper Fighting CSL / CSLR, off | 3 / 3 / 3 | not probed | |
 | Hyper Fighting CSL / CSLR, on | 2 / 2 / 2 | not probed | |
 
@@ -176,6 +178,7 @@ scroll values). How much of the picture is the board's next one:
 | Hyper Fighting CSLR | 45% | 35 | 101 (1484) |
 | Vampire Savior | 0% | 0 | 917 (3581) |
 | Vampire Savior Definitive | 0% | 0 | 917 (3581) |
+| Super Gem Fighter Mini Mix | 100% | 41 | 0 (1075) |
 
 In Vampire Savior the rest is Demitri's glow, whose colour the game cycles in the palette every frame; the fighters and
 the stage are the board's next picture. Online, the rollback check passes with it on in Super Turbo, Hyper Fighting
