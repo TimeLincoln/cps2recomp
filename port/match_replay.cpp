@@ -346,7 +346,6 @@ void Port::MatchEnd(bool keep) {
     if (MatchReplay::Write(path, made)) {
         fprintf(stderr, "replay: kept %s (%s, %zu rounds, %zu changes of the controls)\n", path.c_str(), MatchReplay::Length(made.frames).c_str(),
                 made.rounds.size(), made.changes.size());
-        Said("MATCH REPLAY SAVED");
     } else {
         fprintf(stderr, "replay: cannot write %s\n", path.c_str());
     }
