@@ -1218,8 +1218,9 @@ bool Netplay::Introduce(uint64_t now, std::string &error) {
     case Intro::Off:
     case Intro::Done: return true;
     case Intro::Stun:
-        if (!relayAsked && settings.relay >= 0 && !settings.watching) {
-            // (the relay's server and credentials, on another thread: from the service, or CPS2RECOMP_NET_RELAY's)
+        if (!relayAsked && settings.relay >= 0) {
+            // (the relay's server and credentials, on another thread: from the service, or CPS2RECOMP_NET_RELAY's. A
+            // spectator's too: on a strict network the host's packets reach it only through one)
             relayAsked = true;
             relayAskedAt = now;
             relayLookup = std::async(std::launch::async, [url = service + "/v1/relay?game=" GAME_ID] {
@@ -1760,6 +1761,10 @@ int Netplay::Waiting(Port &port, std::string &error) {
         } else {
             for (const NetAddress &to : candidates) {
                 SendTo(to, greeting);
+                // (spectating, and no answer yet: from the relay's address too, for a host that hears only its packets)
+                if (settings.watching && now - began > kRelayAfter) {
+                    socket.SendRelayed(to, greeting.data(), greeting.size());
+                }
             }
         }
         sent = now;
@@ -3270,7 +3275,13 @@ void Netplay::WatchService() {
                 UdpSocket::Split(item.substr(split + 1), host, port);
                 if (port && UdpSocket::Resolve(host, port, address, ignored)) {
                     invitedViewers.push_back({item.substr(0, split), address});
+                    // (its IP let through the relay, when there is one, as a player's is; and a punch from the relay's
+                    // address too, for a spectator whose network lets only that in)
+                    socket.Permit(address);
                     Writer punch(kPunch); SendTo(address, punch.out);
+                    if (std::none_of(viewers.begin(), viewers.end(), [&](const Viewer &v) { return v.address == address; })) {
+                        socket.SendRelayed(address, punch.out.data(), punch.out.size());
+                    }
                 }
             }
         }
