@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The launcher says whose a setting is**: a game's pane in the Library has a THIS GAME ONLY box (Favorite, Cover,
+  ROM set, board and more) and an EVERY GAME box (Full screen, Widescreen: "Changes all N games"), and the Settings
+  page says at the top that it is for every game.
 - **Training with one set of controls chooses player 2's speed too** in Marvel vs. Capcom and Marvel Super Heroes vs.
   Street Fighter: player 1's controls now pick Normal or Turbo for player 2, instead of the box waiting for player 2's
   controls or running out.
