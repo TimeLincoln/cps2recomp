@@ -27,6 +27,7 @@ void RegisterModes(); // modes.cpp
 void ModesState(Archive &ar);
 void RegisterTraining(); // training.cpp
 void RegisterChoosing(); // choosing.cpp
+void RegisterWinPose();  // win_pose.cpp
 void RegisterColours(); // colours.cpp
 void RegisterCourt();  // court.cpp (before the battle's: its page is among theirs)
 void CourtBeforeFrame(Machine &machine);
@@ -55,6 +56,7 @@ void RegisterGame() {
     RegisterModes();
     RegisterTraining();
     RegisterChoosing();
+    RegisterWinPose();
     // (the model viewer: the camera's way across chosen at 0CB2B2, down at 0CB4F8; the characters are about twice as tall
     // as the Alpha games')
     marvel::RegisterModel(HookAt(0x0CB2B2), 80, HookAt(0x0CB4F8));
