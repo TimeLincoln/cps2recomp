@@ -2278,6 +2278,10 @@ int battle::RoundsToWin() {
     return d.roundsToWinNow ? d.roundsToWinNow() : d.roundsToWin;
 }
 
+int battle::RoundsWonNow(int side) {
+    return g_described && d.roundsWonNow ? d.roundsWonNow(side) : -1;
+}
+
 bool battle::OnlineSets() {
     return g_described && d.onlineSets;
 }
