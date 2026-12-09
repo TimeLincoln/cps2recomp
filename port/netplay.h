@@ -413,7 +413,6 @@ private:
     // to the other side's told addresses every second, straight from the game's socket. The first that comes back moves
     // the match off the relay (RelaySocket::Through then sends straight to it)
     void TryDirect(uint64_t now);
-    bool LinkRelayed(const Link &link, uint64_t now) const;
     RelaySocket socket;
     // (the handshake: the hello or the welcome, sent again until answered)
     std::vector<uint8_t> greeting;
@@ -577,6 +576,7 @@ private:
         uint32_t said = 0, heardUpTo = 0;
         uint64_t saidAt = 0;
     };
+    bool LinkRelayed(const Link &link, uint64_t now) const; // (its packets go, or come, through a relay)
     std::vector<Link> links;
     Link *LinkFrom(const NetAddress &from);
     int LinkPing(const Link &link) const;
