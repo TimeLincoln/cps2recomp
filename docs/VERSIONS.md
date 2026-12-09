@@ -1,6 +1,6 @@
 # Regions and patches
 
-Every ROM set CPS-2 Recomp plays: 125 of Capcom's and 43 patched ones, and 2 mods. No game files and no patches are
+Every ROM set CPS-2 Recomp plays: 125 of Capcom's and 44 patched ones, and 2 mods. No game files and no patches are
 included.
 
 <!-- Made by tools/versions.py from games/*/game.cfg and games/*/patched/*.cfg: change those, not this. -->
@@ -170,6 +170,7 @@ game's zip beside it. Only the version in the table works: an earlier or later o
 | [Street Fighter Alpha 2 English Restoration](https://arcadepatches.com/sfa2-restoration/) | `sfa2ru` | rc2 | The Japanese game in English | `sfz2j` |
 | [Street Fighter Zero 2 English Restoration (Asia)](https://arcadepatches.com/sfa2-restoration/) | `sfz2ra` | rc2 | In English, with the Zero title | `sfz2j` |
 | [Street Fighter Zero 2 Restoration (Japan)](https://arcadepatches.com/sfa2-restoration/) | `sfz2rj` | rc2 | The Japanese text, with its fixes | `sfz2j` |
+| [Street Fighter Alpha 3 MAX](https://arcadepatches.com/sfa3-double-upper-cps2/) | `sfa3max` | rc1 | The PSP's Alpha 3 MAX as an arcade set, with Guile, Fei Long, Dee Jay, T. Hawk, Evil Ryu, Shin Akuma, Eagle, Maki, Yun and Ingrid | `sfa3`, `sfa3u`, `sfz3j` and `qsound`, Alpha Anthology disc (PlayStation 2, USA), Zero Fighter's Generation disc (PlayStation 2, Japan), Zero 3 Upper GD-ROM (NAOMI) and Alpha 3 MAX disc (PSP, USA) |
 | [Street Fighter Alpha 3 English Restoration](https://arcadepatches.com/sfa3-restoration/) | `sfa3ru` | rc7 | The Japanese game in English | `sfz3j` |
 | [Street Fighter Zero 3 Restoration (Japan)](https://arcadepatches.com/sfa3-restoration/) | `sfz3rj` | rc7 | The Japanese text, with its fixes | `sfz3j` |
 | [Street Fighter Alpha 2 EX](https://arcadepatches.com/sfa2-ex/) | `sfa2ex` | rc5 | Alpha 2 Gold with a console mode, its own training and more | `sfz2al` and Street Fighter Alpha Anthology disc (PlayStation 2, USA) |

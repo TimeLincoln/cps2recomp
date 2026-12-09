@@ -29,7 +29,8 @@ namespace {
     bool Chosen(M68K &c) {
         const uint32_t player = c.a[6] & 0xFFFFFF;
         const int n = PlayerOf(player);
-        if (n < 0 || !FeatureOn("hidden_characters") || !g_start[n] || Ram8(player + kRandomCell)) {
+        // (Alpha 3 MAX has cells of their own for the three: nothing to do)
+        if (n < 0 || MaxSet() || !FeatureOn("hidden_characters") || !g_start[n] || Ram8(player + kRandomCell)) {
             return false;
         }
         const uint8_t who = Ram8(player + kCharacter);

@@ -33,7 +33,7 @@ namespace {
     const char *OpponentName() {
         const int against = Ram8(Player(0) + kComputer) ? 0 : 1;
         const uint8_t character = Ram8(Player(against) + kCharacter);
-        return character < kCharacters ? kCharacterNames[character] : nullptr;
+        return CharacterName(character);
     }
 
     // The stage wanted now, 1 the guests' first (fight/all_guests.h's order); 0 this game's own
