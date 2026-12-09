@@ -1993,6 +1993,18 @@ void App::play(size_t which, const std::vector<std::string>& extra, bool full_sc
         return;  // (one of each game at a time: a second would share its settings and saves)
     }
     one.play_error.clear();
+    one.online_refused = false;
+    // (hosting or joining: one online match at a time, see Slot::online_run; watching one is not playing it)
+    const launcher::Online& online = one.about->online;
+    const bool hosting = !extra.empty() && online.host_argument && extra[0] == online.host_argument;
+    const bool joining = !extra.empty() && online.join_argument && extra[0] == online.join_argument;
+    if (hosting || joining) {
+        if (const Slot* other = online_elsewhere(which)) {
+            one.play_error = online_busy(*other);
+            one.online_refused = true;
+            return;
+        }
+    }
 #ifdef LAUNCHER_UPDATE_REPO
     if (updater_->status().state == launcher::Updater::State::Installing || updater_->status().state == launcher::Updater::State::Installed) {
         one.play_error = "The update is being installed: the games start again after it.";
@@ -2021,6 +2033,24 @@ void App::play(size_t which, const std::vector<std::string>& extra, bool full_sc
     one.stopped_reason.clear();
     // (seen as running from here: a game that stops before the next frame still has its end noticed, and its log kept)
     one.was_running = one.game.start(one.program(), arguments, one.folder, one.play_error, one.folder / "logs" / "game.log");
+    one.online_run = hosting ? Slot::Online::Hosting : joining ? Slot::Online::Joined : Slot::Online::None;
+}
+
+const App::Slot* App::online_elsewhere(size_t which) const {
+    for (size_t i = 0; i < slots_.size(); i++) {
+        if (i != which && slots_[i]->online_run != Slot::Online::None && slots_[i]->game.running()) {
+            return slots_[i].get();
+        }
+    }
+    return nullptr;
+}
+
+std::string App::online_busy(const Slot& other) const {
+    return other.online_run == Slot::Online::Hosting
+               ? TrFormat("{} is already hosting a match. A computer hosts one match at a time (a second one is never reached), so "
+                          "close it first. To play while you wait for someone, host one game with Arcade while waiting on.",
+                          {other.name})
+               : TrFormat("{} is in an online match: close it first.", {other.name});
 }
 
 bool App::toggle_on(const Slot& one, const launcher::Toggle& toggle) const {
@@ -3587,8 +3617,12 @@ void App::online_card(size_t which, float width, bool ready) {
                                                  "address, with that port forwarded to this machine.",
                                                  {(here.empty() ? Tr("its address") : here) + port});
     const bool lobby = online.lobby && online.list_argument;
+    const Slot* busy = online_elsewhere(which);
+    if (busy) {
+        detail = online_busy(*busy);
+    }
     row(width, "Host a match", detail.c_str(), 130.0f, 36.0f, [&] {
-        if (ui::button("Host", Kind::Secondary, 130.0f, ready)) {
+        if (ui::button("Host", Kind::Secondary, 130.0f, ready && !busy)) {
             play(which, host_arguments(online));
         }
     });
@@ -3898,6 +3932,18 @@ void App::online_page(float width) {
     const ui::Palette& p = ui::palette();
     load_online();
     layout::heading("Online", collection_->online_intro, width);
+    // (a match not hosted or joined, as another game is in one: said up top, where the lobby's Join was pressed)
+    for (size_t which = 0; which < slots_.size(); which++) {
+        Slot& one = *slots_[which];
+        if (one.online_refused && !online_elsewhere(which)) {
+            one.online_refused = false;  // (that game has stopped: nothing in the way now)
+            one.play_error.clear();
+        }
+        if (one.online_refused) {
+            ui::text((one.name + ": " + one.play_error).c_str(), Font::Regular, ui::size::kDetail, p.danger, width);
+            ui::gap(16);
+        }
+    }
     // (the games that can be played now, in the sidebar's order, for hosting; a game's Online, for its arguments)
     std::vector<size_t> playable;
     for (size_t which : titled()) {
@@ -4097,13 +4143,19 @@ void App::online_page(float width) {
         }
         const size_t which = games[static_cast<size_t>(chosen)];
         const launcher::Online& online = slots_[which]->about->online;
-        row(width, "Host a match", "In the game chosen. It's listed above for others to join, under your name.", 400.0f, 36.0f, [&] {
+        const Slot* busy = online_elsewhere(which);
+        const bool running = slots_[which]->game.running();
+        const std::string said = busy ? online_busy(*busy)
+                                 : running && slots_[which]->online_run == Slot::Online::Hosting
+                                     ? TrFormat("You're hosting a match in {}. It's listed above for others to join, under your name.", {slots_[which]->name})
+                                     : std::string(Tr("In the game chosen. It's listed above for others to join, under your name."));
+        row(width, "Host a match", said.c_str(), 400.0f, 36.0f, [&] {
             if (ui::dropdown("##online_game", names, chosen, 260.0f)) {
                 prefs_.set("online", "game", slots_[games[static_cast<size_t>(chosen)]]->id);
                 prefs_.save();
             }
             ImGui::SameLine(0.0f, px(10));
-            if (ui::button("Host", Kind::Primary, 130.0f)) {
+            if (ui::button("Host", Kind::Primary, 130.0f, !busy && !running)) {
                 play(which, host_arguments(online));
             }
         });
@@ -5469,12 +5521,11 @@ void App::start_covers(bool again) {
 // The download's thread, ended; the tiles' pictures looked for again while it downloads. The first time in a run that
 // the Library shows covers, those missing are downloaded by themselves.
 void App::covers_step() {
-#ifndef __ANDROID__
+    // (Android too: its curl is the app's, Curl.java, which -o and -w as this asks for)
     if (!covers_asked_ && cover_pictures() && collection_->covers_url) {
         covers_asked_ = true;
         start_covers(false);
     }
-#endif
     if (covers_done_ != covers_seen_) {
         covers_seen_ = covers_done_;
         for (auto& picture : pictures_) {
@@ -5519,6 +5570,11 @@ void App::covers_card(float width) {
                 SDL_OpenURL(file_url(covers).c_str());
             }
         });
+#else
+    // (no file manager: the covers folder, filled from a computer over USB)
+    std::string shown = ui::fit_start(covers.u8string(), Font::Regular, ui::size::kDetail, width - px(18 * 2));
+    row(width, "Your own covers", shown.c_str(), 0.0f, 0.0f, [] {});
+#endif
     if (collection_->covers_url) {
         inset_separator(width);
         std::string detail = TrFormat("The games' covers are downloaded from {} when the Library first shows covers. They are "
@@ -5557,11 +5613,6 @@ void App::covers_card(float width) {
                 }
             });
     }
-#else
-    // (no file manager: the covers folder, filled from a computer over USB)
-    std::string shown = ui::fit_start(covers.u8string(), Font::Regular, ui::size::kDetail, width - px(18 * 2));
-    row(width, "Your own covers", shown.c_str(), 0.0f, 0.0f, [] {});
-#endif
     card.end();
 }
 
@@ -9460,7 +9511,7 @@ void App::library_pane(size_t which, float width, float height) {
         const launcher::Online& online = one.about->online;
         if (online.host_argument) {
             ui::gap(10);
-            if (noted(ui::button("Host online", Kind::Secondary, inner / ui::scale(), !one.game.running()))) {
+            if (noted(ui::button("Host online", Kind::Secondary, inner / ui::scale(), !one.game.running() && !online_elsewhere(which)))) {
                 play(which, host_arguments(online));
             }
         }

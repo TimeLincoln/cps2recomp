@@ -368,8 +368,20 @@ bool UdpSocket::Open(int port, std::string &error) {
         any.sin6_port = htons(static_cast<uint16_t>(port));
         any.sin6_addr = in6addr_any;
         if (bind(s, reinterpret_cast<sockaddr *>(&any), sizeof(any)) != 0) {
+#ifdef _WIN32
+            const bool taken = WSAGetLastError() == WSAEADDRINUSE;
+#else
+            const bool taken = errno == EADDRINUSE;
+#endif
             closesocket(s);
             s = static_cast<SocketHandle>(-1);
+            // (the port is another copy's, hosting already: not IPv4 alone beside it, where the system lets a second
+            // bind succeed, and the two copies would share what arrives, so nobody could join this one)
+            if (taken && port != 0) {
+                error = "UDP port " + std::to_string(port) + " is in use: another game on this computer is hosting a match. "
+                        "Close it first: a computer hosts one match at a time";
+                return false;
+            }
         }
     }
     if (s == static_cast<SocketHandle>(-1)) {
