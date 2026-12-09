@@ -555,7 +555,13 @@ void RelaySocket::Permit(const NetAddress &peer) {
 }
 
 bool RelaySocket::HeardThrough(const NetAddress &peer) const {
-    return client.Ready() && Among(relayed, peer);
+    // (and not straight since: a match that found the direct way is off the relay)
+    return client.Ready() && Among(relayed, peer) && !Among(direct, peer);
+}
+
+void RelaySocket::SendDirect(const NetAddress &to, const uint8_t *data, size_t size) {
+    if (only && client.Ready()) return;
+    raw.Send(to, data, size);
 }
 
 bool RelaySocket::HeardDirectly(const NetAddress &peer) const {
@@ -648,6 +654,15 @@ int RelaySocket::Receive(uint8_t *data, size_t size, NetAddress &from) {
         turn::Parsed stun;
         if (only && client.Ready() && !turn::Parse(data, static_cast<size_t>(got), stun)) {
             continue; // (--net-relay only: a peer's packet that came directly is not taken)
+        }
+        // (tests: CPS2RECOMP_NET_DIRECT_AFTER=MS, the peers' direct packets not let in for that long, as a router that
+        // opens only once both sides have sent: the relay's way comes first, and the match must move off it)
+        static const uint64_t closedUntil = [] {
+            const char *after = getenv("CPS2RECOMP_NET_DIRECT_AFTER");
+            return after && *after ? NowMs() + strtoull(after, nullptr, 10) : 0;
+        }();
+        if (closedUntil && NowMs() < closedUntil && !turn::Parse(data, static_cast<size_t>(got), stun)) {
+            continue;
         }
         if (!Among(direct, from) && direct.size() < 64) direct.push_back(from);
         return got;
@@ -2451,6 +2466,13 @@ bool Netplay::Ready(uint64_t frame) {
             continue;
         }
         Link *link = LinkFrom(from);
+        // (a relayed match's other side, straight from one of the addresses it told: the direct way found, the link moved
+        // there. Only with one other machine, whose told addresses are all its own)
+        if (!link && links.size() == 1 && settings.relay != 1 && LinkRelayed(links[0], now) && socket.HeardDirectly(from) &&
+            !socket.HeardThrough(from) && std::find(candidates.begin(), candidates.end(), from) != candidates.end()) {
+            links[0].address = from;
+            link = &links[0];
+        }
         if (!link) {
             if (settings.hosting && settings.spectators &&
                 (packet[4] == kWatchHello || packet[4] == kWatchAck || packet[4] == kBye || packet[4] == kChat ||
@@ -2484,6 +2506,7 @@ bool Netplay::Ready(uint64_t frame) {
         relaySaid = true;
         fprintf(stderr, "online: the match goes through a relay\n");
     }
+    TryDirect(now);
     Report(now);
     // (hosting: the start, again, to those whose controls haven't come since)
     for (Link &link : links) {
@@ -3131,6 +3154,33 @@ void Netplay::WatchSend() {
     }
 }
 
+bool Netplay::LinkRelayed(const Link &link, uint64_t now) const {
+    return socket.Through(link.address) || socket.HeardThrough(link.address) || (link.relayHeard && now - link.relayHeard < 5000);
+}
+
+void Netplay::TryDirect(uint64_t now) {
+    if (settings.relay == 1 || settings.watching || links.size() != 1) {
+        return;
+    }
+    Link &link = links[0];
+    const bool relayed = LinkRelayed(link, now);
+    if (link.wasRelayed && !relayed && !link.offRelayAt) {
+        link.offRelayAt = now;
+        fprintf(stderr, "online: the direct way found %llu ms into the match: off the relay\n",
+                static_cast<unsigned long long>(link.madeAt ? now - link.madeAt : 0));
+    }
+    link.wasRelayed = link.wasRelayed || relayed;
+    // (every second for the first 2 minutes, then every 5: cheap, and a router may open later)
+    if (!relayed || now - link.triedDirect < (link.madeAt && now - link.madeAt > 120000 ? 5000u : 1000u)) {
+        return;
+    }
+    link.triedDirect = now;
+    const Writer probe(kPunch);
+    for (const NetAddress &to : candidates) {
+        socket.SendDirect(to, probe.out.data(), probe.out.size());
+    }
+}
+
 void Netplay::Report(uint64_t now) {
     if (reported || settings.watching || links.empty() || settings.service.empty() || settings.service == "off" || getenv("CPS2RECOMP_NET_NO_REPORT")) {
         return;
@@ -3199,7 +3249,8 @@ void Netplay::Report(uint64_t now) {
         const bool told = std::find(candidates.begin(), candidates.end(), link.address) != candidates.end();
         body += std::string(i ? "," : "") + "{\"way\":\"" + (here ? "relay-here" : there ? "relay-there" : "direct") + "\",\"peer\":\"" + kind +
                 "\",\"told\":" + (told ? "true" : "false") + ",\"directHeard\":" + (socket.HeardDirectly(link.address) ? "true" : "false") +
-                ",\"ms\":" + std::to_string(from && link.madeAt > from ? link.madeAt - from : 0) + "}";
+                ",\"ms\":" + std::to_string(from && link.madeAt > from ? link.madeAt - from : 0) +
+                ",\"offRelayMs\":" + std::to_string(link.offRelayAt && link.madeAt ? link.offRelayAt - link.madeAt : 0) + "}";
     }
     body += "]}";
     fprintf(stderr, "online: connection report %s\n", body.c_str());

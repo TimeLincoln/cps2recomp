@@ -103,6 +103,8 @@ public:
     bool Through(const NetAddress &peer) const; // (whether a packet to it goes through the relay)
     bool HeardThrough(const NetAddress &peer) const; // (whether its packets came through the relay)
     bool HeardDirectly(const NetAddress &peer) const; // (whether any packet from its IP came straight to this socket)
+    // A packet straight to it, never through the relay (nothing in `only`): a try at a direct way during a relayed match
+    void SendDirect(const NetAddress &to, const uint8_t *data, size_t size);
 
 private:
     UdpSocket raw;
@@ -408,6 +410,10 @@ private:
     // How this machine connected, told to the online service once, 10 seconds into the match (no addresses, no names):
     // for finding out why matches go through the relay (the service's stats page)
     void Report(uint64_t now);
+    // A relayed match keeps trying the direct way, as the two routers may let it through once both have sent: a probe
+    // to the other side's told addresses every second, straight from the game's socket. The first that comes back moves
+    // the match off the relay (RelaySocket::Through then sends straight to it)
+    void TryDirect(uint64_t now);
     RelaySocket socket;
     // (the handshake: the hello or the welcome, sent again until answered)
     std::vector<uint8_t> greeting;
@@ -561,6 +567,8 @@ private:
         double ping = -1;
         uint64_t relayNoted = 0, relayHeard = 0; // (the last "through a relay" said to it, and heard from it: kRelay)
         uint64_t madeAt = 0; // (when its first packet made the link: the connection report)
+        uint64_t triedDirect = 0, offRelayAt = 0; // (the last try at a direct way, and when one was found: Netplay::TryDirect)
+        bool wasRelayed = false;
         double jitter = 0;       // (how far its times there and back differ from `ping`, on average)
         int farthest = 0;        // (from the host) the longest ping of the other joining machines to it, ms
         // (the chat to it: the lines it hasn't said it has, and when they were last sent; and the lines from it, all
@@ -569,6 +577,7 @@ private:
         uint32_t said = 0, heardUpTo = 0;
         uint64_t saidAt = 0;
     };
+    bool LinkRelayed(const Link &link, uint64_t now) const; // (its packets go, or come, through a relay)
     std::vector<Link> links;
     Link *LinkFrom(const NetAddress &from);
     int LinkPing(const Link &link) const;
