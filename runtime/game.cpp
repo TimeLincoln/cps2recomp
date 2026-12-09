@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Tommy McLeroy. Part of cps2recomp.
 
 #include "game.h"
+#include "../machine/romset.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -57,10 +58,25 @@ namespace {
     uint8_t *g_extra = nullptr, *g_extraOpcodes = nullptr;
     uint32_t g_extraSize = 0, g_extraBase = 0;
 } // namespace
+namespace {
+    bool g_plus = false;
+    uint8_t *g_window = nullptr;
+    uint32_t g_windowSize = 0, g_windowBase = 0;
+    // (the byte of the window at address, or -1: machine/romset.h's; the second ROM is at g_windowBase, A00000)
+    int64_t WindowAt(uint32_t address) {
+        return g_window ? cps2recomp::PlusWindowAt(address, g_windowSize) : -1;
+    }
+    bool InPlusWindow(uint32_t address) {
+        return WindowAt(address) >= 0;
+    }
+} // namespace
 void SetProgramOpcodes(uint8_t *opcodes) {
     g_opcodes = opcodes;
 }
 uint8_t *ProgramOpcodes(uint32_t address) {
+    if (const int64_t at = WindowAt(address); at >= 0) {
+        return g_window + at; // (a CPS+'s plain program reads alike as data and as program)
+    }
     if (g_extraOpcodes && address >= g_extraBase && address - g_extraBase < g_extraSize) {
         return g_extraOpcodes + (address - g_extraBase);
     }
@@ -110,14 +126,6 @@ PointerLoadFn PointerLoads(uint32_t &low, uint32_t &high) {
 uint32_t ProgramSize() {
     return g_programSize;
 }
-namespace {
-    bool g_plus = false;
-    uint8_t *g_window = nullptr;
-    uint32_t g_windowSize = 0, g_windowBase = 0;
-    bool InPlusWindow(uint32_t address) {
-        return address >= g_windowBase && address - g_windowBase < g_windowSize;
-    }
-} // namespace
 void SetPlusBoard(uint8_t *window, uint32_t size, uint32_t base) {
     g_plus = true;
     g_window = window;
@@ -128,8 +136,8 @@ bool PlusBoard() {
     return g_plus;
 }
 uint8_t *Program(uint32_t address) {
-    if (InPlusWindow(address)) {
-        return g_window + (address - g_windowBase);
+    if (const int64_t at = WindowAt(address); at >= 0) {
+        return g_window + at;
     }
     if (g_extra && address >= g_extraBase && address - g_extraBase < g_extraSize) {
         return g_extra + (address - g_extraBase);
