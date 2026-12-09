@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **One online match at a time**: while one game hosts a match (or plays one it joined), the launcher's Host is off for
+  the others and says why, since a second hosted match could never be reached. To play while you wait, host one game
+  with Arcade while waiting on. A game started to host beside another now stops with a clear message instead of
+  hosting a match nobody can join.
 - **Japanese win pose** in Marvel vs. Capcom (Game page): Morrigan's and Lilith's win pose with the other let down tied
   up, which only Japanese boards show, in any region's set: with its button held as the round is won, or one time in
   four with none. Off by default, as the set's own region has it.
