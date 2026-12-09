@@ -2610,7 +2610,7 @@ void Netplay::Run(Port &port, uint64_t at, bool drawing) {
         shownRan = runs;
     }
     if (set.Counting()) {
-        k.result = {battle::RoundResultNow(), battle::RoundsToWin(), versus};
+        k.result = {battle::RoundResultNow(), battle::RoundsToWin(), versus, {battle::RoundsWonNow(0), battle::RoundsWonNow(1)}};
     }
     if ((at + 1) % kHashEvery == 0 || port.hashFile) {
         k.hash = port.StateHash();
@@ -2649,7 +2649,7 @@ void Netplay::Frame(Port &port, const uint16_t *controls, bool hold) {
         port.Step(players);
         if (set.Counting()) {
             // (the viewer's frames are all confirmed ones: the set's score counted as the players count it)
-            if (const int won = set.Confirm(port.frame, {battle::RoundResultNow(), battle::RoundsToWin(), versus}); won >= 0) {
+            if (const int won = set.Confirm(port.frame, {battle::RoundResultNow(), battle::RoundsToWin(), versus, {battle::RoundsWonNow(0), battle::RoundsWonNow(1)}}); won >= 0) {
                 port.MatchWon(won);
                 fprintf(stderr, "online: set %s frame %llu score %d-%d%s\n", set.Format().c_str(),
                         static_cast<unsigned long long>(port.frame + 1), set.Score(0), set.Score(1),
