@@ -187,7 +187,7 @@ bool CheckRomSet(const std::string &path, const RomList &list, RomSet &set, std:
 // program files and key are there, and the graphics where the sets' differ. The files they share are not looked at.
 // Found as CheckRomSet finds them, by the checksums the zips list.
 std::vector<std::string> SetsThere(const std::string &path, const RomList &list);
-// The same for a set named without its ending ("sfa2u" beside the game: sfa2u.zip, else sfa2u.7z). `error` is the
+// The same for a set named without its ending ("sfa2u" beside the game: sfa2u.zip, else sfa2u.7z, else sfa2u.rar). `error` is the
 // first one's when none could be read.
 bool LoadFromArchive(const std::string &name, const RomList &list, RomSet &set, std::string &error);
 

@@ -12,6 +12,9 @@
   the next one each time that character comes up again. Fight Ryu in Alpha 3 and it goes through his Alpha 3, Alpha 2,
   Alpha, Street Fighter II and Gem Fighter stages. In the Alpha games, Super Turbo, Hyper Street Fighter II, Gem
   Fighter, Night Warriors, Darkstalkers and the Vampire Savior games. Online it is each player's own.
+- **ROM sets in .rar**: a set kept as a `.rar` (RAR 4 or RAR 5, solid or not) works as a `.zip` or `.7z` does, in the
+  games, the launcher's ROM check and **Add ROM sets…** (read with libarchive, recomp-common #169). Encrypted rars and
+  rars in parts are not read.
 
 ## 2.4.0
 
