@@ -37,6 +37,8 @@
 //   POST /v1/room/decline        {secret, code}                    -> {}
 //   GET  /v1/stats?key=K                                           -> a page of numbers, for the service's keeper (STATS_KEY)
 //   GET  /v1/relay                                                 -> {server, username, credential, ttl} | 404 (the relay: below)
+//   POST /v1/report              {game, version, role, os, strict, forward, relay, links: [{way, peer, told, directHeard, ms}]}
+//                                                                  -> {} (how a match connected, 10 seconds in: the stats page)
 //
 // A host that asks for it (`listed`, with a `name` and its `protocol`) is in the lobby, a Durable Object (Lobby) that
 // keeps every game's: there while it has room and the host is asking (seen in the last 25 seconds), or while the
@@ -91,6 +93,32 @@ function cleanAddresses(list) {
   return list
     .filter((a) => typeof a === "string" && a.length <= 64 && /^(\d{1,3}(\.\d{1,3}){3}|\[[0-9a-fA-F:.]+\]):\d{1,5}$/.test(a))
     .slice(0, 8);
+}
+
+// A connection report as the game sends it (Netplay::Report), only its known words: nothing about who
+const kWays = ["direct", "relay-here", "relay-there"], kPeers = ["lan", "internet", "ipv6", "shared"];
+export function cleanReport(body) {
+  if (!body || typeof body !== "object" || !Array.isArray(body.links) || !body.links.length) return null;
+  const one = (value, allowed, otherwise) => (allowed.includes(value) ? value : otherwise);
+  return {
+    game: cleanText(body.game).slice(0, 32) || "?",
+    version: cleanText(body.version).slice(0, 24),
+    role: one(body.role, ["host", "join"], "?"),
+    os: one(body.os, ["mac", "windows", "linux", "android"], "?"),
+    strict: one(Number(body.strict), [-1, 0, 1], -1),
+    stun: body.stun === true,
+    six: body.six === true,
+    forward: one(body.forward, ["off", "none", "failed", "UPnP", "NAT-PMP"], "?"),
+    forwardWhy: cleanText(body.forwardWhy).replace(/[0-9]/g, "").slice(0, 60),
+    relay: one(body.relay, ["off", "none", "ready", "only", "failed"], "?"),
+    links: body.links.slice(0, 3).map((l) => ({
+      way: one(l && l.way, kWays, "?"),
+      peer: one(l && l.peer, kPeers, "?"),
+      told: !!(l && l.told === true),
+      directHeard: !!(l && l.directHeard === true),
+      ms: Math.max(0, Math.min(120000, Math.round(Number(l && l.ms) || 0))),
+    })),
+  };
 }
 
 function cleanText(text) {
@@ -180,6 +208,18 @@ export default {
     };
     if (request.method === "GET" && parts[0] === "v1" && parts[1] === "relay" && parts.length === 2) {
       return relay(request, env);
+    }
+    if (request.method === "POST" && parts[0] === "v1" && parts[1] === "report" && parts.length === 2) {
+      let body;
+      try { body = JSON.parse(await request.text()); }
+      catch { return json({ error: "not JSON" }, 400); }
+      const report = cleanReport(body);
+      if (!report) return json({ error: "not a report" }, 400);
+      // (the network's country and its owner, as Cloudflare knows them: which providers make matches go through the relay)
+      report.country = cleanText(request.cf?.country || "").slice(0, 2);
+      report.network = cleanText(request.cf?.asOrganization || "").slice(0, 48);
+      count("connected", report);
+      return json({});
     }
     if (request.method === "GET" && parts[1] === "stats" && parts.length === 2) {
       return statsPage(env, url.searchParams.get("key") || "");
@@ -741,12 +781,28 @@ export class Stats {
         waiting[w.game] = (waiting[w.game] || 0) + 1;
         listed += w.listed ? 1 : 0;
       }
-      return json({ days, waiting, listed });
+      const connections = (await this.state.storage.get("connections")) || [];
+      return json({ days, waiting, listed, connections });
     }
     const body = JSON.parse(await request.text());
     const game = typeof body.game === "string" && body.game ? body.game.slice(0, 32) : "?";
     if (url.pathname === "/waiting") {
       this.waiting.set(String(body.code), { game, listed: body.listed === true, seen: now });
+      return json({});
+    }
+    if (url.pathname === "/connected") {
+      // (each machine's report: the day's count by the way it connected, and the last 200 reports as they came)
+      const day = new Date(now).toISOString().slice(0, 10);
+      const days = (await this.state.storage.get("days")) || {};
+      const today = (days[day] = days[day] || { hosted: {}, joined: {} });
+      today.ways = today.ways || {};
+      for (const link of body.links || []) {
+        today.ways[link.way] = (today.ways[link.way] || 0) + 1;
+      }
+      await this.state.storage.put("days", days);
+      const connections = (await this.state.storage.get("connections")) || [];
+      connections.push({ ...body, at: now });
+      await this.state.storage.put("connections", connections.slice(-200));
       return json({});
     }
     if (url.pathname === "/hosted" || url.pathname === "/joined") {
@@ -836,7 +892,20 @@ th:first-child,td:first-child{text-align:left}.big{font-size:28px;font-weight:60
 <div class="n"><div class="big">${waitingNow}</div>hosts waiting<br><small>${stats.listed || 0} of them in the lobby</small></div>
 <h2>The last 14 days (UTC)</h2>
 <table><tr><th>Day</th><th>Hosted</th><th>Joined</th>${games.map((g) => `<th>${escape(g)}<br><small>hosted / joined</small></th>`).join("")}</tr>${rows || '<tr><td colspan="3">Nothing yet.</td></tr>'}</table>
-<p><small>Counts only: nothing about who. A match hosted is a code given; joined, a player let in with it. Refresh for now.</small></p>`;
+<h2>How matches connected (UTC)</h2>
+<table><tr><th>Day</th><th>Direct</th><th>Through this side's relay</th><th>Through the other's</th></tr>${days
+  .map((d) => { const w = stats.days[d].ways || {}; return `<tr><td>${d}</td><td>${w.direct || 0}</td><td>${w["relay-here"] || 0}</td><td>${w["relay-there"] || 0}</td></tr>`; })
+  .join("")}</table>
+<h2>The last 50 reports</h2>
+<p><small>One a machine, 10 seconds into its match. Strict: the router gave two STUN servers two ports (symmetric or carrier-grade NAT). Peer: the
+kind of address the other side's packets come from (lan, internet, ipv6, shared = 100.64/10). Told: one it gave the service (or else a port its
+router made up). Direct heard: anything came straight from the other side's IP. ms: from the addresses known to the link made (3000+ and
+relayed: the relay's turn came first).</small></p>
+<table><tr><th>When</th><th>Game</th><th>Version</th><th>Role</th><th>OS</th><th>Strict</th><th>Forward</th><th>Relay</th><th>Way</th><th>Peer</th><th>Told</th><th>Direct heard</th><th>ms</th><th>Network</th></tr>${(stats.connections || [])
+  .slice(-50).reverse().flatMap((c) => c.links.map((l) => `<tr><td>${new Date(c.at).toISOString().slice(5, 16).replace("T", " ")}</td><td>${escape(c.game)}</td><td>${escape(c.version)}</td><td>${c.role}</td><td>${c.os}</td><td>${c.strict === 1 ? "yes" : c.strict === 0 ? "no" : "?"}${c.stun ? "" : " (no STUN)"}</td><td>${escape(c.forward)}${c.forwardWhy ? `<br><small>${escape(c.forwardWhy)}</small>` : ""}</td><td>${c.relay}</td><td>${l.way}</td><td>${l.peer}</td><td>${l.told ? "yes" : "no"}</td><td>${l.directHeard ? "yes" : "no"}</td><td>${l.ms}</td><td>${escape(c.country || "")} ${escape(c.network || "")}</td></tr>`))
+  .join("") || '<tr><td colspan="14">Nothing yet.</td></tr>'}</table>
+<p><small>Nothing about who: no addresses, no names. A match hosted is a code given; joined, a player let in with it. The reports' network is
+its country and provider, as Cloudflare names them. Refresh for now.</small></p>`;
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 }
 

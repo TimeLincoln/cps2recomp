@@ -558,6 +558,13 @@ bool RelaySocket::HeardThrough(const NetAddress &peer) const {
     return client.Ready() && Among(relayed, peer);
 }
 
+bool RelaySocket::HeardDirectly(const NetAddress &peer) const {
+    uint32_t ip = 0, other = 0;
+    int port = 0;
+    if (!AsFour(peer, ip, port)) return Among(direct, peer);
+    return std::any_of(direct.begin(), direct.end(), [&](const NetAddress &a) { return AsFour(a, other, port) && other == ip; });
+}
+
 bool RelaySocket::Through(const NetAddress &peer) const {
     uint32_t ip = 0;
     int port = 0;
@@ -1591,6 +1598,7 @@ int Netplay::Waiting(Port &port, std::string &error) {
                     links.emplace_back();
                     link = &links.back();
                     link->address = from;
+                    link->madeAt = NowMs();
                     link->name = name;
                     link->people = bringing;
                     link->ticket = theirTicket;
@@ -1866,6 +1874,7 @@ int Netplay::Waiting(Port &port, std::string &error) {
             continue;
         }
         links.assign(1, Link{});
+        links[0].madeAt = NowMs();
         links[0].address = from;
         links[0].lastHeard = now;
         if (in.U16() != kProtocol) {
@@ -2475,6 +2484,7 @@ bool Netplay::Ready(uint64_t frame) {
         relaySaid = true;
         fprintf(stderr, "online: the match goes through a relay\n");
     }
+    Report(now);
     // (hosting: the start, again, to those whose controls haven't come since)
     for (Link &link : links) {
         if (settings.hosting && !link.started && now - link.greeted > 100) {
@@ -3119,6 +3129,84 @@ void Netplay::WatchSend() {
             SendTo(v.address, inputs.out);
         }
     }
+}
+
+void Netplay::Report(uint64_t now) {
+    if (reported || settings.watching || links.empty() || settings.service.empty() || settings.service == "off" || getenv("CPS2RECOMP_NET_NO_REPORT")) {
+        return;
+    }
+    if (!reportAt) {
+        reportAt = now + 10000; // (the ways settled: the relay's notes come every 2 seconds)
+        return;
+    }
+    if (now < reportAt) {
+        return;
+    }
+    reported = true;
+    const auto text = [](const std::string &t) {
+        std::string out;
+        for (const char c : t.substr(0, 60)) {
+            // (no addresses: digits left out, and what JSON would need escaped)
+            if (static_cast<unsigned char>(c) >= 0x20 && c != '"' && c != '\\' && !(c >= '0' && c <= '9')) out += c;
+        }
+        return "\"" + out + "\"";
+    };
+#if defined(__ANDROID__)
+    const char *os = "android";
+#elif defined(_WIN32)
+    const char *os = "windows";
+#elif defined(__APPLE__)
+    const char *os = "mac";
+#else
+    const char *os = "linux";
+#endif
+    const std::string forwardSaid = !settings.forward ? "off" : forward.ok ? forward.how : forward.made ? "failed" : "none";
+    const std::string relaySaid = settings.relay < 0          ? "off"
+                                  : !socket.RelayStarted()    ? "none"
+                                  : socket.RelayReady()       ? (settings.relay == 1 ? "only" : "ready")
+                                                              : "failed";
+    std::string body = "{\"game\":\"" + PlayedId() + "\",\"version\":\"" RECOMP_VERSION "\",\"protocol\":" + std::to_string(kProtocol) +
+                       ",\"role\":\"" + (settings.hosting ? "host" : "join") + "\",\"os\":\"" + os + "\",\"strict\":" + std::to_string(strict) +
+                       ",\"stun\":" + (seenAs.empty() ? "false" : "true") + ",\"six\":" + (socket.Six() ? "true" : "false") +
+                       ",\"forward\":" + text(forwardSaid) + ",\"forwardWhy\":" + text(forward.ok ? "" : forward.why) + ",\"relay\":\"" + relaySaid +
+                       "\",\"links\":[";
+    const uint64_t from = settings.hosting ? candidatesAt : began;
+    for (size_t i = 0; i < links.size(); i++) {
+        const Link &link = links[i];
+        const bool here = socket.Through(link.address) || socket.HeardThrough(link.address);
+        const bool there = link.relayHeard && now - link.relayHeard < 5000;
+        // (the kind of address its packets come from: its home network's, the internet's, an IPv6 one)
+        std::string kind = "internet";
+        sockaddr_storage stored{};
+        memcpy(&stored, link.address.storage.data(), std::min<size_t>(sizeof(stored), link.address.storage.size()));
+        uint32_t ip = 0;
+        if (stored.ss_family == AF_INET) {
+            ip = ntohl(reinterpret_cast<const sockaddr_in *>(&stored)->sin_addr.s_addr);
+        } else if (stored.ss_family == AF_INET6) {
+            const uint8_t *b = reinterpret_cast<const sockaddr_in6 *>(&stored)->sin6_addr.s6_addr;
+            static const uint8_t kMapped[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xFF};
+            if (memcmp(b, kMapped, 12) == 0) {
+                ip = static_cast<uint32_t>(b[12]) << 24 | b[13] << 16 | b[14] << 8 | b[15];
+            } else {
+                kind = "ipv6";
+            }
+        }
+        if (ip && ((ip >> 24) == 10 || (ip >> 20) == 0xAC1 || (ip >> 16) == 0xC0A8 || (ip >> 24) == 127)) {
+            kind = "lan";
+        } else if (ip && (ip >> 22) == (0x64400000u >> 22)) {
+            kind = "shared"; // (100.64/10: a carrier's own network, or Tailscale's)
+        }
+        const bool told = std::find(candidates.begin(), candidates.end(), link.address) != candidates.end();
+        body += std::string(i ? "," : "") + "{\"way\":\"" + (here ? "relay-here" : there ? "relay-there" : "direct") + "\",\"peer\":\"" + kind +
+                "\",\"told\":" + (told ? "true" : "false") + ",\"directHeard\":" + (socket.HeardDirectly(link.address) ? "true" : "false") +
+                ",\"ms\":" + std::to_string(from && link.madeAt > from ? link.madeAt - from : 0) + "}";
+    }
+    body += "]}";
+    fprintf(stderr, "online: connection report %s\n", body.c_str());
+    reportAsking = std::async(std::launch::async, [url = settings.service + "/v1/report", body] {
+        const auto [status, answer] = Http("POST", url, body);
+        return HttpAnswer{status, answer};
+    });
 }
 
 void Netplay::WatchService() {
