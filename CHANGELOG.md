@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Japanese win pose** in Marvel vs. Capcom (Game page): Morrigan's and Lilith's win pose with the other let down tied
+  up, which only Japanese boards show, in any region's set: with its button held as the round is won, or one time in
+  four with none. Off by default, as the set's own region has it.
 - **The launcher says whose a setting is**: a game's pane in the Library has a THIS GAME ONLY box (Favorite, Cover,
   ROM set, board and more) and an EVERY GAME box (Full screen, Widescreen: "Changes all N games"), and the Settings
   page says at the top that it is for every game.
