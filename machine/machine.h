@@ -262,9 +262,10 @@ private:
     const RomSet &m_roms;
     const RomSet *m_extra = nullptr;
     uint32_t m_extraBase = 0;
-    // A CPS+'s second program ROM (Board::plus), and whether its sound program is the large one
-    bool InWindow(uint32_t address) const {
-        return address >= kWindow && address - kWindow < m_roms.window.size();
+    // A CPS+'s plain program (Board::plus), and whether its sound program is the large one
+    // (the byte of the window at address, or -1: PlusWindowAt)
+    int64_t WindowAt(uint32_t address) const {
+        return m_roms.window.empty() ? -1 : PlusWindowAt(address, m_roms.window.size());
     }
     bool BigSound() const {
         return m_roms.board.plus && m_roms.soundProgram.size() == 0x80000;

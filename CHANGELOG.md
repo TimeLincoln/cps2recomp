@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Street Fighter Alpha 3 MAX** (by strygo, rc1): the PSP's Alpha 3 MAX as an arcade set, in Alpha 3's Version list,
+  with Guile, Fei Long, Dee Jay, T. Hawk, Evil Ryu, Shin Akuma, Eagle, Maki, Yun and Ingrid. Show the launcher the
+  `sfa3max.zip` its kit makes. It runs on the CPS+ with its larger program (two more windows of it), which the toolkit
+  now has; the training mode and the Alternative modes have the new fighters.
 - **One online match at a time**: while one game hosts a match (or plays one it joined), the launcher's Host is off for
   the others and says why, since a second hosted match could never be reached. To play while you wait, host one game
   with Arcade while waiting on. A game started to host beside another now stops with a clear message instead of

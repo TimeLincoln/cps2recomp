@@ -95,7 +95,7 @@ namespace {
         const uint32_t player = Player(n);
         const uint8_t who = Ram8(player + kCharacter);
         fight::MoveLog::Start start;
-        start.character = who < kCharacters && kCharacterNames[who] ? kCharacterNames[who] : "?";
+        start.character = CharacterName(who) ? CharacterName(who) : "?";
         start.input = fight::Notation(PanelHeld(n), Ram8(player + kFacesRight) == 0);
         start.air = Ram8(player + kAction) == kActionJump || Ram16(player + kY) != kGround;
         start.id = Ram32(player + kFrame); // (the move's first animation frame)
@@ -141,7 +141,7 @@ namespace {
     // character's own code gives its throw's, Ryu's 4D) and tests it against the other's push box as the hit test
     // tests boxes (024936; 4 wider against a player in the X-ism). The box a character's throw was last tested with is
     // kept, by character, and drawn in front of each player who could throw (on the floor and free to act).
-    uint8_t g_throwBox[kCharacters] = {};
+    uint8_t g_throwBox[kAllCharacters] = {};
     bool ThrowTested(M68K &c) {
         if (CourtNoThrow(c)) { // (nobody is thrown on the court: court.cpp)
             return true;
@@ -149,7 +149,7 @@ namespace {
         const uint32_t player = c.a[6] & 0xFFFFFF;
         if (PlayerOf(player) >= 0) {
             const uint8_t who = Ram8(player + kCharacter);
-            if (who < kCharacters) {
+            if (who < kAllCharacters) {
                 g_throwBox[who] = static_cast<uint8_t>(c.d[0]);
             }
         }
@@ -160,7 +160,7 @@ namespace {
         for (int n = 0; n < 2; n++) {
             const uint32_t player = Player(n);
             const uint8_t who = Ram8(player + kCharacter);
-            if (who >= kCharacters || !g_throwBox[who] || Ram8(player + kInAir) || !CanAct(player)) {
+            if (who >= kAllCharacters || !g_throwBox[who] || Ram8(player + kInAir) || !CanAct(player)) {
                 continue;
             }
             const uint32_t box = Ram32(player + kAttackBoxes) + g_throwBox[who] * kAttackBoxSize;
@@ -220,7 +220,7 @@ namespace {
 
     // The largest guard gauge seen for each character and ism: the size a round starts with, before a crush or an Alpha
     // counter made it smaller (02BE1A sets it by the character; the ism changes it)
-    uint8_t g_guardSize[kCharacters][4] = {};
+    uint8_t g_guardSize[kAllCharacters][4] = {};
 
     // The game's own aids: the super combo gauge kept full (in a fight, and not while a V-ism custom combo goes on: its
     // time runs down with the gauge, and it is filled again once the combo is over); the guard gauge kept full, at the
@@ -233,7 +233,7 @@ namespace {
                 SetRam16(player + kSpecialGauge, kSpecialGaugeFull);
             }
             const uint8_t who = Ram8(player + kCharacter), ism = Ram8(player + kIsm) & 3;
-            if (Ram8(player + kState) != 2 || who >= kCharacters) {
+            if (Ram8(player + kState) != 2 || who >= kAllCharacters) {
                 continue;
             }
             uint8_t &size = g_guardSize[who][ism];
@@ -393,6 +393,8 @@ void RegisterTraining() {
     AddHook(HookAt(At(0x02E3FE)), "ThrowTested", ThrowTested);
     AddHook(HookAt(kCounterTest), "CounterTest", CounterTest);
     AddHook(HookAt(kDamageModifiers), "DamageModifiers", DamageModifiers);
+    MaxHook(kCounterTest, "CounterTest", CounterTest);
+    MaxHook(kDamageModifiers, "DamageModifiers", DamageModifiers);
     session::Description d;
     d.player1 = kPlayer1;
     d.playerSize = kPlayerSize;

@@ -55,6 +55,9 @@ Machine::Machine(const RomSet &roms)
     }
     else {
         cpu.soundBus = cpu.soundBusCps2 = true;
+        if (roms.board.plus && roms.window.size() > 0x400000) {
+            cpu.unwaitedLow = 0x600000; // (a CPS+'s window F, at 500000, waits as the program ROM does: PlusWindowAt)
+        }
     }
     Video::Sources sources;
     sources.graphics = roms.graphics.data();
@@ -569,8 +572,8 @@ uint16_t Machine::Fetch16(uint32_t address) {
     if (InExtra(address)) {
         return Word(&m_extra->opcodes[address - m_extraBase]);
     }
-    if (InWindow(address)) {
-        return Word(&m_roms.window[address - kWindow]);
+    if (const int64_t at = WindowAt(address); at >= 0) {
+        return Word(&m_roms.window[static_cast<size_t>(at)]);
     }
     return Read16(address); // (code in RAM is not enciphered)
 }
@@ -646,8 +649,8 @@ uint16_t Machine::Read16(uint32_t address) {
         ReadExtra();
         return Word(&m_extra->program[address - m_extraBase]);
     }
-    if (InWindow(address)) {
-        return Word(&m_roms.window[address - kWindow]);
+    if (const int64_t at = WindowAt(address); at >= 0) {
+        return Word(&m_roms.window[static_cast<size_t>(at)]);
     }
     return ReadRegister(address);
 }
@@ -666,8 +669,8 @@ uint8_t Machine::Read8(uint32_t address) {
         ReadExtra();
         return m_extra->program[address - m_extraBase];
     }
-    if (InWindow(address)) {
-        return m_roms.window[address - kWindow];
+    if (const int64_t at = WindowAt(address); at >= 0) {
+        return m_roms.window[static_cast<size_t>(at)];
     }
     const uint16_t word = ReadRegister(address & ~1u);
     return static_cast<uint8_t>((address & 1) ? word : word >> 8);

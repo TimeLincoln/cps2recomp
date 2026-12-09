@@ -170,8 +170,9 @@ namespace {
         g.starting = true;
         model::Begin();
         modes::Wanted().stage = model::Plain(model::Background()) ? 1 : model::Background() + 1;
-        modes::Wanted().characters[0] = kFighterNumbers[model::Character()];
-        modes::Wanted().characters[1] = kFighterNumbers[(model::Character() + 1) % kFighters];
+        const std::vector<uint8_t> &all = FighterNumbers();
+        modes::Wanted().characters[0] = all[static_cast<size_t>(model::Character()) % all.size()];
+        modes::Wanted().characters[1] = all[static_cast<size_t>(model::Character() + 1) % all.size()];
         machine.Reset();
     }
 
@@ -260,8 +261,8 @@ void RegisterModel() {
                        "one after, and its name is shown.";
     d.foregroundWords = "What the stage has in front of the fighters: in front of the character too, as in a fight, or behind it so "
                         "that all of it is seen. In front only at the character's own size, and not in the colour editor.";
-    for (const uint8_t number : kFighterNumbers) {
-        d.characters.push_back(kCharacterNames[number]);
+    for (const uint8_t number : FighterNumbers()) {
+        d.characters.push_back(CharacterName(number));
         d.numbers.push_back(number);
     }
     d.stages = {std::begin(kStageNames), std::end(kStageNames)};

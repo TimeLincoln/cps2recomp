@@ -231,6 +231,7 @@ void RegisterCourt() {
     d.state = [](Archive &ar) { ar.Pod(g_spent); }; // (the gauges' last values: in a save state, for rollback)
     court::Register(d);
     AddHook(HookAt(At(0x0249E0)), "CourtPushApart", PushApart);
+    MaxHook(At(0x0249E0), "CourtPushApart", PushApart);
 }
 
 } // namespace cps2recomp
