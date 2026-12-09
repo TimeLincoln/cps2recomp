@@ -11,7 +11,7 @@ test("a report keeps only its known words, and no digits in the router's answer"
     forwardWhy: "no answer from 198.51.100.1", relay: "ready", name: "Kevin", address: "198.51.100.2:5000",
     links: [{ way: "relay-here", peer: "internet", told: false, directHeard: true, ms: 3120, address: "x" }] });
   assert.deepEqual(r, { game: "sf2hf", version: "2.4.0", role: "join", os: "windows", strict: 1, stun: true, six: false, forward: "failed",
-    forwardWhy: "no answer from ...", relay: "ready", links: [{ way: "relay-here", peer: "internet", told: false, directHeard: true, ms: 3120 }] });
+    forwardWhy: "no answer from ...", relay: "ready", links: [{ way: "relay-here", peer: "internet", told: false, directHeard: true, ms: 3120, offRelayMs: 0 }] });
   assert.equal(cleanReport({ links: [] }), null);
   assert.equal(cleanReport({ links: [{ way: "sideways" }] }).links[0].way, "?");
 });

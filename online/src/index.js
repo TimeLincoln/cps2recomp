@@ -117,6 +117,7 @@ export function cleanReport(body) {
       told: !!(l && l.told === true),
       directHeard: !!(l && l.directHeard === true),
       ms: Math.max(0, Math.min(120000, Math.round(Number(l && l.ms) || 0))),
+      offRelayMs: Math.max(0, Math.min(3600000, Math.round(Number(l && l.offRelayMs) || 0))),
     })),
   };
 }
@@ -902,7 +903,7 @@ kind of address the other side's packets come from (lan, internet, ipv6, shared 
 router made up). Direct heard: anything came straight from the other side's IP. ms: from the addresses known to the link made (3000+ and
 relayed: the relay's turn came first).</small></p>
 <table><tr><th>When</th><th>Game</th><th>Version</th><th>Role</th><th>OS</th><th>Strict</th><th>Forward</th><th>Relay</th><th>Way</th><th>Peer</th><th>Told</th><th>Direct heard</th><th>ms</th><th>Network</th></tr>${(stats.connections || [])
-  .slice(-50).reverse().flatMap((c) => c.links.map((l) => `<tr><td>${new Date(c.at).toISOString().slice(5, 16).replace("T", " ")}</td><td>${escape(c.game)}</td><td>${escape(c.version)}</td><td>${c.role}</td><td>${c.os}</td><td>${c.strict === 1 ? "yes" : c.strict === 0 ? "no" : "?"}${c.stun ? "" : " (no STUN)"}</td><td>${escape(c.forward)}${c.forwardWhy ? `<br><small>${escape(c.forwardWhy)}</small>` : ""}</td><td>${c.relay}</td><td>${l.way}</td><td>${l.peer}</td><td>${l.told ? "yes" : "no"}</td><td>${l.directHeard ? "yes" : "no"}</td><td>${l.ms}</td><td>${escape(c.country || "")} ${escape(c.network || "")}</td></tr>`))
+  .slice(-50).reverse().flatMap((c) => c.links.map((l) => `<tr><td>${new Date(c.at).toISOString().slice(5, 16).replace("T", " ")}</td><td>${escape(c.game)}</td><td>${escape(c.version)}</td><td>${c.role}</td><td>${c.os}</td><td>${c.strict === 1 ? "yes" : c.strict === 0 ? "no" : "?"}${c.stun ? "" : " (no STUN)"}</td><td>${escape(c.forward)}${c.forwardWhy ? `<br><small>${escape(c.forwardWhy)}</small>` : ""}</td><td>${c.relay}</td><td>${l.way}</td><td>${l.peer}</td><td>${l.told ? "yes" : "no"}</td><td>${l.directHeard ? "yes" : "no"}${l.offRelayMs ? `<br><small>off the relay at ${(l.offRelayMs / 1000).toFixed(1)} s</small>` : ""}</td><td>${l.ms}</td><td>${escape(c.country || "")} ${escape(c.network || "")}</td></tr>`))
   .join("") || '<tr><td colspan="14">Nothing yet.</td></tr>'}</table>
 <p><small>Nothing about who: no addresses, no names. A match hosted is a code given; joined, a player let in with it. The reports' network is
 its country and provider, as Cloudflare names them. Refresh for now.</small></p>`;
