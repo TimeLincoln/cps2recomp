@@ -102,6 +102,7 @@ public:
     void Permit(const NetAddress &peer); // (a peer's address: its IP let through the relay)
     bool Through(const NetAddress &peer) const; // (whether a packet to it goes through the relay)
     bool HeardThrough(const NetAddress &peer) const; // (whether its packets came through the relay)
+    bool HeardDirectly(const NetAddress &peer) const; // (whether any packet from its IP came straight to this socket)
 
 private:
     UdpSocket raw;
@@ -403,6 +404,9 @@ private:
     void WatchSend();
     void WatchCapture(Port &port);
     void WatchService();
+    // How this machine connected, told to the online service once, 10 seconds into the match (no addresses, no names):
+    // for finding out why matches go through the relay (the service's stats page)
+    void Report(uint64_t now);
     RelaySocket socket;
     // (the handshake: the hello or the welcome, sent again until answered)
     std::vector<uint8_t> greeting;
@@ -460,7 +464,9 @@ private:
     uint64_t stunFirst = 0;
     int strict = -1; // (1: the servers saw two ports, 0: the same, -1: not known)
     bool stunSaid = false; // (the check's end said in the log)
-    std::future<HttpAnswer> asking, watchAsking;
+    std::future<HttpAnswer> asking, watchAsking, reportAsking;
+    uint64_t reportAt = 0;
+    bool reported = false;
     uint64_t askedAt = 0;
     uint64_t codeAt = 0; // (hosting: when the code was had, for how often it is asked about: Introduce)
     std::string secret;
@@ -553,6 +559,7 @@ private:
         uint64_t echoAt = 0;     // ... and when it came, ours
         double ping = -1;
         uint64_t relayNoted = 0, relayHeard = 0; // (the last "through a relay" said to it, and heard from it: kRelay)
+        uint64_t madeAt = 0; // (when its first packet made the link: the connection report)
         double jitter = 0;       // (how far its times there and back differ from `ping`, on average)
         int farthest = 0;        // (from the host) the longest ping of the other joining machines to it, ms
         // (the chat to it: the lines it hasn't said it has, and when they were last sent; and the lines from it, all
