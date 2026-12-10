@@ -43,7 +43,7 @@ check-widescreen: port
 else
 
 .PHONY: check audit example smoke check-common check-socd check-run-timer clean games collection collection-app android
-check: audit check-common check-cps1-bus check-cps2-bus check-first-to check-rom-sets check-fighter-sets check-movie check-socd check-run-timer check-auto-ahead check-early-frame smoke
+check: audit check-common check-cps1-bus check-cps2-bus check-first-to check-rom-sets check-fighter-sets check-movie check-socd check-run-timer check-auto-ahead check-early-frame check-m68k smoke
 
 .PHONY: check-first-to
 check-first-to:
@@ -53,6 +53,11 @@ check-first-to:
 .PHONY: check-rom-sets
 check-rom-sets:
 	@sh tools/check_rom_sets.sh
+
+# The 68000 interpreter on spelunkomp issue #198's cases (divide by zero, ILLEGAL, privilege): no game data
+.PHONY: check-m68k
+check-m68k:
+	@tools/check_m68k.sh
 
 # A CPS-1's bus timing against a real board's, as Coin-Op Collection measured it (docs/ARCADE_ACCURACY.md): no game data
 .PHONY: check-cps1-bus
