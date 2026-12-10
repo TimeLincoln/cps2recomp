@@ -189,6 +189,8 @@ Darkstalkers, Night Warriors, Vampire Savior, Vampire Savior 2 and Vampire Hunte
 game. Version rc1 is the one supported. The music is the arcade game's (the kit's music pack plays on MiSTer only), and One
 frame less is not offered with it.
 
+![Darkstalkers Chronicle EX's character screen, with each fighter's five versions](../../docs/screenshots/vsav2/chronicle-select.png)
+
 ## Building from source
 
 With your own ROM set in `rom/vsav2/` (ignored by Git), from the repository's top:
