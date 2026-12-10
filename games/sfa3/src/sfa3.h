@@ -90,6 +90,16 @@ inline constexpr MaxFighter kMaxFighters[] = {{0x17, "Evil Ryu"}, {0x20, "Guile"
 inline bool MaxSet() {
     return cps2recomp::PatchedSet() == "sfa3max";
 }
+// Is `address` in the program (an animation's frame, a box table)? The game's own 4 MB, and on MAX its CPS+ windows
+// too (machine/romset.h, PlusWindowAt: the second ROM at A00000, window E at E00000-FEFFFF, F at 500000-5FFFFF), where
+// its new fighters' frames and boxes are: tested against 0x400000 alone, their moves had no attack (the frame meter
+// all startup, no hit boxes)
+inline bool InProgram(uint32_t address) {
+    if (address < 0x400000) {
+        return true;
+    }
+    return MaxSet() && ((address >= 0xA00000 && address < 0xFF0000) || (address >= 0x500000 && address < 0x600000));
+}
 // A character's name by its number (nullptr: none of the set played), and how many numbers there are
 inline const char *CharacterName(int number) {
     if (number >= 0 && number < kCharacters && kCharacterNames[number]) {

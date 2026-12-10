@@ -77,7 +77,7 @@ namespace {
         return static_cast<uint8_t>(machine.Read16(address & ~1u) >> ((address & 1) ? 0 : 8));
     }
     bool InRom(uint32_t address) {
-        return address >= 0x100000 && address < 0x400000 && !(address & 1);
+        return address >= 0x100000 && InProgram(address) && !(address & 1);
     }
     // Is this an animation's frame? (Its picture is somewhere in the ROM, and it is shown for a while.)
     bool IsFrame(Machine &machine, uint32_t frame) {
