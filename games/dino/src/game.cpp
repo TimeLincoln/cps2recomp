@@ -60,6 +60,22 @@ namespace {
         }
     }
 
+    // The board's own free play: the free play bit of the settings' third byte (kSwitches, as the test menu's coin choice
+    // FREE PLAY leaves it), which the game plays by (the players' screens say FREE PLAY, Start takes no credit). It is put
+    // in at once, as the board's start would have it; off, the board's own is put back (the settings memory may still hold
+    // the last free play the test menu saved, which the port has taken out of the coin mode but not out of this byte)
+    void FreePlay(const Machine &machine) {
+        if (machine.testSwitch) {
+            return; // (the test menu shows and saves the board's own)
+        }
+        const uint8_t c = Ram8(kSwitches + 2);
+        if (FeatureOn("free_play")) {
+            SetRam8(kSwitches + 2, c | kFreePlayBit);
+        } else if (BoardKeepsFreePlay() && (c & kFreePlayBit)) {
+            SetRam8(kSwitches + 2, c & static_cast<uint8_t>(~kFreePlayBit));
+        }
+    }
+
     void Frame(Machine &machine) {
         BoardFrame(machine);
         ModesFrame(machine);
@@ -68,14 +84,7 @@ namespace {
             TitleFrame(machine);
             return; // (free play and the cheats are not the board's own game)
         }
-        if (FeatureOn("free_play")) {
-            for (int n = 0; n < 3; n++) {
-                const uint32_t credits = kChute + kChuteSize * static_cast<uint32_t>(n) + kChuteCredits;
-                if (Ram8(credits) < 2) {
-                    SetRam8(credits, 2);
-                }
-            }
-        }
+        FreePlay(machine);
         for (int n = 0; n < kPlayers; n++) {
             const uint32_t p = Player(n);
             if (Ram8(p + kInPlay) != 1) {

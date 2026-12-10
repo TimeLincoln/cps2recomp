@@ -511,7 +511,7 @@ struct Port {
     std::set<uint64_t> boardNoted;          // (online: the frames whose board events were said in the chat, once each)
     bool boardNote = false;                 // (a board setting changed in the menu: said in hostNote once it closes)
     // Free play as the board keeps it in its settings memory (game.cfg's board_free_play): the menu's Free play as it was
-    // last put there, and whether the test switch has been used since (a change of the board's own is the test menu's
+    // last put there, and whether the test switch has been used since the player last switched it (a change of the board's own is the test menu's
     // then; else the game putting its defaults in, which the menu's choice goes over)
     struct BoardFreePlay {
         bool put = false, test = false;

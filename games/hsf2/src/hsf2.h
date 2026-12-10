@@ -64,7 +64,7 @@ constexpr uint32_t kPlayersIn = 0xFF8316;
 // The game's own free play. The operator's coin mode (the test menu's Coin, record byte +1F) is kept in kCoinMode; the
 // board's start (00762A, the record from A5-62F2 copied at 0076F8) takes its two coin words from the table at 007912 by
 // it and sets kFreePlay for mode 0x24 (0x22 is a coin to start and one to continue). The game tests kFreePlay wherever it
-// counts credits. A new board's mode is 0x12, two coins a credit.
+// counts credits. A new board's mode is 0x12, two coins a credit; the test menu's Coin choices have 0x24 as free play (left of 1 coin 1 credit).
 constexpr uint32_t kCoinMode = 0xFF82C4, kFreePlay = 0xFF82C0, kCoinsPerCredit1 = 0xFF829E, kCoinsPerCredit2 = 0xFF82A6;
 constexpr uint8_t kCoinFreePlay = 0x24;
 constexpr uint16_t kFreePlayCoins = 0x0101; // (the table's word for mode 0x24)

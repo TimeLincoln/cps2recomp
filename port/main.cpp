@@ -358,7 +358,11 @@ bool ReadBoardOptions(std::string &error) {
 namespace {
     struct BoardFreePlay {
         bool dip = false;
-        std::vector<int> bytes; // (eeprom: the places)
+        struct Place {
+            int at = 0;
+            int on = -1, off = -1; // (a place's own values, BYTE=ON/OFF; -1: the line's)
+        };
+        std::vector<Place> bytes; // (eeprom: the places)
         int bank = 0, low = 0, high = 0; // (dip)
         uint8_t on = 0, off = 0, mask = 0xFF;
     };
@@ -393,12 +397,22 @@ namespace {
         where >> kind;
         if (kind == "eeprom") {
             for (std::string place; where >> place;) {
-                unsigned long at = 0;
-                if (!number(place, at) || at >= 128) {
-                    error = what + ": a byte of the settings memory is 0 to 127";
+                // (BYTE, or BYTE=ON/OFF: a byte with values of its own, a flag the board keeps beside its coin mode)
+                BoardFreePlay::Place one;
+                unsigned long at = 0, own = 0, ownOff = 0;
+                const size_t eq = place.find('='), slash = place.find('/');
+                if (!number(place.substr(0, eq), at) || at >= 128 ||
+                    (eq != std::string::npos && (slash == std::string::npos || slash < eq || !number(place.substr(eq + 1, slash - eq - 1), own) ||
+                                                 !number(place.substr(slash + 1), ownOff) || own > 0xFF || ownOff > 0xFF))) {
+                    error = what + ": a place is a byte of the settings memory, 0 to 127, or BYTE=ON/OFF";
                     return false;
                 }
-                fp.bytes.push_back(static_cast<int>(at));
+                one.at = static_cast<int>(at);
+                if (eq != std::string::npos) {
+                    one.on = static_cast<int>(own);
+                    one.off = static_cast<int>(ownOff);
+                }
+                fp.bytes.push_back(one);
             }
             if (fp.bytes.empty()) {
                 error = what + ": eeprom needs at least one byte";
@@ -452,12 +466,12 @@ namespace {
 // Whether the board's settings memory says free play (the first place the board keeps the setting)
 bool BoardSaysFreePlay(Eeprom &eeprom) {
     return g_boardFreePlay && !g_boardFreePlay->dip &&
-           (*EepromByte(eeprom, g_boardFreePlay->bytes[0]) & g_boardFreePlay->mask) == g_boardFreePlay->on;
+           (*EepromByte(eeprom, g_boardFreePlay->bytes[0].at) & g_boardFreePlay->mask) == g_boardFreePlay->on;
 }
 
 // The board's setting as it is (the first place the board keeps it)
 int BoardFreePlaySetting(Eeprom &eeprom) {
-    return g_boardFreePlay && !g_boardFreePlay->dip ? *EepromByte(eeprom, g_boardFreePlay->bytes[0]) & g_boardFreePlay->mask : -1;
+    return g_boardFreePlay && !g_boardFreePlay->dip ? *EepromByte(eeprom, g_boardFreePlay->bytes[0].at) & g_boardFreePlay->mask : -1;
 }
 
 // Free play put in the board's settings memory, or taken out (every place the board keeps it): off, the setting `off`
@@ -468,9 +482,10 @@ void PutBoardFreePlay(Eeprom &eeprom, bool on, int off) {
     }
     const BoardFreePlay &fp = *g_boardFreePlay;
     const uint8_t value = on ? fp.on : off >= 0 ? static_cast<uint8_t>(off) : fp.off;
-    for (int at : fp.bytes) {
-        uint8_t &byte = *EepromByte(eeprom, at);
-        byte = static_cast<uint8_t>((byte & ~fp.mask) | (value & fp.mask));
+    for (const BoardFreePlay::Place &place : fp.bytes) {
+        uint8_t &byte = *EepromByte(eeprom, place.at);
+        const int own = on ? place.on : place.off;
+        byte = static_cast<uint8_t>((byte & ~fp.mask) | ((own >= 0 ? static_cast<uint8_t>(own) : value) & fp.mask));
     }
     eeprom.changed = true;
 }
@@ -481,8 +496,11 @@ bool BoardFreePlayAgrees(Eeprom &eeprom) {
         return true;
     }
     const BoardFreePlay &fp = *g_boardFreePlay;
-    return std::all_of(fp.bytes.begin(), fp.bytes.end(),
-                       [&](int at) { return (*EepromByte(eeprom, at) & fp.mask) == (*EepromByte(eeprom, fp.bytes[0]) & fp.mask); });
+    // (each place free play or not alike: a place of its own values says free play with its ON)
+    const bool first = BoardSaysFreePlay(eeprom);
+    return std::all_of(fp.bytes.begin(), fp.bytes.end(), [&](const BoardFreePlay::Place &place) {
+        return ((*EepromByte(eeprom, place.at) & fp.mask) == (place.on >= 0 ? place.on : fp.on)) == first;
+    });
 }
 
 bool BoardFreePlayInMemory() {
@@ -2080,11 +2098,13 @@ void Port::SyncBoardFreePlay(bool start) {
         // (the menu's Free play switched; at the start, the launcher's choice over the game's last run's)
         PutBoardFreePlay(eeprom, wanted, boardFreePlay.off);
         boardFreePlay.put = wanted;
+        boardFreePlay.test = false; // (the player's choice is the last word until the test menu is used again)
     } else if (boardFreePlay.test) {
+        // (once the test switch has been used the board's own writes are the test menu's, every one of them: some
+        // games write their settings more than once in it, a coin mode on the way to free play among them)
         if (board != wanted && BoardFreePlayAgrees(eeprom)) {
             SetFeature("free_play", board); // (the test menu's: the menu shows it, and settings.ini keeps it)
             boardFreePlay.put = board;
-            boardFreePlay.test = false;
         }
     } else if (board != wanted || !BoardFreePlayAgrees(eeprom)) {
         PutBoardFreePlay(eeprom, wanted, boardFreePlay.off); // (the game's defaults, put in on its first start)
