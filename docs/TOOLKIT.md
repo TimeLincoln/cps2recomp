@@ -325,7 +325,8 @@ some games need Reset. Keep the board's factory values and switch meanings in it
 test menu show the same. On a CPS-2, or a CPS-1 with QSound, it is the operator's coin mode in the settings memory:
 `eeprom 0x00 0x30 | 0x12 | 0x00 [| mask]` gives the record's byte at each place the board keeps it (or `BYTE=ON/OFF`, a
 place with values of its own: Cadillacs' free play flag beside its coin mode) (a CPS-2 keeps
-its record twice, most 0x30 bytes apart, Super Street Fighter II's 0x40; byte n is word n/2's high byte when n is even; on the 8-bit memory, simply byte n), free
+its record twice, most 0x30 bytes apart, Super Street Fighter II's 0x40; byte n is word n/2's high byte when n
+is even; on the 8-bit memory, simply byte n), free
 play's value, and the set's own default, put back when free play goes off and the board had nothing else before.
 The port writes the menu's choice there when the game starts and when it changes (offline, with the player's own
 settings memory only: not online, in a replay or a movie), and free play chosen in the game's test menu switches the
