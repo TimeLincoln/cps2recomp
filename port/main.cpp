@@ -797,15 +797,19 @@ void RegisterPortFeatures() {
 #endif
     // (display_shader: Port::ShaderPreset, shading.h; the presets are in shaders/ beside the program, kShaderPresets.
     // librashader is in each release, tools/librashader.sh; on Android the presets are unpacked by GameActivity.java)
-    TheGame().features.push_back({"display_shader", "Display", "Shader",
-                                  "The picture drawn through one of RetroArch's shaders. CRT Geom: a curved arcade monitor. CRT "
+    // (a build from source without tools/librashader.sh's library beside it says so here: make collection puts it there)
+    static const std::string shaderDescription =
+        std::string("The picture drawn through one of RetroArch's shaders. CRT Geom: a curved arcade monitor. CRT "
                                   "Lottes and CRT Guest: flat monitors, sharp and bright. CRT Royale: the closest to a real "
                                   "monitor's glass and the slowest. CRT Light: lines and a faint mask, for a slow computer. "
                                   "Scanlines: the lines alone, light, strong, as an OSSC draws them, or dark (a black line "
                                   "between each two, best with Whole pixels). xBRZ and ScaleFX: the pixels' edges made smooth "
                                   "lines and curves. Your own: the first .slangp preset in the shaders folder beside the "
                                   "game's settings. The launcher chooses which of these the menu goes through. The picture's "
-                                  "shape and size stay as set; the shader draws its pixels in place of Scaling.",
+                                  "shape and size stay as set; the shader draws its pixels in place of Scaling.") +
+        (Shading::Beside() ? "" : " Not in this build: there is no librashader beside the game, so no shader draws "
+                                  "(tools/librashader.sh makes it; docs/BUILDING.md).");
+    TheGame().features.push_back({"display_shader", "Display", "Shader", shaderDescription.c_str(),
                                   kFeatureMenuChoices,
                                   {"Off", "CRT Geom", "CRT Lottes", "CRT Royale", "CRT Guest", "CRT Light", "Scanlines: light",
                                    "Scanlines: strong", "Scanlines: OSSC", "Scanlines: dark", "xBRZ", "ScaleFX", "Your own"}});
