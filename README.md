@@ -74,7 +74,7 @@ for a ROM manager (clrmamepro, ROMVault) to check your sets or rebuild them.
 | [**Muscle Bomber Duo**](games/mbombrd/README.md) (1993, CPS-1, early) | `mbombrd` (World 931206) | Wrestling, two against two: up to four players, free play, cheats |
 | [**Ring of Destruction**](games/ringdest/README.md) (1994, CPS-2, early) | `ringdest` (Europe 940902) | Fighting: free play, cheats |
 | [**Giga Wing**](games/gigawing/README.md) (1999) | `gigawing` (USA 990222) | Shoot-'em-up: training mode, true hit boxes, score attack, caravan, boss rush |
-| [**Mars Matrix**](games/mmatrix/README.md) (2000) | `mmatrix` (USA 000412) | Takumi's vertical shoot-'em-up: training mode, true hit box, score attack, caravan, boss rush |
+| [**Mars Matrix**](games/mmatrix/README.md) (2000) | `mmatrix` (USA 000412) | Takumi's vertical shoot-'em-up: training mode, true hit boxes, score attack, caravan, boss rush |
 | [**Progear**](games/progear/README.md) (2001) | `progearu` (USA 010117) | Cave's horizontal shoot-'em-up: training mode, true hit boxes, score attack, caravan, boss rush |
 | [**Progear (Japan)**](games/progearj/README.md) (2001) | `progearj` (Japan 010117) | *Progear no Arashi*: the Japanese board's own program, with everything Progear has |
 | [**Dimahoo**](games/dimahoo/README.md) (2000) | `dimahoou` (USA 000121) | Raizing's vertical shoot-'em-up: training mode, true hit boxes, score attack, caravan, boss rush |
