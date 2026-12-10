@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -68,9 +69,14 @@ namespace {
     }
 
     void BodyBoxes(std::vector<HudBox> &boxes) {
-        // The enemies' bodies, each a box the ships' places are tested against. A box sits in each square it reaches:
-        // each is drawn once
+        // The enemies' bodies. Those that hurt on touch are drawn as their box, which the ships' places are tested
+        // against; those a ship flies through (most of them: the ground's, the big ships') as a point at the box's
+        // middle. A box sits in each square it reaches: each is drawn once. The ships' own boxes are left out
         std::vector<uint16_t> seen;
+        uint32_t ships[kPlayers];
+        for (int n = 0; n < kPlayers; n++) {
+            ships[n] = Ram32(Player(n) + kPlayerShip);
+        }
         for (int square = 0; square < kGridSquares; square++) {
             int link = static_cast<int16_t>(Ram16(kGrid + 2 * static_cast<uint32_t>(square)));
             for (int n = 0; link >= 0 && n < 4096; n++) {
@@ -81,12 +87,19 @@ namespace {
                 }
                 seen.push_back(at);
                 const uint32_t box = kGridLinks + at, object = Ram32(box + kBoxObject);
-                if (object < 0xFF0000 || (Ram8(object + kObjectFlags) & kObjectHurts) != kObjectHurts) {
+                if (object < 0xFF0000 || std::find(std::begin(ships), std::end(ships), object) != std::end(ships)) {
                     continue;
                 }
                 const int x = static_cast<int16_t>(Ram16(box + kBoxX)), y = static_cast<int16_t>(Ram16(box + kBoxY)),
                           width = Ram16(box + kBoxWidth), height = Ram16(box + kBoxHeight);
-                boxes.push_back({x, Video::kHeight - (y + height), width, height, 255, 140, 0, 40});
+                if ((Ram8(object + kObjectFlags) & kObjectHurts) == kObjectHurts) {
+                    boxes.push_back({x, Video::kHeight - (y + height), width, height, 255, 140, 0, 40});
+                } else {
+                    // (a light blue dot in a black edge)
+                    const int middleX = x + width / 2, middleY = Video::kHeight - 1 - (y + height / 2);
+                    boxes.push_back({middleX - 2, middleY - 2, 5, 5, 0, 0, 0, 255});
+                    boxes.push_back({middleX - 1, middleY - 1, 3, 3, 80, 200, 255, 255});
+                }
             }
         }
     }

@@ -52,7 +52,8 @@ run by one object, the manager, always at FF4978 (FF009A holds its address).
   and +C up), which 36210 tests against a ship's box. The bodies are boxes in a grid in the video memory (900000: a
   word for each 32 x 32 square, links from 900202), cleared each frame at 31CD4 and filled by 119898; 1199FA tests a
   ship's place against its square's boxes, and 11EE58 counts one only when its object's byte +8 has bits 6 and 1 (the
-  few enemies that hurt on touch: most are passed over). Checked by drawing both from RAM dumps over pictures of the
+  few enemies that hurt on touch, drawn as boxes; the rest, which a ship flies through, are drawn as a dot at the box's
+  middle, the ships' own left out). Checked by drawing both from RAM dumps over pictures of the
   ladder movie (stage 1's boss's orbs, the bullets' heads).
 
 ## What the port adds

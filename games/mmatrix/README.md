@@ -45,7 +45,8 @@ its inputs, its settings memory and QSound.
   attempt. Its aids: a readout of each player's experience and the boss's clock, and a summary at each boss and stage
   end. The cheats work in training mode too. [All about training mode →](../../docs/PRACTICE.md)
 - **Hit boxes**, on the Cheats page and in every mode: each ship's true hit box (a 6 x 8 box far smaller than the
-  ship), the bodies of the enemies that hurt on touch and the point of every enemy shot, each a switch of its own,
+  ship), the enemies' bodies (a box for those that hurt on touch, a light blue dot for those a ship flies through) and
+  the point of every enemy shot, each a switch of its own,
   drawn with the objects as the board shows them.
 - **Alternative modes**, at the head of the in-game menu:
   - **Score attack**: one player and one credit from the first stage, no continue and no cheats; the best score is

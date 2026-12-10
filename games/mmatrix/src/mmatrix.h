@@ -99,7 +99,8 @@ constexpr uint32_t kShots = 0xFF000C, kShotX = 0x08, kShotY = 0x0C;
 // each the first of the square's links (FFFF: none). Each link, at 900202 + its word, is a word giving its box's offset
 // from 900202 and a word giving the next link's (negative: the last). A box: +0 long the object, +4 word across, +6 word
 // up, +8 width, +A height. 1199FA tests a ship's place against the boxes in its square, and 11EE58 counts a box as a
-// body that hits when its object's byte +8 has bits 6 and 1 set (the others are the ships' own and the like).
+// body that hits when its object's byte +8 has bits 6 and 1 set. The others are the ships' own and the enemies a
+// ship flies through (most of them: 20 the ground's, 60 the others; 10 the ships').
 constexpr uint32_t kGrid = 0x900000, kGridLinks = 0x900202;
 constexpr int kGridSquares = 256;
 constexpr uint32_t kBoxObject = 0x00, kBoxX = 0x04, kBoxY = 0x06, kBoxWidth = 0x08, kBoxHeight = 0x0A;
