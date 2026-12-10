@@ -10,8 +10,10 @@
 #include "shmup.h"
 #include "state.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <string>
+#include <vector>
 
 namespace cps2recomp {
 
@@ -62,6 +64,44 @@ namespace {
             // (bright green in a black edge, to stand out from any ship)
             boxes.push_back({x - 1, y - 1, kShipBoxWidth + 2, kShipBoxHeight + 2, 0, 0, 0, 255});
             boxes.push_back({x, y, kShipBoxWidth, kShipBoxHeight, 0, 255, 0, 255});
+        }
+    }
+
+    void BodyBoxes(std::vector<HudBox> &boxes) {
+        // The enemies' bodies, each a box the ships' places are tested against. A box sits in each square it reaches:
+        // each is drawn once
+        std::vector<uint16_t> seen;
+        for (int square = 0; square < kGridSquares; square++) {
+            int link = static_cast<int16_t>(Ram16(kGrid + 2 * static_cast<uint32_t>(square)));
+            for (int n = 0; link >= 0 && n < 4096; n++) {
+                const uint16_t at = Ram16(kGridLinks + static_cast<uint32_t>(link));
+                link = static_cast<int16_t>(Ram16(kGridLinks + static_cast<uint32_t>(link) + 2));
+                if (std::find(seen.begin(), seen.end(), at) != seen.end()) {
+                    continue;
+                }
+                seen.push_back(at);
+                const uint32_t box = kGridLinks + at, object = Ram32(box + kBoxObject);
+                if (object < 0xFF0000 || (Ram8(object + kObjectFlags) & kObjectHurts) != kObjectHurts) {
+                    continue;
+                }
+                const int x = static_cast<int16_t>(Ram16(box + kBoxX)), y = static_cast<int16_t>(Ram16(box + kBoxY)),
+                          width = Ram16(box + kBoxWidth), height = Ram16(box + kBoxHeight);
+                boxes.push_back({x, Video::kHeight - (y + height), width, height, 255, 140, 0, 40});
+            }
+        }
+    }
+
+    void ShotBoxes(std::vector<HudBox> &boxes) {
+        // The enemies' shots, each a point tested against the ships' boxes
+        const uint32_t ring = Ram32(kShots);
+        uint32_t shot = ring >= 0xFF0000 ? Ram32(ring) : ring;
+        for (int n = 0; shot >= 0xFF0000 && shot != ring && n < 1024; n++) {
+            const int x = static_cast<int16_t>(Ram16(shot + kShotX)),
+                      y = Video::kHeight - 1 - static_cast<int16_t>(Ram16(shot + kShotY));
+            // (a point: a bright dot in a black edge)
+            boxes.push_back({x - 2, y - 2, 5, 5, 0, 0, 0, 255});
+            boxes.push_back({x - 1, y - 1, 3, 3, 255, 255, 0, 255});
+            shot = Ram32(shot);
         }
     }
 
@@ -119,6 +159,8 @@ void RegisterModes() {
     d.maxShips = 9;
     d.ships = [](int player) { return static_cast<int>(Ram16(Player(player) + kPlayerShips)); };
     d.shipBoxes = ShipBoxes;
+    d.bodyBoxes = BodyBoxes;
+    d.shotBoxes = ShotBoxes;
     d.readout = Readout;
     d.readoutWords = "Each player's experience (EXP: the shot's level follows it) and the boss's clock.";
     d.summaryWords = "the score gained";
