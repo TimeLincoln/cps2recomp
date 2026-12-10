@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Online: every waiting room player's ping** (asked on Discord): each player in the waiting room shows "Ping ~38 ms"
+  beside their flag, the same guess as for a hosted match, so you can pick whom to invite.
 - **Mars Matrix: the enemies' hit boxes**: the bodies of the enemies that hurt on touch as boxes, those a ship flies
   through as light blue dots, and the point of every enemy shot, on the Cheats page beside the ship's true hit box.
 - **Mars Matrix** (Takumi, 2000): a new game, the USA set `mmatrix` (and the Asian and Japanese ones). Free play,
