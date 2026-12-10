@@ -1,6 +1,6 @@
 # Regions and patches
 
-Every ROM set CPS-2 Recomp plays: 128 of Capcom's and 44 patched ones, and 2 mods. No game files and no patches are
+Every ROM set CPS-2 Recomp plays: 128 of Capcom's and 46 patched ones, and 2 mods. No game files and no patches are
 included.
 
 <!-- Made by tools/versions.py from games/*/game.cfg and games/*/patched/*.cfg: change those, not this. -->
@@ -141,6 +141,8 @@ game's zip beside it. Only the version in the table works: an earlier or later o
 | [Vampire Savior English Restoration](https://arcadepatches.com/vsav-restoration/) | `vsavru` | rc2 | The Japanese game in English | `vsavj` |
 | [Vampire Savior Arrange](https://arcadepatches.com/vsav-arrange/) | `vsavs01` | rc6 | The arranged Vampire Savior of the PlayStation 2 collection as an arcade set, with Donovan, Huitzil, Pyron and Dee to choose | Vampire: Darkstalkers Collection disc (PlayStation 2, Japan), `vsavj` and `vsav2` |
 | [Vampire Savior Arrange (Japan)](https://arcadepatches.com/vsav-arrange/) | `vsavs02` | rc6 | `vsavs01` in Japanese | Vampire: Darkstalkers Collection disc (PlayStation 2, Japan), `vsavj` and `vsav2` |
+| [Darkstalkers Chronicle EX](https://arcadepatches.com/darkstalkers-chronicle-ex/) | `dstlkcex` | rc1 | Darkstalkers, Night Warriors, Vampire Savior, Vampire Savior 2 and Vampire Hunter 2 as the five modes of one game, with all 19 fighters to choose in each | `vsav2`, `vsavj`, `vsav`, `vhunt2`, `vhuntj` and `vampj`, Vampire: Darkstalkers Collection disc (PlayStation 2, Japan) and Vampire Chronicle: The Chaos Tower disc (PSP, Japan) |
+| [Vampire Chronicle EX (Japan)](https://arcadepatches.com/darkstalkers-chronicle-ex/) | `dstlkcexj` | rc1 | `dstlkcex` in Japanese | `vsav2`, `vsavj`, `vsav`, `vhunt2`, `vhuntj` and `vampj`, Vampire: Darkstalkers Collection disc (PlayStation 2, Japan) and Vampire Chronicle: The Chaos Tower disc (PSP, Japan) |
 | [Vampire Savior 2 English Translation](https://arcadepatches.com/vsav2-english/) | `vsav2s04` | rc3 | The Japan-only game in English | `vsav2` |
 | [Vampire Savior 2 Arrange](https://arcadepatches.com/vsav2-arrange/) | `vsav2s05` | rc5 | The arranged Vampire Savior 2 of the PlayStation 2 collection as an arcade set, with Jon Talbain, Rikuo, Sasquatch and Dee to choose | Vampire: Darkstalkers Collection disc (PlayStation 2, Japan), `vhunt2`, `vsav2` and `vsavj` |
 | [Vampire Savior 2 Arrange (Japan)](https://arcadepatches.com/vsav2-arrange/) | `vsav2s06` | rc5 | `vsav2s05` in Japanese | Vampire: Darkstalkers Collection disc (PlayStation 2, Japan), `vhunt2`, `vsav2` and `vsavj` |

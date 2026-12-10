@@ -69,7 +69,7 @@ namespace {
     }
 
     bool IsTable(uint32_t address) {
-        return address >= 0x1000 && address < 0x400000;
+        return address >= 0x1000 && InProgram(address);
     }
 
     // A box (words: its middle from where the object stands, half its width and height)

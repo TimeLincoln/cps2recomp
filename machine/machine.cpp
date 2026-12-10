@@ -1076,7 +1076,11 @@ uint8_t Machine::Read(uint16_t address) {
         return soundRam[address - 0xC000];
     }
     if (address == 0xD007) {
-        // (a CPS+ with a 512 KB sound program: the bank chosen reads back in the status)
+        // (a CPS+ with a 512 KB or 1 MB sound program: the bank chosen reads back in the status, the bits past the
+        // program's banks set)
+        if (HugeSound()) {
+            return static_cast<uint8_t>((qsound.Read() & 0x80) | 0x40 | m_soundBank);
+        }
         return BigSound() ? static_cast<uint8_t>((qsound.Read() & 0x80) | 0x60 | m_soundBank) : qsound.Read();
     }
     if (address >= 0xF000) {
@@ -1109,7 +1113,9 @@ void Machine::Write(uint16_t address, uint8_t value) {
         }
     } else if (address == 0xD003) {
         m_soundBank = value & 0x0F;
-        if (BigSound()) {
+        if (HugeSound()) {
+            m_soundBank = (value & 0x3F) < 62 ? value & 0x3F : 0; // (62 banks; the last two numbers have none, and read bank 0)
+        } else if (BigSound()) {
             m_soundBank = (value & 0x1F) < 30 ? value & 0x1F : 0; // (30 banks; the last two numbers have none, and read bank 0)
         }
     } else if (address >= 0xF000) {

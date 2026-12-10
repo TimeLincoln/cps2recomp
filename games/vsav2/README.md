@@ -178,6 +178,19 @@ game's (the disc's plays on MiSTer only).
 
 ![Vampire Savior 2 Arrange's character screen](../../docs/screenshots/vsav2/arrange-select.png)
 
+### Darkstalkers Chronicle EX
+
+[Darkstalkers Chronicle EX](https://arcadepatches.com/darkstalkers-chronicle-ex/) by Steve Gordon (strygo) puts
+Darkstalkers, Night Warriors, Vampire Savior, Vampire Savior 2 and Vampire Hunter 2 in one game, as five modes, with all
+19 fighters to choose in each. The patch is not included: its kit makes the set from your own `vsav2.zip`, `vsavj.zip`,
+`vsav.zip`, `vhunt2.zip`, `vhuntj.zip` and `vampj.zip`, *Vampire: Darkstalkers Collection* disc (PlayStation 2, Japan) and
+*Vampire Chronicle: The Chaos Tower* disc (PSP, Japan), as its readme says. Show the launcher the `dstlkcex.zip` it makes in
+`hbmame` (`dstlkcexj.zip` is *Vampire Chronicle EX*, the same in Japanese). It is then in the launcher's Version list on this
+game. Version rc1 is the one supported. The music is the arcade game's (the kit's music pack plays on MiSTer only), and One
+frame less is not offered with it.
+
+![Darkstalkers Chronicle EX's character screen, with each fighter's five versions](../../docs/screenshots/vsav2/chronicle-select.png)
+
 ## Building from source
 
 With your own ROM set in `rom/vsav2/` (ignored by Git), from the repository's top:

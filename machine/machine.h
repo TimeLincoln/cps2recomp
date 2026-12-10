@@ -268,7 +268,11 @@ private:
         return m_roms.window.empty() ? -1 : PlusWindowAt(address, m_roms.window.size());
     }
     bool BigSound() const {
-        return m_roms.board.plus && m_roms.soundProgram.size() == 0x80000;
+        return m_roms.board.plus && m_roms.soundProgram.size() >= 0x80000;
+    }
+    // (... the 1 MB one: 62 banks, Darkstalkers Chronicle EX)
+    bool HugeSound() const {
+        return m_roms.board.plus && m_roms.soundProgram.size() >= 0x100000;
     }
     bool InExtra(uint32_t address) const {
         return m_extra && address >= m_extraBase && address - m_extraBase < m_extra->program.size();
