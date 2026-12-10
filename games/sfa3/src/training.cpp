@@ -77,7 +77,7 @@ namespace {
         view.attacking = Ram8(player + kAction) == kActionAttack;
         view.jumping = Ram8(player + kAction) == kActionJump;
         const uint32_t frame = Ram32(player + kFrame);
-        view.attackOut = frame < 0x400000 && Mem8(c, frame + kFrameAttack) != 0;
+        view.attackOut = InProgram(frame) && Mem8(c, frame + kFrameAttack) != 0;
         session::Step(n, view); // (and the frame data log: MoveStart)
         return false;
     }
@@ -130,7 +130,7 @@ namespace {
             }
         }
         const uint32_t frame = Ram32(object + kFrame);
-        if (frame < 0x400000) {
+        if (InProgram(frame)) {
             if (const uint8_t attack = Mem8(c, frame + kFrameAttack)) {
                 AddBox(c, boxes, fight::BoxKind::Attack, object, Ram32(object + kAttackBoxes) + attack * kAttackBoxSize, thrown);
             }
@@ -176,7 +176,7 @@ namespace {
         std::vector<fight::StageBox> boxes;
         for (int n = 0; n < 2; n++) {
             const uint32_t player = Player(n);
-            if (Ram8(player + kState) == 2 && Ram32(player + kFrame) < 0x400000) {
+            if (Ram8(player + kState) == 2 && InProgram(Ram32(player + kFrame))) {
                 ObjectBoxes(c, boxes, player, false);
             }
         }
@@ -184,7 +184,7 @@ namespace {
         for (const uint32_t pool : {kThrown, kThrownOther}) {
             for (int n = 0; n < kThrownRecords; n++) {
                 const uint32_t thrown = pool + static_cast<uint32_t>(n) * kThrownSize;
-                if (Ram8(thrown) == 1 && Ram8(thrown + kState) == 2 && Ram32(thrown + kFrame) < 0x400000 && Ram32(thrown + kAttackBoxes) < 0x400000) {
+                if (Ram8(thrown) == 1 && Ram8(thrown + kState) == 2 && InProgram(Ram32(thrown + kFrame)) && InProgram(Ram32(thrown + kAttackBoxes))) {
                     ObjectBoxes(c, boxes, thrown, true);
                 }
             }
