@@ -38,7 +38,8 @@ struct GfxRange {
 //   (PlusWindowAt);
 // - the graphics may be 64 MB: an object entry last written through 704000 or 70C000 (in place of 700000 and 708000), or
 //   a scroll tile with bit 9 of its attributes, has its tile in the second 32 MB;
-// - the sound program may be 512 KB (then 30 banks, and the status port reads the bank back), the samples 32 MB.
+// - the sound program may be 512 KB (then 30 banks, and the status port reads the bank back) or 1 MB (62 banks), the
+//   samples 32 MB.
 struct Board {
     bool cps1 = false;
     bool plus = false; // (CPS+)
