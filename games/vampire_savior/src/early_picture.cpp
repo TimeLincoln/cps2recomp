@@ -91,6 +91,9 @@ void RegisterEarlyPicture() {
     if constexpr (!family::kOneFrameLess) {
         return;
     }
+    if (Chronicle()) { // (its own code writes the bases and runs the frame service: not these instructions)
+        return;
+    }
     Machine::objectBankShown = BankShown;
     AddWatch(kWriteBases, "EarlyBases", WriteBases);
     AddWatch(kFrameService, "EarlyFrameService", FrameService);

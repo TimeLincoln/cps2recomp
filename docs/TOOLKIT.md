@@ -258,13 +258,17 @@ it is a game of its own (`games/sf2hf_csl`). To check one:
 - `--video check` over the movies: the hashes are of the board's memory, and do not show a picture drawn wrongly from it.
   A patch's own code may write the video's registers, so with a patched set the machine itself tells the native video
   (`Machine::TellVideo`). Look at a screenshot too.
+- Where a patch's code differs inside rewrites throughout (its own tables in a CPS+'s second ROM, say), the game's sources
+  can leave those rewrites to the game's own code for the whole run with that set: `LeaveOutRewrites` (runtime/lift.h;
+  Darkstalkers Chronicle EX's in Vampire Savior's `game.cpp`). Look for them in each of the patch's modes, not only the
+  ones made-up play reaches.
 - A sound program it changes is run by the interpreter, an instruction at a time; the translated one and the sound driver are
   the game's own.
 - A character the patch adds goes in the lists of the modes only with that set (`PatchedSet()`, `kPatchedCharacters` in
   Zero 2 Alpha's `family.h`), and in the characters the rewrites are checked with.
 
 A patch made for the CPS+, strygo's extension of the CPS-2 (a second program ROM at A00000, 64 MB of graphics, a larger
-sound program: `machine/romset.h`), says `board = cpsplus` in its file, and lists the second ROM last in `program`. Vampire
+sound program, of 512 KB or 1 MB: `machine/romset.h`), says `board = cpsplus` in its file, and lists the second ROM last in `program`. Vampire
 Savior Arrange is the first; Vampire Savior 2's and Vampire Hunter 2's are the same way (`kArrangeSets` in each `family.h`).
 The second ROM's code is the interpreter's; `Program()` and `InProgram()` reach its data. An object's tile has one more bit
 there: work it out with `native_video::FirstTile`.

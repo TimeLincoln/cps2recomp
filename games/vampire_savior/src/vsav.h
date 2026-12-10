@@ -188,6 +188,15 @@ inline bool Arrange() {
     }();
     return arrange;
 }
+// Darkstalkers Chronicle EX (Vampire Savior 2's patched sets dstlkcex and dstlkcexj): its five games' modes, from code in
+// the CPS+'s second ROM, which writes the layers' bases and runs the frame service itself (at 001288 and 00161A)
+inline bool Chronicle() {
+    static const bool chronicle = [] {
+        const std::string &set = cps2recomp::PatchedSet();
+        return set == "dstlkcex" || set == "dstlkcexj";
+    }();
+    return chronicle;
+}
 // ... and that changes the fight's rules too: Night Warriors 2's (no health that comes back, counter hits, trades)
 inline bool ArrangeRules() {
     return family::kArrangeHasRules && Arrange();
