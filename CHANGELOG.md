@@ -5,6 +5,10 @@
 - **Mars Matrix** (Takumi, 2000): a new game, the USA set `mmatrix` (and the Asian and Japanese ones). Free play,
   straight to the title, start at stage, invincibility and infinite ships, the Board page, and the shoot-'em-ups'
   training mode (with the ship's true hit box), score attack, caravan, boss rush, stage viewer and attract mode.
+- **Free play is the board's own** (issue #712): the menu's Free play now sets the board's own free play, the coin mode
+  in its settings memory (or, on the older CPS-1 boards, its DIP switch), so the game's test menu shows FREE PLAY and the
+  title says FREE PLAY instead of counting credits. Free play chosen in the test menu turns the menu's Free play on too,
+  and a coin mode chosen there turns it off. Sets whose board has no free play (some Japanese ones) keep the old way.
 - **Street Fighter Alpha 3 MAX** (by strygo, rc1): the PSP's Alpha 3 MAX as an arcade set, in Alpha 3's Version list,
   with Guile, Fei Long, Dee Jay, T. Hawk, Evil Ryu, Shin Akuma, Eagle, Maki, Yun and Ingrid. Show the launcher the
   `sfa3max.zip` its kit makes. It runs on the CPS+ with its larger program (two more windows of it), which the toolkit
