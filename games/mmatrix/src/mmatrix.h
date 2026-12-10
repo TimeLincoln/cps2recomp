@@ -80,7 +80,7 @@ constexpr uint32_t kSetShips = 0xFF499B, kSetDifficulty = 0xFF499C;
 // --- a ship ---
 
 // The ships are objects (their place found from the player's pointer, +18 above). In each:
-//   +12 word across, +16 word down (the picture's)
+//   +12 word across, +16 word up (counted from the picture's foot, as in Giga Wing: the picture's row is 224 less it)
 //   +52 word: hit (FFFF; 11E9E2 then blows the ship up and takes a ship from the player, 160C88)
 //   +80 word: out of harm while not 0 (a new ship's first moments; 11EDE4 tests nothing then)
 // 11EDE4 tests the ship's box, 6 x 8 from 3 left and 4 up of its place, against the enemies' shots (36210), which call

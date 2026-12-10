@@ -55,8 +55,10 @@ namespace {
             if (ship < 0xFF0000) {
                 continue;
             }
+            // (the game counts heights up from the picture's foot, as Giga Wing does: the box's bottom is 4 below the
+            // place, its top 4 above, and the picture's rows count down from its top)
             const int x = static_cast<int16_t>(Ram16(ship + kShipX)) - kShipBoxLeft,
-                      y = static_cast<int16_t>(Ram16(ship + kShipY)) - kShipBoxUp;
+                      y = Video::kHeight - (static_cast<int16_t>(Ram16(ship + kShipY)) - kShipBoxUp + kShipBoxHeight);
             // (bright green in a black edge, to stand out from any ship)
             boxes.push_back({x - 1, y - 1, kShipBoxWidth + 2, kShipBoxHeight + 2, 0, 0, 0, 255});
             boxes.push_back({x, y, kShipBoxWidth, kShipBoxHeight, 0, 255, 0, 255});

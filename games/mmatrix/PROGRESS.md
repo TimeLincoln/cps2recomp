@@ -39,6 +39,8 @@ run by one object, the manager, always at FF4978 (FF009A holds its address).
   takes a ship) and a word at +80 that keeps it out of harm while not 0 (a new ship's first moments). 11EDE4 tests a 6 x 8
   box, 3 left and 4 up of the place, against the enemies' shots (their test calls 11EE2E on a hit), and 11EE58 an
   enemy's body (marking the hit at 11EE76). Found from the writes that set the ships' counter and the hit word.
+  The place's height counts up from the picture's foot, as in Giga Wing (the ship at the bottom of the picture has
+  +16 near 50): the drawn box is turned to the picture's rows (224 less), checked on the ship by eye.
 - **Stage**: the word at FF0BA2, 0-5 (six stages). A game's start clears it (160126 → 14C402) and sets it with its
   pictures (160180 → 14C464, D0 = 0, where the port puts the stage wanted); 160322 counts it on after a stage, and after
   the sixth comes the ending (1602F6). 14C464 is also a viewer of the stages' pictures, driven by the controls, that

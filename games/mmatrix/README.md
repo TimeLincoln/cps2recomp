@@ -18,6 +18,14 @@ a board you own, or the Asian (`mmatrixa`) or Japanese (`mmatrixj`) set. This pr
 This project is not affiliated with, endorsed by, or sponsored by Capcom or Takumi. *Mars Matrix* is a trademark of
 Capcom.
 
+![The title](../../docs/screenshots/mmatrix/title.png)
+
+![Play](../../docs/screenshots/mmatrix/gameplay.png)
+
+![Stage 1's boss](../../docs/screenshots/mmatrix/boss.png)
+
+![Training mode at stage 3's boss, with the ship's true hit box and the readout](../../docs/screenshots/mmatrix/training.png)
+
 ## What it is
 
 The game's 68000 program is translated ahead of time into C++ and compiled into the port, and so is its sound
