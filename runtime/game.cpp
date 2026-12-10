@@ -262,6 +262,16 @@ bool Watching() {
     return g_watching;
 }
 
+namespace {
+    bool g_boardKeepsFreePlay = false;
+}
+void SetBoardKeepsFreePlay(bool on) {
+    g_boardKeepsFreePlay = on;
+}
+bool BoardKeepsFreePlay() {
+    return g_boardKeepsFreePlay;
+}
+
 void TrainingAids(std::initializer_list<const char *> names) {
     for (const char *name : names) {
         for (Feature &feature : TheGame().features) {
