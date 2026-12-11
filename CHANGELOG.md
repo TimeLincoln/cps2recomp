@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The ranking is kept** (Game page, Keep the ranking: on in Enhanced, off in Pure): every game's high score table,
+  which the board makes anew at each power on, is now kept from one play to the next (`scores.bin` in the game's saves
+  folder) and shows in the attract and the name entry as you left it. A score made with a cheat on, in a training
+  session or in one of the menu's modes (Score attack aside), online, or in a replay is not kept. Every game but Ring of
+  Destruction.
 - **Online: every waiting room player's ping** (asked on Discord): each player in the waiting room shows "Ping ~38 ms"
   beside their flag, the same guess as for a hosted match, so you can pick whom to invite.
 - **Free play is the board's own** (issue #712): the menu's Free play now sets the board's own free play, the coin mode
