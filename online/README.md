@@ -73,7 +73,8 @@ The lobby says `watching: true` for a running match and never publishes addresse
 
 Each lobby entry has a `ping` (ms) when Cloudflare places both the asker and the host (`request.cf`, city level, kept
 to a tenth of a degree): a guess from their distance, about 10 ms plus 2.8 ms per 100 km, marked "~" in the launcher.
-Only the service keeps where a host is; no answer says it.
+Each waiting room player has one too, the same guess between the asker and them. Only the service keeps where a host
+or a player is; no answer says it.
 
 Run `node online/test-spectators.mjs` for service tests. `node online/dev-service.mjs` starts a loopback-only
 in-memory development server; it is not a replacement for a production deployment. With it running, set
