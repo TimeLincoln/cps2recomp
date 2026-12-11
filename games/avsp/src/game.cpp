@@ -111,6 +111,29 @@ namespace {
         return false;
     }
 
+    // Free play is the board's own: the coin setting 9 (its test menu's last). The settings memory holds it (game.cfg's
+    // board_free_play) and the board's start makes of it the flag and the coin words (avsp.h); as the menu's Free play
+    // is switched while the game runs, those are put as the start would have put them (the settings memory is the
+    // port's), at once, and off puts back a new board's (coin setting 0, one coin a credit). The test menu has its own
+    // say meanwhile, and saves what it is left with.
+    void FreePlay(Machine &machine) {
+        if (machine.testSwitch) {
+            return;
+        }
+        const bool on = FeatureOn("free_play");
+        if (on == (Ram8(kSetCoin) == kSetCoinFreePlay) && on == (Ram8(kFreePlay) != 0)) {
+            return;
+        }
+        SetRam8(kSetCoin, on ? kSetCoinFreePlay : 0);
+        SetRam8(kFreePlay, on ? 1 : 0);
+        for (int n = 0; n < kPlayers; n++) {
+            SetRam8(kCoinsPerCredit(n), on ? 0 : 1);
+            SetRam8(kCoinsPerCredit(n) + 1, on ? 0 : 1);
+        }
+        SetRam16(kCoinSettingWord, on ? 0x0009 : 0xFFFF);
+        SetRam8(kCoinSettingByte, on ? 0x00 : 0x10);
+    }
+
     void Frame(Machine &machine) {
         // The test menu shows and saves the variables: the board's own go back while its switch is held, and the
         // choices come back when it is left (0B3C6A)
@@ -128,19 +151,7 @@ namespace {
             TitleFrame(machine);
             return; // (free play and the cheats are not the board's own game)
         }
-        if (FeatureOn("free_play")) {
-            if (Ram8(kOneChute) != 0) {
-                if (Ram8(kCredits) < 3) {
-                    SetRam8(kCredits, 3); // (three: every player can join)
-                }
-            } else {
-                for (int n = 0; n < kPlayers; n++) { // (a chute each: every player's own count)
-                    if (Ram8(ChuteCredits(n)) < 1) {
-                        SetRam8(ChuteCredits(n), 1);
-                    }
-                }
-            }
-        }
+        FreePlay(machine);
         for (int n = 0; n < kPlayers; n++) {
             const uint32_t p = Player(n);
             if (Ram8(p + kInPlay) != 1) {

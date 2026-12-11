@@ -228,6 +228,11 @@ int FeatureSetting(const char *name);
 // input display, frame data and its meter, hit boxes) work then too, as the Replay viewer page's switches say
 void SetWatching(bool on);
 bool Watching();
+// The menu's Free play is the board's own (game.cfg's board_free_play, issue #712): the port writes it in the board's
+// settings memory or DIP switches, and a change in the game's test menu comes back to the menu. A game's sources then
+// take free play out when it is off, whatever the operator's coin mode had (else they leave the operator's alone)
+void SetBoardKeepsFreePlay(bool on);
+bool BoardKeepsFreePlay();
 // The game's sources mark features of theirs as training aids (kFeatureTraining), by name
 void TrainingAids(std::initializer_list<const char *> names);
 // ... and as their own (kFeatureOwn), by name

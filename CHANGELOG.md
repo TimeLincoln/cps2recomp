@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Online: every waiting room player's ping** (asked on Discord): each player in the waiting room shows "Ping ~38 ms"
+  beside their flag, the same guess as for a hosted match, so you can pick whom to invite.
+- **Free play is the board's own** (issue #712): the menu's Free play now sets the board's own free play, the coin mode
+  in its settings memory (or, on the older CPS-1 boards, its DIP switch), so the game's test menu shows FREE PLAY and the
+  title says FREE PLAY instead of counting credits. Free play chosen in the test menu turns the menu's Free play on too,
+  and a coin mode chosen there turns it off. Sets whose board has no free play (some Japanese ones) keep the old way.
+
 ## 2.5.0
 
 **Mars Matrix, Street Fighter Alpha 3 MAX and Darkstalkers Chronicle EX, a frame less input lag in 40 fighting games,
