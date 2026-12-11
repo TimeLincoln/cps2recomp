@@ -4,15 +4,32 @@
 
 - **Online: every waiting room player's ping** (asked on Discord): each player in the waiting room shows "Ping ~38 ms"
   beside their flag, the same guess as for a hosted match, so you can pick whom to invite.
+- **Free play is the board's own** (issue #712): the menu's Free play now sets the board's own free play, the coin mode
+  in its settings memory (or, on the older CPS-1 boards, its DIP switch), so the game's test menu shows FREE PLAY and the
+  title says FREE PLAY instead of counting credits. Free play chosen in the test menu turns the menu's Free play on too,
+  and a coin mode chosen there turns it off. Sets whose board has no free play (some Japanese ones) keep the old way.
+
+## 2.5.0
+
+**Mars Matrix, Street Fighter Alpha 3 MAX and Darkstalkers Chronicle EX, a frame less input lag in 40 fighting games,
+and each opponent's own stages.** Takumi's shoot-'em-up joins the collection with training mode, score attack and the
+rest, and strygo's Alpha 3 MAX and Darkstalkers Chronicle EX play as versions of Alpha 3 and Vampire Savior 2. One frame
+less (Game › Input latency, off by default) shows each frame a frame sooner than the board does, with the game running
+exactly the same. Online, spectating works through the relay and a relayed match keeps trying to connect directly. The
+launcher reads ROM sets kept as .rar and in folders inside the chosen one. **Online, both players need this version.**
+
+- **One frame less** (experimental, Game › Input latency, off by default): in 40 fighting games (the Street Fighter II,
+  Alpha, Darkstalkers and Marvel games, Gem Fighter and Cyberbots), each frame's sprites are shown as soon as the game
+  has made them instead of a frame later as the board does: one frame (16.7 ms) less input lag, the game running
+  byte for byte the same. Online the host's setting is used for both players.
+- **Darkstalkers Chronicle EX** (by strygo, rc1), USA and Japan, in Vampire Savior 2's Version list: Darkstalkers, Night
+  Warriors, Vampire Savior, Vampire Savior 2 and Vampire Hunter 2 as five modes of one game, all 19 fighters in each.
+  The toolkit now plays its 1 MB CPS+ sound program.
 - **Mars Matrix: the enemies' hit boxes**: the bodies of the enemies that hurt on touch as boxes, those a ship flies
   through as light blue dots, and the point of every enemy shot, on the Cheats page beside the ship's true hit box.
 - **Mars Matrix** (Takumi, 2000): a new game, the USA set `mmatrix` (and the Asian and Japanese ones). Free play,
   straight to the title, start at stage, invincibility and infinite ships, the Board page, and the shoot-'em-ups'
   training mode (with the ship's true hit box), score attack, caravan, boss rush, stage viewer and attract mode.
-- **Free play is the board's own** (issue #712): the menu's Free play now sets the board's own free play, the coin mode
-  in its settings memory (or, on the older CPS-1 boards, its DIP switch), so the game's test menu shows FREE PLAY and the
-  title says FREE PLAY instead of counting credits. Free play chosen in the test menu turns the menu's Free play on too,
-  and a coin mode chosen there turns it off. Sets whose board has no free play (some Japanese ones) keep the old way.
 - **Street Fighter Alpha 3 MAX** (by strygo, rc1): the PSP's Alpha 3 MAX as an arcade set, in Alpha 3's Version list,
   with Guile, Fei Long, Dee Jay, T. Hawk, Evil Ryu, Shin Akuma, Eagle, Maki, Yun and Ingrid. Show the launcher the
   `sfa3max.zip` its kit makes. It runs on the CPS+ with its larger program (two more windows of it), which the toolkit
@@ -40,6 +57,28 @@
 - **ROM sets in .rar**: a set kept as a `.rar` (RAR 4 or RAR 5, solid or not) works as a `.zip` or `.7z` does, in the
   games, the launcher's ROM check and **Add ROM sets…** (read with libarchive, recomp-common #169). Encrypted rars and
   rars in parts are not read.
+
+- **Online: spectating works through the relay**, on a network where the match needs it. The spectator could not
+  reach the host there before.
+- **Online: a relayed match keeps trying the direct way**, and leaves the relay as soon as a packet gets through.
+- **Online: a connection report**: ten seconds into a match each side tells the service how it connected (no
+  addresses or names), to find out why matches go through the relay more than on Fightcade.
+  `CPS2RECOMP_NET_NO_REPORT=1` turns it off.
+- **Fix: online sets count rounds as the game does.** In Hyper Fighting a drawn round counted to both players, so a set
+  could be given to one while the game played on; the Street Fighter II games now count from their own rounds won.
+- **Match replays save without a message on the picture** after every match (recording a video by hand still says so).
+- **Look in a folder also looks in the folders inside it** (three levels down), for sets sorted into folders of their own.
+- **Shoulder buttons change tabs** (Controllers page, on by default): off, LB and RB no longer change tabs in the
+  launcher and the in-game menu, for sticks and cabinets with game buttons wired there. Q and E still do.
+- **The launcher rests** while a game runs and on the Controllers page, instead of drawing every frame (it took a third
+  of a GPU on Windows).
+- **Launcher**: the Settings page's search is at the top, Buttons comes right after Connected on the Controllers page,
+  and the long descriptions are a sentence or two. Fix: the fighting games' Slowdown could not be changed.
+- **68000**: a divide by zero takes the board's time, and ILLEGAL and privileged instructions in user mode take their
+  exceptions, as a real 68000 does.
+- **Fix: Android's Download covers** downloaded none ("Stopped: the answer was 0").
+- **Shaders in a build from source**: `make collection` builds librashader and puts it and the presets beside the
+  games, and the Display page's Shader says when a build has none.
 
 ## 2.4.0
 
