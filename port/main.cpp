@@ -18,6 +18,8 @@
 #include "../fight/tag.h"
 #include "../fight/guest_stages.h"
 #include "../fight/session.h"
+#include "../beat/beat.h"
+#include "../shmup/shmup.h"
 #include "png_write.h"
 #include "../model/image_files.h"
 #include "present.h"
@@ -836,6 +838,16 @@ void RegisterPortFeatures() {
                                   "player's own, where the input delay is 0. With VSync off only (with it "
                                   "on, the frame still waits for the screen).",
                                   0});
+    // (keep_scores: the ranking the board forgets at power off, kept in the saves folder: runtime/score_table.h, Port::ScoresOn.
+    // Not the board's, but nothing of the play changes: on in Enhanced, off in Pure)
+#ifdef GAME_SCORE_TABLE
+    TheGame().features.push_back({"keep_scores", "Game", "Keep the ranking",
+                                  "The high score table is kept from one play to the next, as a home version keeps it: the "
+                                  "board makes it anew at every power on. A score made with a cheat on (the hit boxes aside) or "
+                                  "in a mode of the menu's is not kept; nor are online matches'. Off: the board's own, as it "
+                                  "starts. In the saves folder, scores.bin.",
+                                  kFeatureEnhanced});
+#endif
     // (rewind, practice_point: Port::RewindTick, PracticeSet; docs/PRACTICE.md)
     TheGame().features.push_back({"rewind", "Game", "Rewind",
                                   "Hold R (a gamepad's left trigger) and the game runs backwards, three times as fast as play, "
@@ -1640,6 +1652,25 @@ bool Port::Init(std::string &error) {
         std::vector<uint8_t> data;
         if (ReadFile(opt.eepromPath, data) && data.size() == sizeof(machine->eeprom.words)) {
             memcpy(machine->eeprom.words, data.data(), data.size());
+        }
+    }
+    // ... and the ranking the board forgets (runtime/score_table.h): scores.bin beside it
+#ifndef GAME_SCORE_TABLE
+#define GAME_SCORE_TABLE ""
+#endif
+#ifndef GAME_SCORE_HIGH
+#define GAME_SCORE_HIGH ""
+#endif
+    if (!scores.Declare(GAME_SCORE_TABLE, GAME_SCORE_HIGH)) {
+        fprintf(stderr, "game.cfg: score_table cannot be read\n");
+    }
+    if (scores.Any() && !PlayerFolder().empty()) {
+        scoresPath = PlayerFolder() + "scores.bin";
+        std::vector<uint8_t> data;
+        if (ReadFile(scoresPath, data) && !scores.Read(data)) {
+            fprintf(stderr, "%s cannot be used: kept as scores.bin.bad\n", scoresPath.c_str());
+            std::error_code ignored;
+            std::filesystem::rename(std::filesystem::u8path(scoresPath), std::filesystem::u8path(scoresPath + ".bad"), ignored);
         }
     }
     SyncBoardFreePlay(true);
@@ -3531,7 +3562,9 @@ bool Port::RewindTick() {
         Said("NO FURTHER BACK");
         return false;
     }
+    SaveScores(true);
     PutBackState(kept.state);
+    ScoresPutOver();
     machine->serviceButton = kept.input.service;
     machine->testSwitch = kept.input.test;
     const size_t sound = machine->audio.size();
@@ -3567,7 +3600,9 @@ bool Port::PracticeBack() {
     if (!PracticeOn() || practice.state.empty()) {
         return false;
     }
+    SaveScores(true);
     PutBackState(practice.state);
+    ScoresPutOver();
     frame = practice.frame;
     if (!practice.attempt.empty()) {
         practice.last = std::move(practice.attempt);
@@ -3592,7 +3627,9 @@ bool Port::PracticeReplay() {
         Said("NOTHING TO REPLAY YET");
         return true;
     }
+    SaveScores(true);
     PutBackState(practice.state);
+    ScoresPutOver();
     frame = practice.frame;
     practice.last = practice.replay;
     practice.attempt.clear();
@@ -3824,6 +3861,49 @@ bool Port::SaveState(const std::string &path, std::string &error) {
     return true;
 }
 
+// The kept ranking (runtime/score_table.h): when chosen (Keep the ranking), in the player's own play only (not online, a
+// match replay, a movie, a test of rollback or a replay made into a video)
+bool Port::ScoresOn() const {
+    return !scoresPath.empty() && FeatureOn("keep_scores") && !net && !opt.rollbackTest && opt.moviePlay.empty() && opt.movieRecord.empty() &&
+           !matches.playing && !opt.exportVideo;
+}
+
+// ... and a score made now is the board's own game's: no cheat on (the hit boxes, only drawn, change nothing), not in a
+// training session or a mode of the port's (a shooting game's Score attack is the board's own game, and kept)
+bool Port::ScoresFair() const {
+    for (const Feature &feature : TheGame().features) {
+        if (!strcmp(feature.category, "Cheats") && !strstr(feature.name, "hitboxes") && FeatureValue(feature.name) > 0) {
+            return false;
+        }
+    }
+    if (TheGame().inTraining && TheGame().inTraining()) {
+        return false;
+    }
+    if (shmup::AnyMode() && !shmup::ScoreAttack()) {
+        return false;
+    }
+    return !beat::AttractMode() && !beat::StageViewer() && !beat::ModelViewer() && !modes::AttractMode() && !modes::StageViewer() &&
+           !session::InSession() && !court::On() && !BattleMode();
+}
+
+void Port::SaveScores(bool atEnd) {
+    if (!scores.Any() || !ScoresOn() || !scores.Look(atEnd)) {
+        return;
+    }
+    const std::vector<uint8_t> data = scores.File();
+    if (!WriteFile(scoresPath + ".new", data.data(), data.size())) {
+        return;
+    }
+    std::error_code failed;
+    std::filesystem::rename(std::filesystem::u8path(scoresPath + ".new"), std::filesystem::u8path(scoresPath), failed);
+}
+
+void Port::ScoresPutOver() {
+    if (scores.Any() && ScoresOn()) {
+        scores.PutOver();
+    }
+}
+
 bool Port::LoadState(const std::string &path, std::string &error) {
     EarlySettle();
     std::vector<uint8_t> data;
@@ -3840,11 +3920,13 @@ bool Port::LoadState(const std::string &path, std::string &error) {
     if (ar.Ok() && known) {
         std::vector<uint8_t> previous;
         KeepState(previous);
+        SaveScores(true);
         machine->Serialize(ar);
         if (ar.Ok() && TheGame().state) {
             TheGame().state(ar);
         }
         if (ar.Ok() && ar.AtEnd()) {
+            ScoresPutOver();
             return true;
         }
         PutBackState(previous);
@@ -4070,6 +4152,9 @@ void Port::Step(const uint16_t *players) {
     machine->panel = zoom.KeepsPanel() || (TheGame().framedColumns && TheGame().framedColumns() > 0)
                          ? Machine::Panel{TheGame().panel, TheGame().panelLayers}
                          : Machine::Panel{};
+    if (scores.Any() && ScoresOn()) {
+        scores.BeforeFrame(); // (the kept ranking in place of the one the game has just made: runtime/score_table.h)
+    }
     machine->RunFrame();
     // (for tests, CPS2RECOMP_COURT_LOG=1: where the Ball battle is looked at through a frame (Port::Framed: the 4:3 picture of a
     // wider court), the picture it is made from, the one without the panel, must have the fighters in it: how many pixels it
@@ -5879,6 +5964,21 @@ void Port::RunFrame() {
     }
     frame++;
     timer.Frame(); // (the speedrun timer's game time: run_timer.h)
+    if (scores.Any()) {
+        // (the kept ranking: the player's own again after an online match or a replay; watched for a score made with
+        // a cheat or in a mode; written every five seconds where it is new)
+        const bool on = ScoresOn();
+        if (on && !scoresWereOn) {
+            ScoresPutOver();
+        }
+        scoresWereOn = on;
+        if (on) {
+            scores.AfterFrame(ScoresFair());
+            if (frame % 300 == 0) {
+                SaveScores(false);
+            }
+        }
+    }
     early.pending = keepEarly && !SpareRan();
     if (opt.earlyTest && early.pending) {
         EarlyAmend(whole);
@@ -6104,6 +6204,7 @@ void Port::Finish() {
     if (!opt.movieRecord.empty()) {
         recMovie.Save(opt.movieRecord);
     }
+    SaveScores(true);
     if (!opt.eepromPath.empty() && machine->eeprom.changed && !opt.exportVideo) { // (an export ends in the replay's game, not the player's)
         WriteFile(opt.eepromPath, machine->eeprom.words, sizeof(machine->eeprom.words));
     }
