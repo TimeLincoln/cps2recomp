@@ -2605,35 +2605,33 @@
 	<game name="sfa3max" cloneof="sfa3" romof="sfa3">
 		<description>Street Fighter Alpha 3 MAX (USA) [Backport rc1]</description>
 		<manufacturer>Steve Gordon (strygo)</manufacturer>
-		<rom name="sfa3max.03c" size="524288" crc="9ec9a93b" sha1="466ba8a472caa499fa166f721d88265ba81fac89"/>
-		<rom name="sfa3max.04c" size="524288" crc="960b0cb6" sha1="4c448b81f6fed8917d6ec1f7c613afe2400d5ed8"/>
+		<rom name="sz3max.03c" size="524288" crc="141e6c10" sha1="bfae5ac16a4587dc181fed525a27fa459f8395b1"/>
+		<rom name="sz3max.04c" size="524288" crc="252e1f5a" sha1="663052289b536a203110b65ded8a293bb1a66b0b"/>
 		<rom name="sz3dup.05c" size="524288" crc="49e2fce9" sha1="1e3b5e33d6d507f43fe8a77257ddd7bcb643505a"/>
 		<rom name="sz3up.06c" size="524288" crc="5d665555" sha1="6ac1d1ce37c27c24e7d381928ed4cac871d27695"/>
 		<rom name="sz3up.07c" size="524288" crc="1c11e502" sha1="cb453a18f47c7bddba4d70b4982de388be5ce592"/>
-		<rom name="sz3upu.08c" size="524288" crc="fcdd63d4" sha1="4696a2c5bf848319d24234899cdbfb532dff1645"/>
-		<rom name="sfa3max.09c" size="524288" crc="a1ade035" sha1="193ab2d488ce039d32063e6f122c8dfefc61e7a4"/>
-		<rom name="sfa3max.10b" size="524288" crc="2804ffd2" sha1="67ff03bad741157013047f07bf36bcbefa8fe548"/>
-		<rom name="sfa3max.prg" size="4194304" crc="dfae9bd2" sha1="e4d50423cb9dcde27bb4454723b5ff430d150c64"/>
-		<rom name="sfa3max.win" size="4194304" crc="d0310610" sha1="6c227b11a10f7ebeaad0c0091111c50b9d5587a8"/>
+		<rom name="sz3upu.08c" size="524288" crc="cfc284c8" sha1="0f55ddcd0738d48f47690e7674cce8a741a8e0c2"/>
+		<rom name="sz3max.09c" size="524288" crc="a1e739f2" sha1="4729fe48a61c235c7b9e2ee49a39ae1742cfef30"/>
+		<rom name="sz3max.10b" size="524288" crc="4d612c52" sha1="9edcbe58d59eb3f893418791e488c76aadc107c9"/>
+		<rom name="sz3max.prg" size="4194304" crc="a151549c" sha1="b43dc1b0783fe70ade9fcc281b9d1782aff5d4d0"/>
+		<rom name="sz3max.win" size="4194304" crc="f84bffeb" sha1="29ee90bead9b916a4c5043dd0dde45def89874dd"/>
 		<rom name="sfa3max.13m" size="4194304" crc="94820c14" sha1="e53e35447a332b84767c201b3677b7e4cb73c621"/>
 		<rom name="sfa3max.15m" size="4194304" crc="0adba05d" sha1="6322519f6c869725d55f12ea07fdb58d3bddbafd"/>
 		<rom name="sfa3max.17m" size="4194304" crc="19176778" sha1="db382f99274721e00eba0820c6b9ab1498ec0ede"/>
 		<rom name="sfa3max.19m" size="4194304" crc="79852579" sha1="2cb3eab6cef02ad3d460d4e6e673d523cd5ba9b2"/>
-		<rom name="sz3upu.14m" size="4194304" crc="8598055a" sha1="46c739aa5c4964328e167ea5403f1c5d91550f1c"/>
-		<rom name="sz3upu.16m" size="4194304" crc="579b0116" sha1="dc99bc2a69b22126cca4a927fa0be603689e6fa1"/>
-		<rom name="sz3upu.18m" size="4194304" crc="688028bc" sha1="ef423f7508e144465a48b5aca8af133cddc5f35a"/>
-		<rom name="sz3upu.20m" size="4194304" crc="e56e5e97" sha1="71b6f30cff99f18b5b5cf8fc5e0ab5cbc08ed733"/>
-		<rom name="sfa3max.21m" size="4194304" crc="238aa768" sha1="306edeece528a917ebdf02f36b9b47938fcf6b7e"/>
-		<rom name="sfa3max.23m" size="4194304" crc="fc0ea4d9" sha1="5c3efb16ea7ef13ee0c329fa94d83203fbf1c0ff"/>
-		<rom name="sfa3max.25m" size="4194304" crc="e71d8e87" sha1="3bedc7fc252cabdf43035769a8cef2ad01fcdcaa"/>
-		<rom name="sfa3max.27m" size="4194304" crc="cf11e824" sha1="7c5c6576e747c57e4fdc4c61ced3f22ce1b05453"/>
-		<rom name="sfa3max.22m" size="4194304" crc="26b402ff" sha1="2575c74351fbc7667b6131bf2a48ec9b5760da9f"/>
-		<rom name="sfa3max.24m" size="4194304" crc="705b2a1a" sha1="cc69b472d71081ca6d138efffcd008dea2fb5b33"/>
-		<rom name="sfa3max.26m" size="4194304" crc="f298b2ef" sha1="176ffb8c09d6b7767d565b74c21c8e72e7eb1ecc"/>
-		<rom name="sfa3max.28m" size="4194304" crc="e7604c87" sha1="140871a3966ecb0020f3315074a5a51c29d02e7f"/>
+		<rom name="sz3upu.14m" size="4194304" crc="a464b71e" sha1="6f5575b75320142d522e11234c85ba90c156d58a"/>
+		<rom name="sz3upu.16m" size="4194304" crc="9c27b2d3" sha1="e1c0ac01de3dce80f8465de708c910e35ceaca9c"/>
+		<rom name="sz3upu.18m" size="4194304" crc="a9b270ee" sha1="5153feb9b4ee81a19d381a9ad5c5c017a1633de9"/>
+		<rom name="sz3upu.20m" size="4194304" crc="cfd45e7b" sha1="0188fc44929c78dcd08ee769b5f1dea324e81fa9"/>
+		<rom name="sz3max.21m" size="4194304" crc="90ae928d" sha1="2b12462000e4c34bd41642fd4120eb66cb2c5996"/>
+		<rom name="sz3max.23m" size="4194304" crc="8336e800" sha1="6edfb1de933ab510e67ad12fa809572c9ca6bd63"/>
+		<rom name="sz3max.25m" size="4194304" crc="fdc6528e" sha1="75951be5c77d32c8e807feb82f7adb34501fc1c7"/>
+		<rom name="sz3max.27m" size="4194304" crc="57273108" sha1="ea8355313f269e0d85e6995481ac3af8c1777842"/>
+		<rom name="sz3max.22m" size="4194304" crc="f5bf8e13" sha1="f1b95fc5b19b2b2d54295c1ea1183fe85f824610"/>
+		<rom name="sz3max.24m" size="4194304" crc="7ea40f8e" sha1="6e88225a65e7635cf45c9ad07d409eeec4942211"/>
 		<rom name="sz3dup.01" size="131072" crc="b569dd9d" sha1="c4b6979167961636815cd66ed0fcfd3dfc50e6fd"/>
 		<rom name="sz3up.02" size="131072" crc="fed1a62c" sha1="54d055ccd3879c6d39936e6369ea01030c5962cb"/>
-		<rom name="sz3dup.z80" size="262144" crc="5c98459f" sha1="21f0ea2df42d013e61cf9d2c78df9fc381c9364e"/>
+		<rom name="sz3max.z80" size="262144" crc="1893ebba" sha1="bc9349bae39f45395de33e26bdf96f03d7bf3675"/>
 		<rom name="sz3.11m" merge="sz3.11m" size="4194304" crc="1c89eed1" sha1="649a0b0a3eb72e2e69e9fb1ac51a58b70daa39f3"/>
 		<rom name="sz3.12m" merge="sz3.12m" size="4194304" crc="f392b13a" sha1="fa04ce0370144a49bd1d5acd873eef87b0dc9d15"/>
 		<rom name="sz3dup.q3" size="25165824" crc="b3037c10" sha1="cad0f40729318312938bb460877daa0f52d98861"/>

@@ -4,6 +4,10 @@
 
 - **Online: every waiting room player's ping** (asked on Discord): each player in the waiting room shows "Ping ~38 ms"
   beside their flag, the same guess as for a hosted match, so you can pick whom to invite.
+- **Street Fighter Alpha 3 MAX rc2** (strygo, 2026-12-10): the set the kit makes now, in FBNeo's layout as before, its
+  files now named `sz3max` as the release names them. Its program (1,134 instructions of Alpha 3's own changed, from
+  1,037), graphics and sound program are new; the samples are the same. rc2 takes the tune of one fight from a table of
+  its own (B9A650): the stage viewer's tune is set there too. The rc1 set is no longer played.
 - **strygo's 2026-12-07 releases**: Vampire Savior Arrange rc7, Night Warriors 2 / Vampire Hunter 2 Arrange rc6, Vampire
   Savior 2 Arrange rc6, Vampire Savior's English Restoration rc3, and Vampire Hunter 2's and Vampire Savior 2's English
   Translation rc4, the versions the kits make now. Their program
