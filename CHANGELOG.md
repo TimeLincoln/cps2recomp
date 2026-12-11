@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The ranking is kept** (Game page, Keep the ranking: on in Enhanced, off in Pure): every game's high score table,
+  which the board makes anew at each power on, is now kept from one play to the next (`scores.bin` in the game's saves
+  folder) and shows in the attract and the name entry as you left it. A score made with a cheat on, in a training
+  session or in one of the menu's modes (Score attack aside), online, or in a replay is not kept. Every game but Ring of
+  Destruction.
 - **Mars Matrix: the enemies' hit boxes**: the bodies of the enemies that hurt on touch as boxes, those a ship flies
   through as light blue dots, and the point of every enemy shot, on the Cheats page beside the ship's true hit box.
 - **Mars Matrix** (Takumi, 2000): a new game, the USA set `mmatrix` (and the Asian and Japanese ones). Free play,
