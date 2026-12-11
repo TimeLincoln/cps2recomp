@@ -3541,8 +3541,8 @@
 	<game name="vhunt2s01" cloneof="vhunt2" romof="vhunt2">
 		<description>Night Warriors 2: Darkstalkers' Revenge (USA) [English Translation rc3]</description>
 		<manufacturer>Steve Gordon (strygo)</manufacturer>
-		<rom name="vh2j.03a" size="524288" crc="1d20cdec" sha1="34199a1a9b6ae759c2d8f06886c76ad05e6a389a"/>
-		<rom name="vh2j.04a" size="524288" crc="15206969" sha1="94368127ea33bb3c3db4983713df8ab747c8ab92"/>
+		<rom name="vh2j.03a" size="524288" crc="ab14a9a1" sha1="cc35ca98ea8707852d5e3a7c717be6330735be31"/>
+		<rom name="vh2j.04a" size="524288" crc="767452c0" sha1="56a4896a2f32f4f68a03d84e529978341727b7b6"/>
 		<rom name="vh2j.05" merge="vh2j.05" size="524288" crc="de34f624" sha1="60bbbd1765e76839b01c38765da2368c5188ec61"/>
 		<rom name="vh2j.06" merge="vh2j.06" size="524288" crc="6a3b9897" sha1="4f3b37004db8a3d3dde709b51c94c392615134b5"/>
 		<rom name="vh2j.07" merge="vh2j.07" size="524288" crc="b021c029" sha1="de4299197600608e83fe50775e3f352f5add844d"/>
@@ -3708,8 +3708,8 @@
 	<game name="vsav2s04" cloneof="vsav2" romof="vsav2">
 		<description>Vampire Savior 2: The Lord of Vampire (USA) [English Translation rc3]</description>
 		<manufacturer>Steve Gordon (strygo)</manufacturer>
-		<rom name="vs2j.03" size="524288" crc="5181d5a3" sha1="257d909eadfb3b108f02f18d8d6fd766b2605f56"/>
-		<rom name="vs2j.04" size="524288" crc="5ef14412" sha1="9d3f31bcd5ca09f7b80a5fee2d3dd1a94d3915fd"/>
+		<rom name="vs2j.03" size="524288" crc="44d0aadf" sha1="3683622d5ab4f3fb9895931369b751b9c80f1b8e"/>
+		<rom name="vs2j.04" size="524288" crc="b34fe51b" sha1="60da0a215fc60a9a0097e2685cfe1a65c8dd791e"/>
 		<rom name="vs2j.05" merge="vs2j.05" size="524288" crc="61979638" sha1="4d5625a9a06926c1a42c8f6e3a4c943f17750ec2"/>
 		<rom name="vs2j.06" merge="vs2j.06" size="524288" crc="f37c5bc2" sha1="d8c1040a6ee6b9fc677a6a32b99bf02b6a707812"/>
 		<rom name="vs2j.07" merge="vs2j.07" size="524288" crc="8f885809" sha1="69dac07e1f483b6478f792d20a137d6a081fbea3"/>

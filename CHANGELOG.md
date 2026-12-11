@@ -5,7 +5,8 @@
 - **Online: every waiting room player's ping** (asked on Discord): each player in the waiting room shows "Ping ~38 ms"
   beside their flag, the same guess as for a hosted match, so you can pick whom to invite.
 - **strygo's 2026-12-07 releases**: Vampire Savior Arrange rc7, Night Warriors 2 / Vampire Hunter 2 Arrange rc6, Vampire
-  Savior 2 Arrange rc6 and Vampire Savior's English Restoration rc3, the versions the kits make now. Their program
+  Savior 2 Arrange rc6, Vampire Savior's English Restoration rc3, and Vampire Hunter 2's and Vampire Savior 2's English
+  Translation rc4, the versions the kits make now. Their program
   ROMs' checksums and the instructions they change are updated (only the program changed); the sets of the releases
   before are no longer played.
 - **Mars Matrix: the enemies' hit boxes**: the bodies of the enemies that hurt on touch as boxes, those a ship flies
