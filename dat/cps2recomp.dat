@@ -2629,6 +2629,8 @@
 		<rom name="sz3max.27m" size="4194304" crc="57273108" sha1="ea8355313f269e0d85e6995481ac3af8c1777842"/>
 		<rom name="sz3max.22m" size="4194304" crc="f5bf8e13" sha1="f1b95fc5b19b2b2d54295c1ea1183fe85f824610"/>
 		<rom name="sz3max.24m" size="4194304" crc="7ea40f8e" sha1="6e88225a65e7635cf45c9ad07d409eeec4942211"/>
+		<rom name="sz3max.26m" size="4194304" crc="7ed7e691" sha1="ab18c491613fe090be8e94c232d809a204a6f133"/>
+		<rom name="sz3max.28m" size="4194304" crc="2d00379f" sha1="b0136085a989d7b5c46b156de03c50523d01b9b3"/>
 		<rom name="sz3max.01" size="131072" crc="b569dd9d" sha1="c4b6979167961636815cd66ed0fcfd3dfc50e6fd"/>
 		<rom name="sz3up.02" size="131072" crc="fed1a62c" sha1="54d055ccd3879c6d39936e6369ea01030c5962cb"/>
 		<rom name="sz3max.z80" size="262144" crc="1893ebba" sha1="bc9349bae39f45395de33e26bdf96f03d7bf3675"/>
