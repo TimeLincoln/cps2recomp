@@ -167,7 +167,7 @@ add_notices() {
     { echo "stb_vorbis (third_party/stb_vorbis.c):"; sed -n '/^ALTERNATIVE A - MIT License/,$p' "$ROOT/third_party/stb_vorbis.c"
       for f in dr_flac dr_mp3 dr_wav; do echo; echo "$f (third_party/$f.h):"; sed -n '/^ALTERNATIVE 1 - Public Domain/,$p' "$ROOT/third_party/$f.h"; done
     } > "$1/licenses/sound-decoders.txt"
-    printf 'Source for this version (GPL-3.0): https://github.com/tmcleroy/cps2recomp/tree/v%s\n' "$VERSION" > "$1/SOURCE.txt"
+    printf 'Source for this version (GPL-3.0): https://github.com/TimeLincoln/cps2recomp/tree/v%s\n' "$VERSION" > "$1/SOURCE.txt"
 }
 # What the launcher updates itself from (recomp-common/launcher/src/update.h): $OUT/update-$1.txt, the manifest of
 # the archive $3 (its SHA-256 and size) and of every file in $2 (the app, or the folder at the archive's top) with

@@ -30,7 +30,7 @@ BEGIN
             VALUE "OriginalFilename", "@RES_NAME@.exe"
             VALUE "ProductName", "CPS-2 Recomp"
             VALUE "ProductVersion", "@RES_VERSION@"
-            VALUE "Comments", "Source: https://github.com/tmcleroy/cps2recomp"
+            VALUE "Comments", "Source: https://github.com/TimeLincoln/cps2recomp"
         END
     END
     BLOCK "VarFileInfo"

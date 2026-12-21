@@ -37,7 +37,7 @@ set(LAUNCHER_COLLECTION ${COLLECTION})
 if(COLLECTION)
     # (the collection updates itself from the releases: each system's manifest and archive, tools/release/lib.sh; the
     # Android app only says a new version is out, its Download the release's APK, which the system installs: #209)
-    set(LAUNCHER_UPDATE_REPO tmcleroy/cps2recomp)
+    set(LAUNCHER_UPDATE_REPO TimeLincoln/cps2recomp)
     # (VERSION's, or the release scripts' COLLECTION_VERSION, which their manifests say too)
     if(COLLECTION_VERSION)
         set(LAUNCHER_VERSION ${COLLECTION_VERSION})

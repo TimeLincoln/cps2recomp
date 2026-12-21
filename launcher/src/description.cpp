@@ -768,7 +768,7 @@ const launcher::Collection& launcher::describe_collection() {
             c.games.back().cover_name = *game.cover ? game.cover : nullptr;
         }
         // (the Library's links, above its filters: the community's and the source's)
-        c.repo_url = "https://github.com/tmcleroy/cps2recomp";
+        c.repo_url = "https://github.com/TimeLincoln/cps2recomp";
         c.repo_title = "Source on GitHub";
         c.bindings = shared_table().table;
         // The Multi game page: the fighting games' endless battle (fight/battle.h), each game's every stage once and
