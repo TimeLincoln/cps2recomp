@@ -1,0 +1,479 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Mark what stands up</title>
+<!-- The art of a section at its own resolution, zoomed, a grid on the pixel edges: paint which pixels stand upright and
+     set the line each piece stands on. All else is floor or wall. Loads area_*.js beside this page. -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #181818; color: #ddd; font: 14px sans-serif; }
+  body { display: flex; flex-direction: column; }
+  #bar { padding: 6px 8px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  button.on { background: #ffd24a; }
+  #info { padding: 2px 8px 6px; }
+  canvas { flex: 1; min-height: 0; width: 100%; cursor: crosshair; }
+  fieldset { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; padding: 2px 8px 5px; border: 1px solid #444; border-radius: 6px; }
+  legend { color: #999; font-size: 11px; padding: 0 4px; }
+</style>
+<div id="bar">
+  <fieldset><legend>stage</legend>
+    <label>area <select id="area"></select></label>
+    <a href="3d.html" target="view3d" style="color:#8cf">open 3D view</a>
+  </fieldset>
+  <fieldset><legend>cut out</legend>
+    <button data-tool="brush" class="on">paint (B)</button>
+    <button data-tool="erase">erase (E)</button>
+    <button data-tool="box">box (R)</button>
+    <button data-tool="shape">polygon (P)</button>
+  </fieldset>
+  <fieldset><legend>pieces</legend>
+    <button data-tool="pick">pick piece (V)</button>
+    <button data-tool="foot">standing line (F)</button>
+    <button id="trim">trim piece (T)</button>
+    <button id="fresh">new piece (N)</button>
+    <label>piece <select id="kind"><option value="face">faces the camera</option><option value="wall">fixed, like a wall</option><option value="floor">lies on the floor</option></select> (K)</label>
+  </fieldset>
+  <fieldset><legend>planes and floor</legend>
+    <button data-tool="plane">planes (G)</button>
+    <button data-tool="floor">floor lines (L)</button>
+    <button id="addplane">new plane</button>
+    <button id="delplane">delete plane</button>
+    <button id="delpoint">delete point (Del)</button>
+  </fieldset>
+  <fieldset><legend>doorways</legend>
+    <button data-tool="door">doorways (D)</button>
+    <button id="adddoor">new doorway</button>
+    <button id="deldoor">delete doorway</button>
+    <label><input type="checkbox" id="swings"> swings as you pass, over</label>
+    <label><input type="number" id="reach" min="8" max="640" step="8" style="width:5em"> columns</label>
+  </fieldset>
+  <fieldset><legend>view</legend>
+    <label>zoom <input type="range" id="zoom" min="2" max="24" value="8"></label>
+    <label><input type="checkbox" id="grid" checked> pixel grid</label>
+    <label><input type="checkbox" id="as3d" checked> fence as in 3D</label>
+    <label><input type="checkbox" id="walk" checked> where the game lets you walk</label>
+  </fieldset>
+  <fieldset><legend>changes and files</legend>
+    <button id="undo">undo</button>
+    <button id="save">save to file</button>
+    <label>load file <input type="file" id="load" accept=".json"></label>
+    <button id="cuts">add the starting cuts</button>
+    <button id="reset">start area over</button>
+  </fieldset>
+</div>
+<div id="info"></div>
+<canvas id="view"></canvas>
+<script>window.AREAS = [];</script>
+<script src="area_0_0.js"></script>
+<script src="area_0_1.js"></script>
+<script src="area_0_2.js"></script>
+<script src="area_1_0.js"></script>
+<script src="area_1_1.js"></script>
+<script src="area_1_2.js"></script>
+<script src="area_1_3.js"></script>
+<script src="area_2_0.js"></script>
+<script src="area_2_1.js"></script>
+<script src="area_2_2.js"></script>
+<script src="area_3_0.js"></script>
+<script src="area_3_1.js"></script>
+<script src="area_4_0.js"></script>
+<script src="area_5_0.js"></script>
+<script src="area_5_1.js"></script>
+<script src="area_5_2.js"></script>
+<script src="area_6_0.js"></script>
+<script src="area_7_0.js"></script>
+<script src="limits.js"></script>
+<script src="marks.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), canvas = $('view'), g = canvas.getContext('2d');
+let area, marks, art, tint, tool = 'brush', current = 1, ox = 0, oy = 0, drag = null, shape = [], history = [], mouse = null, held = {plane: -1, corner: -1};
+const zoom = () => +$('zoom').value;
+const colour = id => `hsl(${id * 67 % 360} 100% 55%)`;
+const piece = () => marks.pieces.find(p => p.id === current);
+
+async function load(i) {
+  area = AREAS[i]; art = await artOf(area); marks = await loadMarks(area);
+  tint = document.createElement('canvas'); tint.width = area.width; tint.height = H;
+  current = marks.pieces.length ? marks.pieces[0].id : newPiece();
+  ox = Math.max(0, (STARTS_AT[area.name] ?? area.left) - area.origin - 8); oy = 0; history = []; shape = []; held = {plane: -1, corner: -1}; retint(); draw();
+}
+function newPiece() {
+  const id = marks.pieces.reduce((a, p) => Math.max(a, p.id), 0) + 1;
+  marks.pieces.push({id, foot: marks.back, move: 0, size: 1});
+  return id;
+}
+function retint() {
+  const t = tint.getContext('2d'), d = t.createImageData(area.width, H), c = {};
+  t.fillStyle = '#000';
+  for (let i = 0; i < marks.mask.length; i++) {
+    const id = marks.mask[i];
+    if (!id) continue;
+    if (!c[id]) { t.fillStyle = colour(id); t.fillRect(0, 0, 1, 1); c[id] = t.getImageData(0, 0, 1, 1).data; }
+    d.data.set(c[id], i * 4); d.data[i * 4 + 3] = id === current ? 150 : 80;
+  }
+  t.putImageData(d, 0, 0);
+}
+let composed = null, composedFrom = '';
+function shown() {                          // the art, or with the fence as the 3D view has it
+  if (!marks.fence || !$('as3d').checked) return art;
+  const key = JSON.stringify([area.name, marks.fence, marks.back]);
+  if (key !== composedFrom) { composed = fenceArt(area, marks); composedFrom = key; }
+  return composed;
+}
+// the walkable floor of a section as outlines: along its far edge and back along its front
+// edge, both from the stage map, corner to corner (within a line)
+const outlines = {};
+function walkable(name) {
+  if (outlines[name]) return outlines[name];
+  const {far, near} = LIMITS[name], runs = [];
+  for (let x = 0; x < far.length; x++) {
+    if (far[x] <= 0 || near[x] < far[x]) continue;     // (no floor here, or no limit at all: outside play)
+    let run = runs[runs.length - 1];
+    if (!run || run[run.length - 1][0] !== x) runs.push(run = []), run.push([x, far[x], near[x]]);
+    run.push([x + 1, far[x], near[x]]);
+  }
+  const thin = p => {                                  // Douglas-Peucker, to a line's height
+    const [a, b] = [p[0], p[p.length - 1]];
+    let worst = 0, at = 0;
+    for (let i = 1; i < p.length - 1; i++) { const d = Math.abs(p[i][1] - (a[1] + (b[1] - a[1]) * (p[i][0] - a[0]) / (b[0] - a[0]))); if (d > worst) worst = d, at = i; }
+    return worst > 2 ? [...thin(p.slice(0, at + 1)).slice(0, -1), ...thin(p.slice(at))] : [a, b];
+  };
+  // (a line is a row of pixels: the outline runs under the front one)
+  return outlines[name] = runs.map(r => [...thin(r.map(([x, f]) => [x, f])), ...thin(r.map(([x, , n]) => [x, n + 1])).reverse()]);
+}
+function draw() {
+  if (!area) return;
+  canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight;
+  const z = zoom(), cols = Math.ceil(canvas.width / z) + 1, rows = Math.ceil(canvas.height / z) + 1;
+  ox = Math.max(0, Math.min(ox, area.width - canvas.width / z)); oy = Math.max(0, Math.min(oy, H - canvas.height / z));
+  const x0 = Math.floor(ox), y0 = Math.floor(oy), sx = x => (x - ox) * z, sy = y => (y - oy) * z;
+  g.imageSmoothingEnabled = false;
+  g.fillStyle = '#402040'; g.fillRect(0, 0, canvas.width, canvas.height);
+  for (const img of [shown(), tint]) g.drawImage(img, x0, y0, cols, rows, sx(x0), sy(y0), cols * z, rows * z);
+  if ($('grid').checked && z >= 4) {
+    for (let x = x0; x <= Math.min(area.width, x0 + cols); x++) {
+      g.fillStyle = (x + area.origin) % 16 ? '#0006' : '#fff8'; g.fillRect(Math.round(sx(x)), 0, 1, Math.min(canvas.height, sy(H)));
+    }
+    for (let y = y0; y <= Math.min(H, y0 + rows); y++) {
+      g.fillStyle = y % 16 ? '#0006' : '#fff8'; g.fillRect(0, Math.round(sy(y)), Math.min(canvas.width, sx(area.width)), 1);
+    }
+  }
+  g.font = '11px sans-serif'; g.fillStyle = '#ff0';
+  for (let x = x0; x < x0 + cols; x++) if ((x + area.origin) % 16 === 0) g.fillText(x + area.origin, sx(x) + 2, 11);
+  for (let y = y0; y < y0 + rows; y++) if (y % 16 === 0) g.fillText(y, 2, sy(y) - 2);
+  // the standing line of the piece in hand, across its own columns
+  const p = piece();
+  $('kind').value = (p && p.kind) || 'face';
+  let a = area.width, b = 0;
+  for (let i = 0; i < marks.mask.length; i++) if (marks.mask[i] === current) { const x = i % area.width; a = Math.min(a, x); b = Math.max(b, x + 1); }
+  if (p) {
+    g.fillStyle = colour(current);
+    if (b > a) g.fillRect(sx(a - 4), sy(p.foot) - 1, (b - a + 8) * z, 3);
+    else g.fillRect(0, sy(p.foot) - 1, canvas.width, 1);
+  }
+  // the game's own walkable floor (its stage map's collision shapes), as polygons with their corners
+  if ($('walk').checked && typeof LIMITS !== 'undefined' && LIMITS[area.name]) {
+    for (const poly of walkable(area.name)) {
+      g.beginPath(); poly.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](sx(x), sy(y))); g.closePath();
+      g.fillStyle = '#0f43'; g.fill(); g.strokeStyle = '#0f4'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#0f4'; for (const [x, y] of poly) g.fillRect(sx(x) - 3, sy(y) - 3, 7, 7);
+    }
+  }
+  // the planes and the fence's two points; the section's two ends
+  const px = x => sx(x - area.origin), knob = (x, y, on) => { g.fillStyle = on ? '#ff0' : '#000'; g.fillRect(px(x) - 4, sy(y) - 4, 9, 9); g.strokeRect(px(x) - 4, sy(y) - 4, 9, 9); };
+  g.lineWidth = 2;
+  marks.planes.forEach(({points: p, feet}, n) => {
+    const on = (tool === 'plane' || tool === 'floor') && held.plane === n;
+    g.setLineDash(marks.planes[n].off ? [3, 5] : []);                    // (dashed: switched off in 3D)
+    g.strokeStyle = '#0ff'; g.beginPath(); p.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](px(x), sy(y))); g.closePath(); g.stroke();
+    if (on && tool === 'plane') { g.fillStyle = '#0ff3'; g.fill(); }
+    if (tool === 'plane') p.forEach(([x, y], k) => knob(x, y, on && held.corner === k));
+    g.strokeStyle = '#f90'; g.beginPath(); feet.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](px(x), sy(y))); g.stroke();
+    if (tool === 'floor') feet.forEach(([x, y], k) => knob(x, y, on && held.corner === k));
+    g.setLineDash([]);
+  });
+  // the doorways: the side from its far foot to its near corner, the near end beside it, and where it turns edge-on
+  marks.doors.forEach((d, n) => {
+    const on = tool === 'door' && held.plane === n;
+    g.strokeStyle = '#fd0'; g.beginPath(); doorOutline(d).forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](px(x), sy(y))); g.closePath(); g.stroke();
+    if (on) { g.fillStyle = '#fd03'; g.fill(); }
+    g.beginPath(); g.moveTo(px(d.mid), sy(0)); g.lineTo(px(d.mid), sy(d.near)); g.stroke();
+    if (tool !== 'door') return;
+    if (d.swings) { g.setLineDash([2, 4]); g.beginPath(); g.moveTo(px(d.turn), sy(0)); g.lineTo(px(d.turn), sy(H)); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#fd0'; g.fillText('turns here', px(d.turn) + 4, sy(24)); }
+    doorKnobs(d).slice(0, d.swings ? 4 : 3).forEach(([x, y], k) => knob(x, y, on && held.corner === k));
+  });
+  g.strokeStyle = '#f90'; g.setLineDash([6, 4]); g.beginPath(); marks.line.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](px(x), sy(y))); g.stroke(); g.setLineDash([]);
+  if (tool === 'floor') {
+    g.fillStyle = '#f90'; g.fillText('back wall', px(marks.line[0][0]) + 4, sy(marks.line[0][1]) - 3);
+    marks.line.forEach(([x, y], k) => knob(x, y, held.plane === 'wall' && held.corner === k));
+  }
+  if (marks.fence) {
+    const {end: [vx, y], near} = marks.fence;
+    // as it stands in 3D: from where it vanishes, up past the post tops to the art's top, down at the pole
+    const tip = 18.6 + (y - 110) * (near - 131.7) / (near - vx), top = Math.min(near, vx + (131.7 - vx) * y / Math.max(1, y - tip));
+    g.strokeStyle = '#f0f'; g.fillStyle = '#f0f3'; g.beginPath(); g.moveTo(px(vx), sy(y)); g.lineTo(px(top), sy(0)); g.lineTo(px(near), sy(0)); g.lineTo(px(near), sy(y)); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#f0f'; g.fillText('fence plane', px(near) - 62, sy(y) - 4);
+    if (tool === 'plane') { knob(vx, y, held.plane === 'end'); knob(near, y, held.plane === 'near'); }
+  }
+  g.fillStyle = '#f44';
+  for (const x of [area.left, area.right]) g.fillRect(sx(x - area.origin) - 1, 0, 2, sy(H));
+  g.strokeStyle = '#fff'; g.lineWidth = 1;
+  if (shape.length) {
+    g.beginPath(); shape.forEach(([x, y], n) => g[n ? 'lineTo' : 'moveTo'](sx(x), sy(y)));
+    if (mouse) g.lineTo(sx(mouse[0]), sy(mouse[1])); g.stroke();
+  }
+  if (drag && drag.box && mouse) g.strokeRect(sx(drag.box[0]), sy(drag.box[1]), sx(mouse[0] + 1) - sx(drag.box[0]), sy(mouse[1] + 1) - sy(drag.box[1]));
+  $('info').textContent = `${BUILD}, ${marks.pieces.length} pieces  |  column ${mouse ? mouse[0] + area.origin : '-'}, line ${mouse ? mouse[1] : '-'}  |  piece ${current} stands on line ${p ? p.foot : '-'}` +
+    (tool === 'plane' || tool === 'floor' ? `  |  ${planeInfo()}` : tool === 'door' ? `  |  ${doorInfo()}` : '') +
+    `  |  right-drag or wheel: move (shift: across), ctrl+wheel: zoom, polygon: click corners, Enter fills, Esc drops`;
+}
+const doorOutline = d => [[d.x0, 0], [d.x1, 0], [d.x1, d.near], [d.mid, d.near], [d.x0, d.far]];
+// its handles: far foot, near corner, near end's outer edge, and the column it turns at
+const doorKnobs = d => [[d.x0, d.far], [d.mid, d.near], [d.x1, d.near - 24], [d.turn, 24]];
+function doorInfo() {
+  const d = marks.doors[held.plane];
+  $('reach').value = d ? d.reach : '';
+  $('swings').checked = !!(d && d.swings);
+  return d ? `doorway ${held.plane + 1}: foot from column ${d.x0}, line ${d.far} to column ${d.mid}, line ${d.near}; end to column ${d.x1}${d.swings ? `; turns at column ${d.turn}` : ''}`
+    : 'drag the far foot, the near corner, the end piece\'s edge or the turning line; drag inside to move it';
+}
+function grabDoor(e) {
+  const z = zoom(), near = ([x, y]) => Math.hypot((x - area.origin - ox) * z - e.offsetX, (y - oy) * z - e.offsetY) < 9;
+  for (let n = marks.doors.length - 1; n >= 0; n--) { const k = doorKnobs(marks.doors[n]).slice(0, marks.doors[n].swings ? 4 : 3).findIndex(near); if (k >= 0) return {plane: n, corner: k}; }
+  const x = ox + e.offsetX / z + area.origin;
+  const n = marks.doors.findIndex(d => x >= d.x0 && x <= d.x1);
+  return {plane: n, corner: -1};
+}
+function moveDoor(dx, dy) {
+  const d = marks.doors[held.plane], c = held.corner, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  if (c === 0) { d.x0 = Math.min(d.mid - 1, d.x0 + dx); d.far = clamp(d.far + dy, 0, d.near - 1); }
+  else if (c === 1) { d.mid = clamp(d.mid + dx, d.x0 + 1, d.x1); d.near = clamp(d.near + dy, d.far + 1, H); }
+  else if (c === 2) d.x1 = Math.max(d.mid, d.x1 + dx);
+  else if (c === 3) d.turn += dx;
+  else { for (const k of ['x0', 'mid', 'x1', 'turn']) d[k] += dx; delete d.floor; delete d.behind; }   // (moved: its art's own no longer)
+}
+const corner = e => [Math.round(ox + e.offsetX / zoom()) + area.origin, Math.max(0, Math.min(H, Math.round(oy + e.offsetY / zoom())))];
+const clampLine = y => Math.max(0, Math.min(H, y));
+const outline = n => n === 'wall' ? marks.line : tool === 'floor' ? marks.planes[n].feet : marks.planes[n].points;    // the line being edited
+const closed = () => tool === 'plane';
+function planeInfo() {
+  if (held.plane === 'end') return `fence vanishes at column ${marks.fence.end[0]}, line ${marks.fence.end[1]}`;
+  if (held.plane === 'near') return `fence is full size at column ${marks.fence.near}`;
+  if (held.plane === 'wall') return held.corner < 0 ? 'back wall' : `back wall point at column ${marks.line[held.corner][0]}, line ${marks.line[held.corner][1]}`;
+  if (!marks.planes[held.plane]) return tool === 'floor' ? 'drag a point of a floor line or the dashed wall line; click a line to add a point; shift-drag a stretch of the wall line to move it'
+    : 'drag a point, click a line to add one, drag inside a plane to move it; arrows nudge (shift: the whole plane)';
+  const p = outline(held.plane), at = held.corner < 0 ? '' : ` point at column ${p[held.corner][0]}, line ${p[held.corner][1]}`;
+  return `plane ${held.plane + 1}:${at}`;
+}
+// what is under the pointer: a fence point, a point, a line, the back wall, or the inside of a plane
+function grab(e) {
+  const z = zoom(), near = (x, y) => Math.hypot((x - area.origin - ox) * z - e.offsetX, (y - oy) * z - e.offsetY) < 9;
+  if (tool === 'plane' && marks.fence && near(marks.fence.end[0], marks.fence.end[1])) return {plane: 'end', corner: -1};
+  if (tool === 'plane' && marks.fence && near(marks.fence.near, marks.fence.end[1])) return {plane: 'near', corner: -1};
+  for (let n = marks.planes.length - 1; n >= 0; n--) {
+    const k = outline(n).findIndex(([x, y]) => near(x, y));
+    if (k >= 0) return {plane: n, corner: k};
+  }
+  // on a line: where a point would go in
+  for (let n = marks.planes.length - 1; n >= 0; n--) {
+    const p = outline(n), k = p.findIndex(([ax, ay], i) => {
+      if (!closed() && i === p.length - 1) return false;
+      const [bx, by] = p[(i + 1) % p.length], x = (ax - area.origin - ox) * z, y = (ay - oy) * z, dx = (bx - ax) * z, dy = (by - ay) * z;
+      const t = Math.max(0, Math.min(1, ((e.offsetX - x) * dx + (e.offsetY - y) * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(x + dx * t - e.offsetX, y + dy * t - e.offsetY) < 6;
+    });
+    if (k >= 0) return {plane: n, corner: -1, edge: k};
+  }
+  const x = ox + e.offsetX / z + area.origin, y = oy + e.offsetY / z;
+  if (tool === 'floor') {
+    const k = marks.line.findIndex(([x, y]) => near(x, y));
+    if (k >= 0) return {plane: 'wall', corner: k};
+    const i = marks.line.findIndex(([ax, ay], i) => {
+      if (i === marks.line.length - 1) return false;
+      const [bx, by] = marks.line[i + 1], x0 = (ax - area.origin - ox) * z, y0 = (ay - oy) * z, dx = (bx - ax) * z, dy = (by - ay) * z;
+      const t = Math.max(0, Math.min(1, ((e.offsetX - x0) * dx + (e.offsetY - y0) * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(x0 + dx * t - e.offsetX, y0 + dy * t - e.offsetY) < 6;
+    });
+    return i < 0 ? {plane: -1, corner: -1} : e.shiftKey ? {plane: 'wall', corner: -1, stretch: i} : {plane: 'wall', corner: -1, edge: i};
+  }
+  for (let n = marks.planes.length - 1; n >= 0; n--) {
+    let inside = false;
+    const p = marks.planes[n].points;
+    p.forEach(([ax, ay], k) => { const [bx, by] = p[(k + 1) % p.length]; if ((ay > y) !== (by > y) && x < ax + (bx - ax) * (y - ay) / (by - ay)) inside = !inside; });
+    if (inside) return {plane: n, corner: -1};
+  }
+  return {plane: -1, corner: -1};
+}
+// move what is held by so many pixels
+function shift(dx, dy) {
+  if (tool === 'door') { if (marks.doors[held.plane]) moveDoor(dx, dy); return; }
+  if (held.plane === 'end') marks.fence.end = [marks.fence.end[0] + dx, clampLine(marks.fence.end[1] + dy)];
+  else if (held.plane === 'near') marks.fence.near += dx;
+  else if (held.plane === 'wall') {
+    // a point keeps its place between its neighbours, and the two end points stay at the section's ends
+    const p = marks.line, move = k => {
+      if (k > 0 && k < p.length - 1) p[k][0] = Math.max(p[k - 1][0], Math.min(p[k + 1][0], p[k][0] + dx));
+      p[k][1] = clampLine(p[k][1] + dy);
+    };
+    if (held.corner >= 0) move(held.corner);
+    else if (held.stretch !== undefined) { p[held.stretch][1] = clampLine(p[held.stretch][1] + dy); p[held.stretch + 1][1] = clampLine(p[held.stretch + 1][1] + dy); }
+    else p.forEach(c => { c[1] = clampLine(c[1] + dy); });
+    marks.back = Math.min(...p.map(c => c[1]));
+  }
+  else if (marks.planes[held.plane]) {
+    const move = c => { c[0] += dx; c[1] = clampLine(c[1] + dy); };
+    if (held.corner >= 0) move(outline(held.plane)[held.corner]);
+    else { marks.planes[held.plane].points.forEach(move); marks.planes[held.plane].feet.forEach(move); }
+  }
+}
+const spot = e => [Math.floor(ox + e.offsetX / zoom()), Math.floor(oy + e.offsetY / zoom())];
+const remember = () => { history.push([marks.mask.slice(), JSON.stringify([marks.pieces, marks.planes, marks.fence, marks.back, marks.line, marks.doors])]); if (history.length > 30) history.shift(); };
+function put(x, y, id) { if (x >= 0 && x < area.width && y >= 0 && y < H) marks.mask[y * area.width + x] = id; }
+function line([x0, y0], [x1, y1], id) {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+  for (let i = 0; i <= n; i++) put(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), id);
+}
+function done() { saveMarks(area, marks); retint(); draw(); }
+// corners are pixels: the edge runs through them, and they are filled with what is inside
+function fill() {
+  if (shape.length < 3) return;
+  remember();
+  const pts = shape.map(([x, y]) => [x + 0.5, y + 0.5]);
+  for (let y = Math.min(...shape.map(p => p[1])); y <= Math.max(...shape.map(p => p[1])); y++) {
+    const xs = [];
+    pts.forEach(([ax, ay], n) => { const [bx, by] = pts[(n + 1) % pts.length], at = y + 0.5;
+      if ((ay <= at && by > at) || (by <= at && ay > at)) xs.push(ax + (bx - ax) * (at - ay) / (by - ay)); });
+    xs.sort((a, b) => a - b);
+    for (let n = 0; n + 1 < xs.length; n += 2) for (let x = Math.ceil(xs[n] - 0.5); x <= Math.floor(xs[n + 1] - 0.5); x++) put(x, y, current);
+  }
+  shape.forEach((p, n) => line(p, shape[(n + 1) % shape.length], current));
+  shape = []; done();
+}
+canvas.oncontextmenu = e => e.preventDefault();
+canvas.onpointerdown = e => {
+  canvas.setPointerCapture(e.pointerId); mouse = spot(e);
+  if (e.button) { drag = {pan: [e.offsetX, e.offsetY, ox, oy]}; return; }
+  const [x, y] = mouse;
+  if (tool === 'plane' || tool === 'floor') {
+    held = grab(e);
+    if (held.plane !== -1) {
+      remember(); drag = {plane: corner(e)};
+      if (held.edge !== undefined) { outline(held.plane).splice(held.edge + 1, 0, corner(e)); held = {plane: held.plane, corner: held.edge + 1}; }
+    }
+    draw();
+  }
+  else if (tool === 'door') {
+    held = grabDoor(e);
+    if (held.plane !== -1) { remember(); drag = {plane: corner(e)}; }
+    draw();
+  }
+  else if (tool === 'brush' || tool === 'erase') { remember(); drag = {last: mouse}; put(x, y, tool === 'erase' ? 0 : current); done(); }
+  else if (tool === 'box') { drag = {box: mouse}; }
+  else if (tool === 'shape') { shape.push(mouse); draw(); }
+  else if (tool === 'foot') { remember(); piece().foot = Math.max(Math.round(lineAt(marks.line, x + area.origin)), Math.min(H, y)); done(); }
+  else if (tool === 'pick') { const id = marks.mask[y * area.width + x]; if (id) { current = id; retint(); draw(); } }
+};
+canvas.onpointermove = e => {
+  mouse = spot(e);
+  if (drag && drag.pan) { ox = drag.pan[2] - (e.offsetX - drag.pan[0]) / zoom(); oy = drag.pan[3] - (e.offsetY - drag.pan[1]) / zoom(); }
+  else if (drag && drag.plane) { const to = corner(e); shift(to[0] - drag.plane[0], to[1] - drag.plane[1]); drag.plane = to; }
+  else if (drag && drag.last) { line(drag.last, mouse, tool === 'erase' ? 0 : current); drag.last = mouse; retint(); }
+  draw();
+};
+canvas.onpointerup = () => {
+  if (drag && drag.box) {
+    remember();
+    const [ax, ay] = drag.box, [bx, by] = mouse;
+    for (let y = Math.min(ay, by); y <= Math.max(ay, by); y++) for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x++) put(x, y, current);
+  }
+  const changed = drag && !drag.pan;
+  drag = null;
+  if (changed) done();
+};
+canvas.onwheel = e => {
+  e.preventDefault();
+  if (e.ctrlKey) {
+    const [x, y] = [ox + e.offsetX / zoom(), oy + e.offsetY / zoom()];
+    $('zoom').value = zoom() + (e.deltaY < 0 ? 1 : -1);
+    ox = x - e.offsetX / zoom(); oy = y - e.offsetY / zoom();
+  } else if (e.shiftKey) ox += (e.deltaY || e.deltaX) / zoom();
+  else { ox += e.deltaX / zoom(); oy += e.deltaY / zoom(); }
+  draw();
+};
+function choose(t) { tool = t; held = {plane: -1, corner: -1}; shape = []; for (const b of document.querySelectorAll('[data-tool]')) b.classList.toggle('on', b.dataset.tool === t); draw(); }
+for (const b of document.querySelectorAll('[data-tool]')) b.onclick = () => choose(b.dataset.tool);
+$('delpoint').onclick = () => {
+  const p = (held.plane === 'wall' || marks.planes[held.plane]) && outline(held.plane);
+  if (p && held.corner >= 0 && p.length > (tool === 'floor' ? 2 : 3)) {
+    remember(); p.splice(held.corner, 1); held.corner = -1;
+    if (p === marks.line) { p[0][0] = STARTS_AT[area.name] ?? area.left; p[p.length - 1][0] = area.right; marks.back = Math.min(...p.map(c => c[1])); }
+    done();
+  }
+};
+$('addplane').onclick = () => {
+  remember();
+  const x = Math.round(ox + canvas.width / zoom() / 2) + area.origin, y = Math.round(area.view[0]);
+  marks.planes.push({points: [[x - 32, y - 80], [x + 32, y - 80], [x + 32, y], [x - 32, y]], feet: [[x - 32, y], [x + 32, y]]});
+  choose('plane'); held = {plane: marks.planes.length - 1, corner: -1}; done();
+};
+$('delplane').onclick = () => { if (marks.planes[held.plane]) { remember(); marks.planes.splice(held.plane, 1); held = {plane: -1, corner: -1}; done(); } };
+$('adddoor').onclick = () => {
+  remember();
+  const x = Math.round(ox + canvas.width / zoom() / 2) + area.origin, far = Math.round(lineAt(marks.line, x));
+  marks.doors.push({x0: x - 64, far, mid: x + 32, near: 224, x1: x + 64, turn: x, reach: 64});
+  choose('door'); held = {plane: marks.doors.length - 1, corner: -1}; done();
+};
+$('deldoor').onclick = () => { if (tool === 'door' && marks.doors[held.plane]) { remember(); marks.doors.splice(held.plane, 1); held = {plane: -1, corner: -1}; done(); } };
+$('swings').onchange = () => { const d = tool === 'door' && marks.doors[held.plane]; if (d) { remember(); d.swings = $('swings').checked; done(); } $('swings').blur(); };
+$('reach').onchange = () => { const d = tool === 'door' && marks.doors[held.plane]; if (d) { remember(); d.reach = Math.max(8, +$('reach').value || 64); done(); } };
+$('trim').onclick = () => {
+  const mask = new Uint8Array(marks.mask.length);
+  marks.mask.forEach((id, i) => { if (id === current) mask[i] = 1; });
+  remember(); trim(pixels(area.image).data, area.width, mask);
+  marks.mask.forEach((id, i) => { if (id === current && !mask[i]) marks.mask[i] = 0; });
+  done();
+};
+$('fresh').onclick = () => { remember(); current = newPiece(); if (tool === 'pick' || tool === 'erase') choose('brush'); done(); };
+$('kind').onchange = () => { remember(); piece().kind = $('kind').value; done(); $('kind').blur(); };
+$('undo').onclick = () => { const h = history.pop(); if (h) { marks.mask = h[0]; [marks.pieces, marks.planes, marks.fence, marks.back, marks.line, marks.doors] = JSON.parse(h[1]); held = {plane: -1, corner: -1}; if (!piece()) current = marks.pieces[0].id; done(); } };
+$('cuts').onclick = () => { remember(); startingCuts(area, marks); current = marks.pieces[0].id; done(); };
+$('walk').onchange = () => draw();
+$('reset').onclick = () => { if (confirm('Drop your marks for this area and start again from the exported cut-outs?')) { localStorage.removeItem('marks:' + area.name); load(+$('area').value); } };
+$('save').onclick = async () => {
+  const all = {};
+  for (const a of AREAS) all[a.name] = packed(a, a === area ? marks : await loadMarks(a));
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(all)], {type: 'application/json'}));
+  link.download = 'stage-marks.json'; link.click();
+};
+$('load').onchange = async e => {
+  const all = JSON.parse(await e.target.files[0].text());
+  for (const [name, m] of Object.entries(all)) localStorage.setItem('marks:' + name, JSON.stringify(m));
+  load(+$('area').value);
+};
+addEventListener('keydown', e => {
+  const t = {b: 'brush', e: 'erase', r: 'box', p: 'shape', f: 'foot', v: 'pick', g: 'plane', l: 'floor', d: 'door'}[e.key];
+  if (e.target.id === 'reach') return;
+  const nudge = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
+  if (nudge && (tool === 'plane' || tool === 'floor' || tool === 'door') && held.plane !== -1) {
+    e.preventDefault(); remember();
+    const corner = held.corner;
+    if (e.shiftKey) held.corner = -1;
+    shift(...nudge); held.corner = corner; done();
+  }
+  else if (e.ctrlKey && e.key === 'z') $('undo').onclick();
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); $('delpoint').onclick(); }
+  else if (t) choose(t);
+  else if (e.key === 'n') $('fresh').onclick();
+  else if (e.key === 't') $('trim').onclick();
+  else if (e.key === 'k') { const o = ['face', 'wall', 'floor']; $('kind').value = o[(o.indexOf($('kind').value) + 1) % 3]; $('kind').onchange(); }
+  else if (e.key === 'Enter') fill();
+  else if (e.key === 'Escape') { shape = []; draw(); }
+});
+addEventListener('resize', draw);
+$('zoom').oninput = $('grid').onchange = draw;
+$('as3d').onchange = () => { composedFrom = ''; draw(); };
+AREAS.forEach((a, i) => $('area').add(new Option(`level ${+a.name.split('_')[0] + 1}, section ${+a.name.split('_')[1] + 1}`, i)));
+$('area').onchange = () => load(+$('area').value);
+load(0).then(() => document.title = 'ready');
+</script>

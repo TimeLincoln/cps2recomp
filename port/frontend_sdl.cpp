@@ -606,6 +606,7 @@ int RunWindowed(Port &port) {
         const bool fullscreen = IsFullScreen(window);
         port.view3d.Release();
         port.gpuPicture.Close(); // (its resources are the presenter's device's)
+                port.hd2d.Close();
         for (auto &g : port.guestPictures) {
             g.picture->Close();
         }
@@ -735,11 +736,22 @@ int RunWindowed(Port &port) {
     uint64_t openedByT = 0; // (when T opened it: its own letter, if the system sends it as text too, is not the line's)
     bool keysAfterChat = false;
     auto chatOpen = [&](bool open) {
-        if (open == port.typing || (open && (!port.net || port.connecting || port.leaving || port.menu.IsOpen()))) {
+        std::string place;
+        const bool tour = !port.net && cps2recomp::TheGame().tour && cps2recomp::TheGame().tour(place, false);
+        if (open == port.typing || (open && ((!tour && (!port.net || port.connecting)) || port.leaving || port.menu.IsOpen()))) {
             return;
         }
         port.typing = open;
         port.typed.clear();
+        if (open && tour) {
+            port.tourNoting = true;
+            port.tourWasPaused = port.paused;
+            port.paused = true;
+        } else if (!open && port.tourNoting) {
+            port.tourNoting = false;
+            port.paused = port.tourWasPaused;
+            port.shotTicks = 0;
+        }
         if (open) {
             int w = 0, h = 0;
             SDL_GetWindowSize(window, &w, &h);
@@ -991,7 +1003,7 @@ int RunWindowed(Port &port) {
         const bool viewWasOpen = port.view3d.IsOpen(); // (what closes it is not also a press in the menu under it)
         idleMouse.Frame(menuWasOpen || crtPicture.IsOpen() || buttonSetup.IsOpen());
         syncGamepads();
-        if (port.typing && (!port.net || port.connecting)) {
+        if (port.typing && !port.tourNoting && (!port.net || port.connecting)) {
             chatOpen(false); // (the match over, or waited for again)
         }
         // (tests, --net-stall: held up here, as SDL holds the loop up while it looks through the system's devices)
@@ -1029,7 +1041,7 @@ int RunWindowed(Port &port) {
                 }
                 openedByT = 0;
                 for (const char *c = ev.text.text; *c; c++) {
-                    if (*c >= 32 && *c < 127 && port.typed.size() < Netplay::kChatMost) {
+                    if (*c >= 32 && *c < 127 && port.typed.size() < (port.tourNoting ? 300 : Netplay::kChatMost)) {
                         port.typed += *c;
                     }
                 }
@@ -1040,9 +1052,14 @@ int RunWindowed(Port &port) {
                     // (put away first: Say() ends the typing itself, and chatOpen(false) after it did nothing, so the
                     // Enter still held went to the game as Start, and the system's text input stayed open)
                     const std::string line = port.typed;
+                    const bool note = port.tourNoting;
                     chatOpen(false);
                     port.typed = line;
-                    port.Say();
+                    if (note) {
+                        port.TourNote();
+                    } else {
+                        port.Say();
+                    }
                 } else if (ev.key.scancode == SDL_SCANCODE_ESCAPE || ev.key.scancode == SDL_SCANCODE_AC_BACK) {
                     chatOpen(false);
                 } else if (ev.key.scancode == SDL_SCANCODE_BACKSPACE && !port.typed.empty()) {
@@ -1129,6 +1146,27 @@ int RunWindowed(Port &port) {
                 }
                 continue;
             }
+            // The HD-2D picture's camera: the left button held and moved swings it, the wheel sets its depth, the
+            // middle button puts both back
+            if (port.hd2dShown && !port.menu.IsOpen() && !port.leaving) {
+                if (ev.type == SDL_EVENT_MOUSE_MOTION && (ev.motion.state & SDL_BUTTON_LMASK) && ev.motion.which != SDL_TOUCH_MOUSEID) {
+                    port.hd2d.Drag(ev.motion.xrel, ev.motion.yrel);
+                    continue;
+                }
+                if (ev.type == SDL_EVENT_MOUSE_WHEEL && ev.wheel.which != SDL_TOUCH_MOUSEID) {
+                    const float steps = ev.wheel.y != 0 ? ev.wheel.y : ev.wheel.x; // (Shift turns the wheel on its side here and there)
+                    if (SDL_GetModState() & SDL_KMOD_SHIFT) {
+                        port.hd2d.Deepen(steps);
+                    } else {
+                        port.hd2d.Retreat(-steps);
+                    }
+                    continue;
+                }
+                if (ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN && ev.button.button == SDL_BUTTON_MIDDLE) {
+                    port.hd2d.Reset();
+                    continue;
+                }
+            }
             // (online, Esc's question: the right button leaves it, as Back does)
             if (port.leaving && ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN && ev.button.which != SDL_TOUCH_MOUSEID &&
                 ev.button.button == SDL_BUTTON_RIGHT) {
@@ -1156,6 +1194,12 @@ int RunWindowed(Port &port) {
                     }
                 } else if (KeyBound(ev.key.scancode)) {
                     // (a key the player has given to the game does only that)
+                } else if (!port.net && ev.key.scancode == SDL_SCANCODE_F8 && !ev.key.repeat) {
+                    chatOpen(true);
+                } else if (!port.net && ev.key.scancode == SDL_SCANCODE_F10 && !ev.key.repeat && !port.menu.IsOpen() &&
+                           cps2recomp::TheGame().tour) {
+                    std::string place;
+                    cps2recomp::TheGame().tour(place, true);
                 } else if (port.net && ev.key.scancode == SDL_SCANCODE_T && !ev.key.repeat) {
                     chatOpen(true);
                     openedByT = port.typing ? SDL_GetTicks() : 0;
@@ -1992,6 +2036,11 @@ int RunWindowed(Port &port) {
                             port.MusicRate());
         }
 
+        if (port.tourNoting) { // (the note being typed, on the screen's status line: its end, where it is long)
+            const std::string &t = port.typed;
+            port.shotSaid = "NOTE: " + (t.size() > 48 ? t.substr(t.size() - 48) : t) + "_";
+            port.shotTicks = 2;
+        }
         if (timed) timed->Did(LoopWatch::Sound, SDL_GetTicksNS());
         // (zoomed: the part of the picture the camera looks at, the readout's panels as they are)
         Zoomed zoomed;
@@ -2093,6 +2142,26 @@ int RunWindowed(Port &port) {
                     port.Play3D(false);
                     port.Said(recomp::Tr("This graphics driver can't draw it."));
                 }
+            }
+        }
+        // (the HD-2D picture, where the game's stage has one and the player has it on: hd2d/hd2d.h)
+        port.hd2dShown = false;
+        if (!drawn && cps2recomp::TheGame().hd2d && presenter.UsesGpu() && !presenter.Shaded() && !turned && !port.FramedColumns() && !port.OnlineUnseen() &&
+            !cps2recomp::PictureMade()) {
+            if (port.hd2d.Device() != presenter.Device()) {
+                std::string hdError;
+                static bool failed = false;
+                if (!failed && !port.hd2d.Open(presenter.Device(), hdError)) {
+                    fprintf(stderr, "%s\n", hdError.c_str());
+                    failed = true;
+                }
+            }
+            static std::vector<uint32_t> over;
+            Zoomed unused;
+            if (port.hd2d.Device() == presenter.Device() && port.machine && port.hd2d.Take(*port.machine) && !port.Windowed(over, unused, true)) {
+                drawn = presenter.ShowDrawn([&](SDL_GPUCommandBuffer *commands) { return port.hd2d.Draw(commands, over.data()); },
+                                            Hd2d::kWidth, Hd2d::kHeight, where, nullptr);
+                port.hd2dShown = drawn;
             }
         }
         if (!drawn && port.gpuWanted && presenter.UsesGpu() && !presenter.Shaded() && !turned && !port.FramedColumns() && !port.OnlineUnseen()) {
@@ -2245,6 +2314,7 @@ int RunWindowed(Port &port) {
 #endif
     }
     port.view3d.Release();
+    port.hd2d.Close();
     port.gpuPicture.Close();
     for (auto &g : port.guestPictures) {
         g.picture->Close();

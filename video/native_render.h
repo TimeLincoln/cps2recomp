@@ -135,6 +135,15 @@ public:
     void KeepLevels(unsigned levels) {
         std::erase_if(m_tiles, [levels](const ObjectTile &t) { return !((levels >> t.level) & 1); });
     }
+    // (the tiles moved across, and another raster's taken behind these: port/hd2d/hd2d.cpp)
+    void Move(int across) {
+        for (ObjectTile &t : m_tiles) {
+            t.x = static_cast<int16_t>(t.x + across);
+        }
+    }
+    void Add(const Raster &other) {
+        m_tiles.insert(m_tiles.end(), other.m_tiles.begin(), other.m_tiles.end());
+    }
     // (... or only the objects `keep` says so of: their parts, port/scene.h)
     template <class Keep> void KeepTiles(Keep keep) {
         std::erase_if(m_tiles, [&](const ObjectTile &t) { return !keep(t); });

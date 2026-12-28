@@ -62,6 +62,7 @@
 #include <ctime>
 #include <deque>
 #include <filesystem>
+#include <fstream>
 #include <set>
 #include <sstream>
 #include <thread>
@@ -5595,6 +5596,28 @@ void Port::MatchWon(int side) {
 namespace {
     constexpr uint64_t kChatTicks = 8 * 60;
     constexpr size_t kChatLines = 5;
+}
+
+void Port::TourNote() {
+    const std::string line = typed;
+    std::string place;
+    if (line.find_first_not_of(' ') == std::string::npos || !cps2recomp::TheGame().tour ||
+        !cps2recomp::TheGame().tour(place, false)) {
+        return;
+    }
+    const std::string folder = PlayerFolder() + "stage-notes/";
+    SDL_CreateDirectory(folder.c_str());
+    int n = 1;
+    while (std::filesystem::exists(std::filesystem::u8path(folder + std::to_string(n) + ".png"))) {
+        n++;
+    }
+    const std::string picture = std::to_string(n) + ".png";
+    const bool drawn = hd2dShown && hd2d.Save(folder + picture);
+    std::ofstream notes(std::filesystem::u8path(folder + "notes.txt"), std::ios::app);
+    notes << n << " | " << place << " | " << (drawn ? picture : std::string("no picture")) << " | " << line << "\n";
+    shotSaid = notes ? "NOTE " + std::to_string(n) + " SAVED" : "NOTE NOT SAVED";
+    shotTicks = kSpeedTicks;
+    fprintf(stderr, "stage note %d: %s: %s (in %s)\n", n, place.c_str(), line.c_str(), folder.c_str());
 }
 
 void Port::Say() {

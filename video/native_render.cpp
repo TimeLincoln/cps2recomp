@@ -377,9 +377,13 @@ void Raster::LineCps1(int line, const Layers &layers, const uint8_t *videoRam, c
         m_stars.Draw(layers.stars, control, layers.starTime, rasterLine, options.side, width, pens);
     }
     const unsigned order[4] = {(control >> 6) & 3u, (control >> 8) & 3u, (control >> 10) & 3u, (control >> 12) & 3u};
+    // (markFront: the pens that cover the objects: the high ones of the screen below them, all of a screen above)
+    uint8_t front[kMaxWidth] = {};
+    bool above = false;
     for (int n = 0; n < 4; n++) {
         const unsigned layer = order[n];
         if (layer == 0) {
+            above = true;
             if (!(options.layerMask & 1)) {
                 continue;
             }
@@ -438,10 +442,15 @@ void Raster::LineCps1(int line, const Layers &layers, const uint8_t *videoRam, c
             }
             DrawScroll(static_cast<int>(layer) - 1, rasterLine, layers, videoRam, options, width, pens, priority, static_cast<uint8_t>(1u << n),
                        nullptr, belowObjects ? high : nullptr);
+            for (int x = 0; options.markFront && x < width; x++) {
+                if (priority[x] & (1u << n)) {
+                    front[x] = above || (belowObjects && high[x]);
+                }
+            }
         }
     }
     for (int x = 0; x < width; x++) {
-        out[x] = m_colours[pens[x]];
+        out[x] = m_colours[pens[x]] | (front[x] ? 0x40000000u : 0);
     }
     if (options.markObjects) {
         // (an object's pixel; and a marked scroll screen's, told by its pen's page: page n is scroll screen n's)

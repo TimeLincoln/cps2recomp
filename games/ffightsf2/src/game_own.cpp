@@ -21,9 +21,12 @@ void RegisterEndings(Game &game);
 
 namespace cps2recomp::ffight::family {
 
+void RegisterHd2d(Game &game); // (hd2d.cpp)
+
 void RegisterOwnSources(Game &game) {
     RegisterUltra();
     RegisterEndings(game);
+    RegisterHd2d(game);
 
     static const auto beforeFrame = game.beforeFrame;
     static const auto frame = game.frame;

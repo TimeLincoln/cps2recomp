@@ -24,6 +24,10 @@
 #include <cstring>
 #include <vector>
 
+namespace cps2recomp::ffight {
+void Hd2dDrawing(uint32_t object, uint32_t to); // (hd2d.cpp: the object about to be drawn)
+}
+
 namespace cps2recomp {
 
 namespace {
@@ -1425,6 +1429,7 @@ namespace {
     bool DrawObject(M68K &c) {
         static bool inside = false;
         const uint32_t object = c.a[0] & 0xFFFFFF;
+        cps2recomp::ffight::Hd2dDrawing(object, c.a[6]);
         if (inside || !Made() || !Ram8(object + kOnScreen)) {
             return false;
         }

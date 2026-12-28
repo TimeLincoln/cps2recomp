@@ -5,6 +5,7 @@
 // and the like), what to do around every frame, and their own state for save states.
 #pragma once
 
+#include "hd2d_scene.h"
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -146,6 +147,11 @@ struct Game {
     // For the port's camera (its zoom, port/zoom.h): where to look to see player `player`'s fighter (0: player 1's
     // side), in the picture's pixels; false when there is none to look at now (no fight on). Not given: no zoom.
     bool (*focus)(int player, int &x, int &y) = nullptr;
+    // For the HD-2D picture (port/hd2d.h): the scene now, when the player has it on and it is a stage that has one.
+    bool (*hd2d)(Hd2dScene &scene) = nullptr;
+    // Walking the stages to look them over (a game's stage_tour feature): false when it is off or no stage is being
+    // played; else where the view is, for a note, and with `next` the game goes on to the next area
+    bool (*tour)(std::string &place, bool next) = nullptr;
     // ... how far above the feet that place is, and how tall a fighter stands from its feet, so that the camera keeping
     // both in the picture shows them whole
     int focusLift = 44, focusTall = 120;

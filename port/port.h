@@ -21,6 +21,7 @@
 #include "art_scan.h"
 #include "side_art.h"
 #include "gpu_picture.h"
+#include "hd2d/hd2d.h"
 #include "soundtrack.h"
 #include "video_record.h"
 #include "zoom.h"
@@ -415,6 +416,9 @@ struct Port {
     // presenter draws with SDL_GPU
     GpuPicture gpuPicture;
     bool gpuWanted = false;
+    // The HD-2D picture (hd2d/hd2d.h), and whether it is what the window shows now
+    Hd2d hd2d;
+    bool hd2dShown = false;
     // (the guests' boards', whose stages the game's objects are drawn over: runtime/guest.h; their sets' graphics)
     struct GuestPicture {
         std::unique_ptr<GpuPicture> picture;
@@ -588,6 +592,9 @@ struct Port {
     uint64_t spectatorsUntil = 0;
     uint64_t chatHintUntil = 0; // (how to chat, said under the chat for a while as a match begins)
     void Say();       // (the typed line: sent, and said with the rest)
+    bool tourNoting = false; // (the stage tour's note being typed, the game stopped meanwhile)
+    bool tourWasPaused = false;
+    void TourNote();         // (the typed line: kept with where it was written and the picture)
     void HearChat();  // (the other side's lines that have come)
     bool StartOnline(std::string &error);
     // The in-game menu's Online page (issue #196): a match hosted while the game goes on as the player's own, offline
