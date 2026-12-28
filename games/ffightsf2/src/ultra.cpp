@@ -36,7 +36,7 @@ namespace {
     enum FighterField : uint32_t { kPunchCount = 0, kKickCount = 1, kKind = 2, kFighterFlags = 3, kStay = 4, kBoxes = 8, kDamages = 12, kColours = 16, kScripts = 20, kOurRows = 24, kChargeTime = 26, kStepLength = 28, kBar = 32, kMovesAt = 48 };
     enum FighterFlag : uint8_t { kThrowsForward = 1, kNoDrop = 2 };
     constexpr uint32_t kMoveSize = 28;
-    enum MoveField : uint32_t { kMoveScript = 0, kMovePath = 4, kMoveFrames = 8, kMoveGain = 10, kMoveGainsAnyway = 11, kMoveBall = 12, kMoveGrab = 16, kMoveFlags = 20, kMoveBurn = 21, kMoveWall = 22, kMoveScreen = 24 };
+    enum MoveField : uint32_t { kMoveScript = 0, kMovePath = 4, kMoveFrames = 8, kMoveGain = 10, kMoveGainsAnyway = 11, kMoveBall = 12, kMoveGrab = 16, kMoveFlags = 20, kMoveBurn = 21, kMoveWall = 22, kMoveScreen = 24, kMoveReach = kMoveWall }; // (a string's blow: how far it reaches)
     enum MoveFlag : uint8_t { kTurns = 1, kWall = 2, kDemonic = 4, kInAir = 8 };
     enum BallField : uint32_t { kBallAt = 0, kBallX = 2, kBallY = 4, kBallSpeed = 6, kBallHits = 8, kBallHold = 9, kBallLife = 10, kBallScript = 12, kBallColours = 16, kBallEverywhere = 20, kBallFall = 22 };
     enum GrabField : uint32_t { kGrabFirst = 0, kGrabLast = 2, kGrabScript = 4, kGrabPath = 8, kGrabFrames = 12, kGrabRelease = 14, kGrabFlags = 16, kGrabEvents = 18, kGrabEvent = 20 };
@@ -737,6 +737,13 @@ namespace {
             Gauge(own);
         }
         const uint8_t sub = Ram8(at + kSub);
+        if (mode == kString && sub == kStringState) { // (stepping up to a blow that does not reach, quick at first)
+            if (const int left = Ram16(own + kPush)) {
+                const int now = (left + 3) / 4;
+                SetRam16(own + kPush, static_cast<uint16_t>(left - now));
+                MoveBy(c, at, (Ram8(own + kPushWay) ? -now : now) * 16, 0);
+            }
+        }
         if (mode == kBlocking) {
             BlockFrame(c, at, own);
         } else if (mode == kIsDizzy) {
@@ -835,6 +842,36 @@ namespace {
         return true;
     }
 
+    // After a blow has landed, the next of the string may be shorter: if nobody in front is within its reach, he steps up to
+    // the nearest who is within any blow's
+    void StepUp(uint32_t player, uint32_t move) {
+        constexpr int kAnyReach = 140, kInside = 4;
+        const int reach = RomS16(move + kMoveReach);
+        if (reach <= 0 || Rom32(move + kMovePath)) { // (one that travels gets there by itself)
+            return;
+        }
+        int nearest = kAnyReach;
+        struct { uint32_t first, slots; } const pools[] = {{kEnemies, kEnemySlots}, {kBosses, kBossSlots}, {kContainers, kContainerSlots}};
+        for (const auto &pool : pools) {
+            for (uint32_t n = 0; n < pool.slots; n++) {
+                const uint32_t target = pool.first + n * kPlayerSize;
+                if (!Ram8(target + kActive) || Ram8(target + kObjState) != 2 || static_cast<int16_t>(Ram16(target + kHealth)) < 0) {
+                    continue;
+                }
+                const int depth = static_cast<int16_t>(Ram16(target + kZ) - Ram16(player + kZ));
+                const int far = static_cast<int16_t>(Ram16(target + kX) - Ram16(player + kX)) * (Ram8(player + kFacing) ? -1 : 1);
+                if (depth >= -12 && depth <= 9 && far >= -8) {
+                    nearest = std::min(nearest, far);
+                }
+            }
+        }
+        if (nearest < kAnyReach && nearest > reach) {
+            const uint32_t own = Ours(player);
+            SetRam16(own + kPush, static_cast<uint16_t>((nearest - reach + kInside) * 16));
+            SetRam8(own + kPushWay, Ram8(player + kFacing));
+        }
+    }
+
     // The next hit of a string (00BE08): each button goes up its own, six hits in all, and a button's last ends it
     bool NextHit(M68K &c) {
         const uint32_t at = c.a[6] & 0xFFFFFF, fighter = Fighter(at);
@@ -855,7 +892,29 @@ namespace {
         SetRam8(own + kHits, static_cast<uint8_t>(hits));
         SetRam8(own + kEnded, step == last);
         SetRam8(at + kKeepWindow, 1);
-        Play(c, at, (kick ? kKicks : kPunches) + step, kString);
+        // (a last blow that repeats an earlier one: any of those, each knocking down, is in the places after it)
+        const int first = kick ? kKicks : kPunches;
+        int slot = first + step;
+        const auto script = [&](int n) { return Rom32(fighter + kMovesAt + 28u * static_cast<uint32_t>(first + n)); };
+        bool again = false; // (a place before the last that only repeats an earlier one: any of the string's before the last)
+        for (int n = 0; n < step && step < last; n++) {
+            again = again || script(n) == script(step);
+        }
+        const int number = Ram8(0xFF1151) + 7 * Ram16(kFrameCount) + 5 * Ram8(0xFF1150); // (the game's own numbers)
+        if (again) {
+            slot = first + number % last;
+        } else if (step == last) {
+            int others = 0;
+            while (last + 1 + others < kKicks - kPunches && Rom32(fighter + kMovesAt + 28u * static_cast<uint32_t>(first + last + 1 + others))) {
+                others++;
+            }
+            slot += number % (others + 1);
+        }
+        Play(c, at, slot, kString);
+        SetRam16(own + kPush, 0);
+        if (hits > 1) {
+            StepUp(at, MoveOf(fighter, slot));
+        }
         Return(c);
         return true;
     }
@@ -1680,12 +1739,19 @@ namespace {
         return fighter && (Rom32(MoveOf(fighter, kSuper)) || Rom32(MoveOf(fighter, kSuper + 1)) || Rom32(MoveOf(fighter, kDemonSlot)));
     }
 
+    // A stage is on the screen with its bars: playing, walking on to the next area, a bonus stage. Not the title, the map between the
+    // stages or the ending, where a player's record can still say he is playing
+    bool OnStage() {
+        const uint16_t step = Ram16(kStep);
+        return Ram8(kInGame) && !Ram8(kDemo) && (step == 6 || step == 8 || step == 0xE);
+    }
+
     // Each player's super gauge, SF2's own where SF2 has it. What it shows goes one a frame to what is in it (USF2, 010CC4)
     void SuperGauges() {
         constexpr uint32_t kColumns = 10, kLines = 4, kAcross = 38, kTop = 26; // (player 2's so many columns further right)
         for (int n = 0; n < 2; n++) {
             const uint32_t own = Ours(Player(n));
-            const bool shown = Ram8(kInGame) && !Ram8(kDemo) && Playing(Player(n)) && HasSuper(Player(n));
+            const bool shown = OnStage() && Playing(Player(n)) && HasSuper(Player(n));
             if (!shown && !Ram8(own + kGaugeShown)) {
                 continue;
             }
@@ -1713,14 +1779,6 @@ namespace {
                         SetRam8(own + kLetters, 4);
                         SetRam16(own + kShineAt, 0);
                     }
-                }
-            }
-            const uint32_t cells = GaugePart(kGaugeCells) + 2 * kColumns * kLines * static_cast<uint32_t>(at);
-            for (uint32_t column = 0; column < kColumns; column++) {
-                for (uint32_t line = 0; line < kLines; line++) {
-                    const uint32_t from = cells + 2 * (kLines * (n ? kColumns - 1 - column : column) + line);
-                    Put(8 + column + (n ? kAcross : 0), kTop + line, shown ? static_cast<uint16_t>(RomS16(from)) : kBlankTile,
-                        static_cast<uint16_t>(shown ? 0x180 | (n ? kTurned : 0) | kBarRow : 0));
                 }
             }
         }
@@ -1852,6 +1910,62 @@ namespace {
         const uint32_t label = ClawArt() + 4 + 10 * 9 + (28 * 16 + 32) * static_cast<uint32_t>(side);
         const int x = static_cast<int16_t>(Ram16(claw + kX) - Ram16(kCamera)), y = 240 - static_cast<int16_t>(Ram16(claw + kY) - Ram16(kCameraY));
         Pixels(boxes, side, x - 12, y - 16 - 12, label, 28, label + 28 * 16);
+    }
+
+    // The gauge itself: SF2's pictures of it, ten by four of the set's 8x8 tiles, column by column, drawn over the picture: the
+    // tiles they would take on the scroll screen are a stage's own where it draws in front of the fighters (the lift of Industrial
+    // Area's floor)
+    void GaugeBoxes(std::vector<HudBox> &boxes, int side, uint32_t own) {
+        constexpr int kColumns = 10, kLines = 4, kLeft = 0, kAcross = 304, kTop = 192;
+        static GfxTable table;
+        static bool made = false;
+        if (!g_board) {
+            return;
+        }
+        const RomSet &roms = g_board->Roms();
+        if (!made) {
+            made = MakeGfxTable(roms.board, table) && table.on;
+        }
+        if (!made) {
+            return;
+        }
+        const auto colour = [](int pen) -> Rgb { // (the health bars' first colours: the builder's pens)
+            switch (pen) {
+            case 0: return {0x99, 0x99, 0x99};
+            case 1: return {0xFF, 0xFF, 0xFF};
+            case 6: return {0xFF, 0x77, 0x00};
+            case 7: return {0xFF, 0xAA, 0x00};
+            case 8: return {0x00, 0x55, 0x55};
+            default: return {0x00, 0x99, 0x99};
+            }
+        };
+        const int at = std::min<int>(Ram8(own + kGaugeAt), kFull);
+        const uint32_t cells = GaugePart(kGaugeCells) + 2 * kColumns * kLines * static_cast<uint32_t>(at);
+        for (int column = 0; column < kColumns; column++) {
+            for (int line = 0; line < kLines; line++) {
+                const uint32_t from = cells + 2 * static_cast<uint32_t>(kLines * (side ? kColumns - 1 - column : column) + line);
+                const int64_t tile = table.Map(1, static_cast<uint16_t>(RomS16(from))); // (1: scroll screen 1's)
+                if (tile < 0 || static_cast<size_t>(tile + 1) * 64 > roms.graphics.size()) {
+                    continue;
+                }
+                for (int y = 0; y < 8; y++) {
+                    const uint8_t *planes = &roms.graphics[static_cast<size_t>(tile) * 64 + 8 * static_cast<size_t>(y)];
+                    int pens[8];
+                    for (int x = 0; x < 8; x++) {
+                        const int bit = side ? x : 7 - x; // (player 2's looks the other way)
+                        pens[x] = (planes[0] >> bit & 1) | (planes[1] >> bit & 1) << 1 | (planes[2] >> bit & 1) << 2 | (planes[3] >> bit & 1) << 3;
+                    }
+                    for (int x = 0, next; x < 8; x = next) {
+                        for (next = x + 1; next < 8 && pens[next] == pens[x]; next++) {
+                        }
+                        if (pens[x] != 15) {
+                            const Rgb c = colour(pens[x]);
+                            boxes.push_back({kLeft + side * kAcross + 8 * column + x, kTop + 8 * line + y, next - x, 1, c.r, c.g, c.b, 255, false, kHudDrawn, false, static_cast<int8_t>(side)});
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // A full super gauge's letters, and the shine that runs over them every other frame, as USF2 draws them (010B20, 010A16)
@@ -1992,7 +2106,9 @@ namespace {
             const int at = Ram8(own + kSquare);
             const int wide = AcrossSquares(), column = (at % wide + across + wide) % wide, row = (at / wide + down + 2) % 2;
             if (across || down) {
-                SetRam8(own + kSquare, static_cast<uint8_t>(row * wide + column));
+                // (the health bar shows one face at a time: left and right go through them all, a row's end on to the other)
+                const int count = SquareCount(), to = !Ram8(kChoosing) && across ? (at + across + count) % count : row * wide + column;
+                SetRam8(own + kSquare, static_cast<uint8_t>(to));
                 Run(c, kMoveSound, [] {});
             }
             if (button) {
@@ -2622,7 +2738,7 @@ namespace cps2recomp::ffight::family {
 
 // What is drawn over the picture: a block that is not whole, a full super gauge's letters
 void DrawnBoxes(std::vector<HudBox> &boxes) {
-    if (!Made() || !Ram8(kInGame) || Ram8(kDemo)) {
+    if (!Made() || !OnStage()) {
         return;
     }
     for (int n = 0; n < 2; n++) {
@@ -2633,8 +2749,11 @@ void DrawnBoxes(std::vector<HudBox> &boxes) {
         if (used && Playing(Player(n))) {
             GuardBar(boxes, n, std::max(0, (kGauge - used) * kGuardWide / kGauge));
         }
-        if (Playing(Player(n)) && Ram8(Ours(Player(n)) + kGaugeShown) && Ram8(Ours(Player(n)) + kMeter) >= kFull) {
-            SuperLetters(boxes, n, Ours(Player(n)));
+        if (Playing(Player(n)) && Ram8(Ours(Player(n)) + kGaugeShown)) {
+            GaugeBoxes(boxes, n, Ours(Player(n)));
+            if (Ram8(Ours(Player(n)) + kMeter) >= kFull) {
+                SuperLetters(boxes, n, Ours(Player(n)));
+            }
         }
     }
 }

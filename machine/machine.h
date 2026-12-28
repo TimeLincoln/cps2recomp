@@ -72,6 +72,10 @@ public:
     static constexpr double kFramesPerSecond = 8000000.0 / 512 / 262;
 
     explicit Machine(const RomSet &roms);
+    // The set it was made from, for a game that draws some of its graphics itself
+    const RomSet &Roms() const {
+        return m_roms;
+    }
 
     // A second program, of another set (a game's game.cfg names it: extra_set), seen by the 68000 at `base` on: for
     // a game that runs code and reads tables of another made from the same program (the CPS-2 board leaves
