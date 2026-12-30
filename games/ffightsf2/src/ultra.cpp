@@ -25,7 +25,7 @@
 #include <vector>
 
 namespace cps2recomp::ffight {
-void Hd2dDrawing(uint32_t object, uint32_t to); // (hd2d.cpp: the object about to be drawn)
+void Hd2dDrawing(uint32_t object, uint32_t to, uint32_t list); // (hd2d.cpp: the object about to be drawn)
 }
 
 namespace cps2recomp {
@@ -120,6 +120,8 @@ namespace {
         kStandFrame = 0x68, // word: how long he has been standing there
         kRoom = 0x6A,       // word (the first player's): the square his cursor stands out over, from 1
         kAirThrow = 0x6C,   // byte: frames until what he throws in the air leaves his hands
+        kTapLeft = 0x6D, kTapRight = 0x6E, // bytes: frames a tap that way still parries
+        kTapRest = 0x6F,                   // byte: ... and until another tap counts
         kRowColours = 0x70, // long: the colours his row was last given
         kDark = 0x7D,     // byte (the first player's): the colours are put aside for it
         kBurning = 0x7E,  // byte (the first player's): what burns now
@@ -876,6 +878,12 @@ namespace {
         }
     }
 
+    // Which way he is asking to turn: the way held, if it is not the way he faces
+    bool AsksToTurn(uint32_t player) {
+        const uint16_t held = Ram16(Ours(player) + kHeld);
+        return held & (Ram8(player + kFacing) ? kRight : kLeft);
+    }
+
     // The next hit of a string (00BE08): each button goes up its own, six hits in all, and a button's last ends it
     bool NextHit(M68K &c) {
         const uint32_t at = c.a[6] & 0xFFFFFF, fighter = Fighter(at);
@@ -887,6 +895,9 @@ namespace {
             for (const uint32_t field : {kPunchStep, kKickStep, kHits, kEnded}) {
                 SetRam8(own + field, 0);
             }
+        }
+        if (!Ram8(kDemo) && AsksToTurn(at)) { // (each blow goes the way held)
+            SetRam8(at + kFacing, Ram8(at + kFacing) ^ 1);
         }
         const bool kick = !Ram8(kDemo) && (Ram16(own + kPressed) & kKickButton);
         const uint32_t steps = own + (kick ? kKickStep : kPunchStep);
@@ -1044,6 +1055,11 @@ namespace {
         }
         const uint32_t own = Ours(at), path = Ram32(own + kPath), grab = Ram32(own + kGrab);
         const int frame = Ram16(own + kFrame), frames = Ram16(own + kPathFrames);
+        // (a string's blow is out, and the other way is held: he turns, and the arm still takes its time coming back.
+        // A blow that travels keeps the way it went)
+        if (Ram8(own + kMode) == kString && !path && static_cast<int8_t>(Ram8(at + 0x29)) > 0 && !Ram8(kDemo) && AsksToTurn(at)) {
+            SetRam8(at + kFacing, Ram8(at + kFacing) ^ 1);
+        }
         if (!path) {
             return false;
         }
@@ -1134,6 +1150,47 @@ namespace {
         return true;
     }
 
+    // --- the parry ---
+    // A tap toward what strikes, just before it lands (Third Strike's: ten frames to land in, and a tap that met
+    // nothing is followed by 23 frames in which another does not count): no harm, and the attacker is left reeling
+    constexpr int kParryWindow = 10, kParryRest = 23, kParryPause = 6, kParriedPause = 32;
+    void ParryTaps(uint32_t own, uint16_t pressed) {
+        for (const uint32_t left : {uint32_t(kTapLeft), uint32_t(kTapRight), uint32_t(kTapRest)}) {
+            if (const uint8_t n = Ram8(own + left)) {
+                SetRam8(own + left, n - 1);
+            }
+        }
+        if ((pressed & (kLeft | kRight)) && !Ram8(own + kTapRest)) {
+            SetRam8(own + (pressed & kLeft ? kTapLeft : kTapRight), kParryWindow);
+            SetRam8(own + kTapRest, kParryRest);
+        }
+    }
+    bool Parried(M68K &c, uint32_t at, uint32_t by, bool fromRight) {
+        const uint32_t own = Ours(at);
+        const uint8_t sub = Ram8(at + kSub);
+        if (!Ram8(own + (fromRight ? kTapRight : kTapLeft)) || !(sub == kIdle || sub == kWalk || sub == kStop) || !OnGround(at)) {
+            return false;
+        }
+        SetRam8(own + kTapLeft, 0); // (the next blow may be parried too, with a tap of its own)
+        SetRam8(own + kTapRight, 0);
+        SetRam8(own + kTapRest, 0);
+        SetRam8(at + kFacing, fromRight ? 0 : 1);
+        SetRam16(at + kAttacker, static_cast<uint16_t>(by)); // (this blow has landed: it does not look again)
+        SetRam8(at + 0x16, Ram8(by + kAttackBox));
+        SetRam8(at + kHitPause, kParryPause);
+        SetRam8(by + 0x68, Ram8(by + 0x68) | 1);
+        if (Ram8(by + kClass) != 6) { // (a body: made to reel as a punch makes it, 007330, with nothing taken off)
+            SetRam16(by + 0x1A, static_cast<uint16_t>(Ram16(by + kHealth) + 1)); // (what it was a frame ago)
+            SetRam16(by + 0x3C, static_cast<uint16_t>(at));
+            SetRam8(by + kHurtWay, Ram8(at + kFacing));
+            SetRam8(by + 0x3F, 0);
+            SetRam8(by + kHitPause, kParriedPause);
+        }
+        Run(c, kBlockSpark, [] {});
+        Return(c);
+        return true;
+    }
+
     // Something's attack has reached a player (00753A on: A1 whose, A2 its box, A3 the player): blocked, or not
     bool PlayerStruck(M68K &c) {
         const uint32_t at = c.a[3] & 0xFFFFFF, by = c.a[1] & 0xFFFFFF, box = c.a[2] & 0xFFFFFF;
@@ -1144,14 +1201,18 @@ namespace {
             ClawStruck(c, at);
             return false;
         };
+        const uint8_t whose = Ram8(by + kClass), kind = Rom8(box + 0xB) & 0x7F;
+        const bool fromRight = static_cast<int16_t>(Ram16(by + kX)) >= static_cast<int16_t>(Ram16(at + kX));
+        const bool foe = (whose == 2 || whose == 4 || whose == 6) && kind != 8; // (fire and what the stage does go through)
+        if (foe && !Ram8(kDemo) && Parried(c, at, by, fromRight)) {
+            return true;
+        }
         if (!Blocking(at)) {
             return taken();
         }
-        const uint8_t whose = Ram8(by + kClass), kind = Rom8(box + 0xB) & 0x7F;
-        if ((whose != 2 && whose != 4 && whose != 6) || kind == 8) { // (fire and what the stage does go through)
+        if (!foe) {
             return false;
         }
-        const bool fromRight = static_cast<int16_t>(Ram16(by + kX)) >= static_cast<int16_t>(Ram16(at + kX));
         if (fromRight == (Ram8(at + kFacing) != 0)) {
             return taken(); // from behind
         }
@@ -1429,7 +1490,7 @@ namespace {
     bool DrawObject(M68K &c) {
         static bool inside = false;
         const uint32_t object = c.a[0] & 0xFFFFFF;
-        cps2recomp::ffight::Hd2dDrawing(object, c.a[6]);
+        cps2recomp::ffight::Hd2dDrawing(object, c.a[6], c.a[3]);
         if (inside || !Made() || !Ram8(object + kOnScreen)) {
             return false;
         }
@@ -2612,6 +2673,10 @@ static bool NoStory(M68K &c) {
 bool UltraMade() {
     return Made();
 }
+bool UltraScreenTaken() {
+    return UltraMade() && Ram8(kOurs + kDark) != 0;
+}
+
 int UltraEnding(int player) {
     // (by the set's own order, the Super Final Fighter ROM builder: Ryu, Ken, Chun-Li, Guile, E. Honda, Blanka, Zangief, Dhalsim, T. Hawk, Fei Long,
     // Cammy, Dee Jay, Balrog, Vega, Sagat, M. Bison, Akuma; Evil Ryu, Violent Ken and Shin Akuma have Ryu's, Ken's and Akuma's;
@@ -2659,6 +2724,7 @@ void UltraBeforeFrame(Machine &machine) {
         const uint16_t was = Ram16(own + kHeld), now = machine.players[n];
         SetRam16(own + kHeld, now);
         SetRam16(own + kPressed, now & ~was);
+        ParryTaps(own, now & ~was);
         machine.players[n] = static_cast<uint16_t>((now & ~(kPunch1 | kPunch2 | kPunch3 | kKick1 | kKick2 | kKick3)) |
                                                    (now & kPunchButton ? kBoardAttack : 0) | (now & kJumpButton ? kBoardJump : 0));
     }

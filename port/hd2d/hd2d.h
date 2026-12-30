@@ -6,6 +6,7 @@
 #pragma once
 
 #include "../../runtime/hd2d_scene.h"
+#include "mesh.h"
 
 #include <SDL3/SDL.h>
 
@@ -22,7 +23,7 @@ namespace port {
 
 class Hd2d {
 public:
-    static constexpr int kScale = 4, kWidth = 384 * kScale, kHeight = 224 * kScale;
+    static constexpr int kScale = 4, kWidth = 384 * kScale, kHeight = 288 * kScale; // (4:3)
     ~Hd2d() {
         Close();
     }
@@ -70,11 +71,16 @@ private:
         float view[4], orbit[4], sun[4], camera[4], fighter[kFighters][4], place[kFighters][4], air[4], band[kBands][4], lamp[kLamps][4], hue[kLamps][4], side[8][4], lean[4];
     };
     SDL_GPUDevice *m_device = nullptr;
-    SDL_GPUGraphicsPipeline *m_pipeline = nullptr;
-    SDL_GPUSampler *m_sampler = nullptr;
-    SDL_GPUTexture *m_sky = nullptr, *m_street = nullptr, *m_actors = nullptr, *m_panel = nullptr, *m_cuts = nullptr, *m_target = nullptr;
+    Mesh m_mesh;
+    Mesh::Shown m_shown;
+    std::vector<Mesh::Figure> m_figures;
+    std::vector<Mesh::Lamp> m_lampList;
+    std::vector<Mesh::Change> m_changes; // (the stage's pixels the game has changed)
+    std::vector<uint32_t> m_restPixels;
+    SDL_GPUTexture *m_actors = nullptr, *m_panel = nullptr, *m_rest = nullptr, *m_target = nullptr;
     SDL_GPUTransferBuffer *m_upload = nullptr;
     std::vector<uint32_t> m_cutPixels, m_skyPixels, m_streetPixels, m_actorPixels, m_panelPixels, m_drawn;
+    std::vector<uint32_t> m_readouts; // (the last frame's, for Save)
     Uniforms m_uniforms = {};
     bool m_exporting = false;
     int m_viewCamera = 0, m_left = 0, m_right = 0, m_place = 0; // (while exporting)

@@ -177,9 +177,9 @@ void Raster::DrawScroll(int which, int rasterLine, const Layers &layers, const u
         }
         uint32_t code = Word(&map[index * 4]);
         uint16_t attr = Word(&map[index * 4 + 2]);
-        if (options.tile && (out < ownLeft || out + size > ownRight)) {
+        if (options.tile && (options.tileAll || out < ownLeft || out + size > ownRight)) {
             // (beyond the board's own columns the game's sources may know better than the map)
-            uint16_t itsCode = 0, itsAttr = 0;
+            uint16_t itsCode = static_cast<uint16_t>(code), itsAttr = attr; // (the map's, to go by)
             if (options.tile(which, static_cast<int>(column), static_cast<int>(row), out, itsCode, itsAttr)) {
                 code = itsCode;
                 attr = itsAttr;

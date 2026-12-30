@@ -7,7 +7,7 @@
 <style>
   body { margin: 0; background: #111; color: #ddd; font: 14px sans-serif; }
   #bar { padding: 8px; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
-  canvas { display: block; width: 100vw; image-rendering: pixelated; cursor: crosshair; }
+  canvas { display: block; width: min(100vw, calc((100vh - 110px) * 4 / 3)); margin: 0 auto; image-rendering: pixelated; cursor: crosshair; }
   #info { padding: 0 8px 8px; white-space: pre-wrap; }
   fieldset { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; padding: 2px 8px 5px; border: 1px solid #444; border-radius: 6px; }
   legend { color: #999; font-size: 11px; padding: 0 4px; }
@@ -33,9 +33,9 @@
     <label><input type="checkbox" id="lines"> outline surfaces</label>
   </fieldset>
 </div>
-<canvas id="view" width="1600" height="750"></canvas>
+<canvas id="view" width="1600" height="1200"></canvas>
 <div id="info">Drag to scroll. Click a standing piece to select it, then: up/down = farther/nearer, left/right = move it,
-[ and ] = smaller/larger, K = faces the camera / fixed like a wall / lies on the floor. A/D/W/S walk Ryu; the two back ↔ front sliders set how deep each fighter stands.</div>
+[ and ] = smaller/larger, K = faces the camera / fixed like a wall / lies on the floor. A/D/W/S walk Ryu and J/L move the other fighter, as far as the game's screen goes (the camera follows them); the two back ↔ front sliders set how deep each fighter stands.</div>
 <script>window.AREAS = [];</script>
 <script src="area_0_0.js"></script>
 <script src="area_0_1.js"></script>
@@ -63,7 +63,10 @@
 <script src="stand.js"></script>   <!-- (the two stand-ins' pictures, made from the games' art: this computer only) -->
 <script>
 "use strict";
-const W = 384, HALF = 320;              // the board's screen; half the width shown (wider than the board)
+const W = 384, HALF = 320;              // the board's screen; half the width a painted thing's camera sees (range())
+// The picture, 4:3. The front of the walkable floor is drawn PERSPECTIVE times the back wall's size, and the board's screen
+// fills the picture's width there: VIEW is half the wall's columns that shows (ROWS: half the rows)
+const PERSPECTIVE = 1.25, VIEW = W * PERSPECTIVE / 2, ROWS = VIEW * 3 / 4;
 const $ = id => document.getElementById(id);
 const gl = $('view').getContext('webgl2', {antialias: false, preserveDrawingBuffer: true, stencil: true});
 
@@ -76,7 +79,10 @@ const gl = $('view').getContext('webgl2', {antialias: false, preserveDrawingBuff
 // the column where it is full size (the pole the fence comes to), `ground` the line the plane's vanishing point is put on
 // (the sidewalk's top): the whole plane, painted fence and all, is let down towards it.
 const LEVEL = {
-  '0_0': {shear: 2, start: 96, fence: {vp: [66, 110], from: 96, bay: [129.9, 146.4], last: 97.4, lines: [0, 112]},
+  // `roof`: the tops the art does not have, over the columns of its buildings (first and last): `rise` rows more of the
+  // light bricks from `brick` (a clean patch 16 x 16) on the wall's own courses, and the stone cap a side wall has (`cap`
+  // repeated, `end` at each end)
+  '0_0': {roof: {runs: [[336, 767], [848, 1167]], rise: 16, brick: [436, 0], cap: [768, 48, 10, 7], end: [774, 48, 11, 12]}, shear: 2, start: 96, fence: {vp: [66, 110], from: 96, bay: [129.9, 146.4], last: 97.4, lines: [0, 112]},
           under: {art: [96, 176], lines: [110, 154], count: 5}},
   '0_1': {shear: 0, painted: true, ref: 1920},
   '0_2': {shear: 2, shearFrom: 2420},                // (the street's paving is straightened)
@@ -98,15 +104,24 @@ void main() {
   float c = cos(cam.y), s = sin(cam.y), dz = z - cam.w;
   float xr = x * c - dz * s, zr = x * s + dz * c + cam.w;      // swung about the middle of the back wall
   float y = at.y - eye.x * (1.0 - zr / cam.w) - eye.y * zr / cam.w; // eye: the floor stretched from the wall's line; all moved up
-  float sx = xr * cam.w / ${HALF}.0, sy = -(y * cam.w + (cam.z - ${H / 2}.0) * zr) / ${(HALF * 750 / 1600).toFixed(2)};
+  float sx = xr * cam.w / ${VIEW}.0, sy = -(y * cam.w + (cam.z - ${H / 2}.0) * zr) / ${ROWS}.0;
   gl_Position = vec4(sx, sy, (zr - cam.w) / (cam.w * 40.0) * zr, zr);
 }`;
 const FS = `#version 300 es
 precision highp float;
 in vec3 world; in vec2 uv; out vec4 colour;
-uniform sampler2D art_; uniform int mode; uniform vec2 cut;
+uniform sampler2D art_; uniform int mode; uniform vec2 cut, ends;
+uniform vec4 shutL, shutR;   // a room's end walls in the world: column and depth of each one's two ends (all 0: none)
+float shutAt(vec4 s) { return mix(s.x, s.z, clamp((world.z - s.y) / (s.w - s.y), 0.0, 1.0)); }
 uniform float origin, width, top, tall, wall, horizon, deep, ref, shear, shearFrom, shearTo, shearAt, shearTill, tint; uniform vec2 shearEase; uniform vec4 fence, cam; uniform vec3 posts; uniform int doors; uniform int over; uniform vec4 doorAt[4], doorIs[4], doorFloor[4]; uniform vec3 doorBend[4]; uniform vec3 carpet[4];       // carpet: its end's column at the front, its far line, its column there // at: left edge, side's end, right edge, far line. is: swing, foot's near line. floor: each side's column and width
 void main() {
+  // nothing is drawn past the columns the game's camera can show (it goes past them in the scripted entrances). What is
+  // farther than the wall is cut where it stands on the picture, not by its own column
+  float seen = world.z > cam.w ? cam.x + (world.x - cam.x) * cam.w / world.z : world.x;
+  if (seen < ends.x || seen > ends.y) discard;
+  if (abs(seen - cam.x) > 192.0) discard;   // (nor past the game's screen, 384 columns)
+  if (shutL.y > 0.0 && world.x < shutAt(shutL) - 0.75) discard;   // (outside a room's end walls: black)
+  if (shutR.y > 0.0 && world.x > shutAt(shutR) + 0.75) discard;
   if (world.x < cut.x || world.x > cut.y) discard;   // (past the section's ends: only the far layer)
   vec2 p = uv;
   if (mode == 1) {        // the floor laid flat: the art's column is the world's
@@ -283,6 +298,29 @@ function fill(from, to, w, h, gap, bad, part = () => 0) {
 }
 
 // the art with what is marked taken out, the gaps filled from beside them; and each marked piece by itself
+// The buildings' tops: rows -(rise + 6) to -1 of the art, in the area's columns. A course of bricks is 8 rows and sits 8
+// columns over from the one below; a brick is 16 columns
+function roofOf(art) {
+  const {runs, rise, brick, cap, end} = level.roof, w = area.width, tall = rise + 6, out = new ImageData(w, tall);
+  const put = (column, row, sx, sy) => {                // one pixel of the art, at a column and a row above its top
+    const x = column - area.origin, y = row + tall, from = (sy * w + sx - area.origin) * 4;
+    if (x >= 0 && x < w && y >= 0 && y < tall && art[from + 3]) out.data.set(art.subarray(from, from + 4), (y * w + x) * 4);
+  };
+  const piece = ([sx, sy, pw, ph], column, row, flip, most = pw) => {
+    for (let y = 0; y < ph; y++) for (let x = 0; x < Math.min(pw, most); x++) put(column + x, row + y, flip ? sx + pw - 1 - x : sx + x, sy + y);
+  };
+  for (const [a, b] of runs) {
+    for (let row = -rise; row < 0; row++) {
+      const up = Math.ceil(-row / 8);
+      for (let c = a; c <= b; c++) put(c, row, brick[0] + (((c + 8 * up - brick[0]) % 16) + 16) % 16, brick[1] + row + 8 * up);
+    }
+    for (let c = a; c <= b; c += cap[2]) piece(cap, c, -tall, false, b + 1 - c);
+    piece(end, b - 3, -tall, false);
+    piece(end, a - end[2] + 4, -tall, true);
+  }
+  return out;
+}
+
 async function split() {
   // the cage is one screen: the far layer is its roof, lamps, crowd and floor, and its art only the fences (the two are
   // pasted together for the editor; here each is drawn once)
@@ -673,12 +711,15 @@ async function loadNow(index) {
     const main = Object.keys(long).sort((a, b) => long[b] - long[a])[0];
     geometry.wall = main ? Math.max(geometry.horizon + 8, +main) : geometry.back;
   }
+  // the horizon that draws the front of the walkable floor PERSPECTIVE times the wall's size
+  geometry.horizon = (frontLine() - PERSPECTIVE * geometry.wall) / (1 - PERSPECTIVE);
   textures = {sky, flat};
   await split();
+  if (level.roof) textures.roof = texture(roofOf(pixels(await artOf(area)).data));
   const inside = q => q.x1 > (level.from || -1e9) && q.x0 < (level.to || 1e9);   // (nothing from past the section's ends)
   pieces = pieces.filter(inside), planes = planes.filter(q => q.of || inside(q));
   for (const t of old) if (t !== flat) gl.deleteTexture(t);
-  if (!same) stand = {x: (level.from || level.start || area.left) + 150, line: 212}, foe = {x: stand.x + 90, line: 184};   // (near and far, to show the sizes)
+  if (!same) screenAt = null, stand = {x: (level.from || level.start || area.left) + 150, line: 212}, foe = {x: stand.x + 90, line: 184};   // (near and far, to show the sizes)
   selected = null; place();
   asLoaded = localStorage.getItem('marks:' + area.name);
   document.querySelector('#bar a').textContent = `open the pixel editor (${BUILD}, ${pieces.length} pieces)`;
@@ -687,6 +728,26 @@ async function loadNow(index) {
 const depth = line => geometry.deep * (geometry.wall - geometry.horizon) / (line - geometry.horizon); // of the floor's line
 const wallAt = x => Math.max(geometry.horizon + 8, Math.min(H - 8, lineAt(marks.line, x)));         // the wall's line at a column
 const floorY = () => geometry.wall - geometry.horizon;                                                // below the horizon
+// the line most of the section's floor ends on at the front, and the columns its camera can show
+const frontLine = () => {
+  const map = typeof LIMITS !== 'undefined' && LIMITS[area.name], seen = {};
+  if (map) map.near.forEach((n, c) => { if (map.far[c] > 0 && n >= map.far[c]) seen[n] = (seen[n] || 0) + 1; });
+  return +Object.keys(seen).sort((a, b) => seen[b] - seen[a])[0] || 223;
+};
+// The walls that close a section's end, where nothing beyond them is part of the scene (the others are open: the
+// first alley's corner, the stairs out of the basement, the lift's platform)
+const OPEN_ENDS = ['0_0', '0_2', '3_1'];
+function shutWalls(on) {
+  const [first, last] = CAMERA[area.name];
+  for (const [name, at] of [['shutL', q => q.x0 <= first + 4], ['shutR', q => q.x1 >= last - 4]]) {
+    const ends = !on || OPEN_ENDS.includes(area.name) ? [] : planes.filter(at).flatMap(q => [q.feet[0], q.feet[q.feet.length - 1]].map(([x, line]) => {
+      const z = depth(Math.max(line, geometry.horizon + 8));
+      return [q.from + (x - q.from) * z / geometry.deep, z];
+    })).sort((a, b) => a[1] - b[1]);
+    gl.uniform4f(U(name), ...(ends.length ? [...ends[0], ...ends[ends.length - 1]] : [0, 0, 0, 0]));
+  }
+}
+const ENDS = () => level.painted ? [-1e9, 1e9] : [CAMERA[area.name][0], Math.min(CAMERA[area.name][1], area.right)];
 
 // a standing piece: at its foot line's depth, drawn there at the art's own size, on the floor at its own column
 const swing = () => $('turn').value / 300;
@@ -830,7 +891,20 @@ function draw(vertices, tex, mode, tint = 0) {
   gl.colorMask(true, true, true, true); gl.depthMask(writes);
 }
 
-let camera = 0;
+// The game's camera, previewed: the picture is centred on the board's screen (384 columns), which fills its width at the
+// front of the floor, so nobody on the screen leaves the picture
+let camera = 0, screenAt = null;
+const travel = () => { const [first, last] = CAMERA[area.name]; return [first + W / 2, Math.max(first + W / 2, last - W / 2)]; };
+function follow() {
+  const [s0, s1] = travel(), screen = s0 + (s1 - s0) * $('pos').value / 1000;
+  for (const who of [stand, foe]) {                      // (they go along with the screen, and stay on it)
+    if (screenAt !== null) who.x += screen - screenAt;
+    who.x = Math.min(screen + W / 2 - 16, Math.max(screen - W / 2 + 16, who.x));
+    within(who, true);
+  }
+  screenAt = screen;
+  return screen;
+}
 function range() {
   // (nothing past either end is shown, but where pavement is carried on before the start)
   const lo = level.from ? level.from + HALF : (level.start || area.left) + (level.under ? W / 2 : HALF), hi = level.to - HALF;
@@ -841,15 +915,15 @@ function range() {
 }
 function place() {
   if (!area || !textures.wall) return;
-  const [lo, hi] = range(); camera = lo + (hi - lo) * $('pos').value / 1000;
+  if (window.AT === undefined) camera = follow(); else camera = window.AT;      // (AT, FOOT: bake.js's)
   anchor();
   const {wall, horizon, deep} = geometry, turn = swing();
-  gl.viewport(0, 0, 1600, 750); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-  const along = Math.max(camera - 100 - stand.x, 0) + Math.min(camera + 30 - stand.x, 0); stand.x += along; foe.x += along;
+  gl.viewport(0, 0, 1600, 1200); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
   within(stand, true); within(foe, true);
   for (const [id, who] of [['mine', stand], ['theirs', foe]]) { const [back, front] = room(who.x) || [wallAt(who.x) + 1, H - 2]; $(id).value = (who.line - back) / Math.max(1, front - back) * 100; }
   $('stretchOut').value = $('stretch').value + '%'; $('bigOut').value = $('big').value + '% (back ' + (200 - $('big').value) + '%)';
-  gl.uniform4f(U('cam'), camera, turn, horizon, deep); gl.uniform2f(U('eye'), lowered(), lifted());
+  gl.uniform4f(U('cam'), camera, turn, horizon, deep); gl.uniform2f(U('eye'), lowered(), lifted()); gl.uniform2f(U('ends'), ...ENDS());
+  shutWalls(true);
   gl.uniform1f(U('wall'), wall); gl.uniform1f(U('horizon'), horizon); gl.uniform1f(U('deep'), deep);
   gl.uniform1f(U('ref'), level.ref || camera); gl.uniform1f(U('shear'), level.shear || 0); gl.uniform1f(U('shearAt'), level.shearAt || wall); gl.uniform1f(U('shearTill'), level.shearTill || 1e9); gl.uniform1f(U('shearFrom'), level.shearFrom || -1e9); gl.uniform1f(U('shearTo'), level.shearTo || 1e9);
   gl.uniform2f(U('shearEase'), level.shearEase || (level.shearFrom ? 240 : 1e-3), level.shearEaseTo || 1e-3);
@@ -866,7 +940,8 @@ function place() {
   for (let n = round - 8; n <= round + 8; n++) {
     const x = base + n * W, k = F / deep;
     // (and as high as to meet the floor where its art has it, as the camera sees it unturned)
-    const down = area.name === '2_1' ? lowered() * (1 / k - deep / depth(geometry.back)) : 0;
+    // (the floor made taller does not lift it: it stays at the art's own rows, as the wall does; the cage's meets its floor)
+    const down = area.name === '2_1' ? lowered() * (1 - deep / depth(geometry.back)) : lowered() * (1 / k - 1);
     const X = c => camera + (x + c - W / 2 - camera) * k, Y = y => (y - horizon + down) * k;
     const v = (c, y, from = y) => [X(c), Y(y), F, c, from];
     // the city is drawn down to line 143 (under it is filler the game never shows): its fronts go on down from there
@@ -877,6 +952,7 @@ function place() {
   gl.uniform1f(U('origin'), 0); gl.uniform1f(U('width'), W);
   gl.uniform2f(U('cut'), -1e9, 1e9);
   if (!level.painted) draw(sky, textures.sky, 0);
+  const roofed = level.roof && textures.roof;
   if (!level.painted) gl.uniform2f(U('cut'), level.from || -1e9, level.to || 1e9);   // (a painted room's far wall spreads past its ends)
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
   // (a room's walls are painted converging on its middle, so they are all seen from there)
@@ -896,6 +972,13 @@ function place() {
   }
   gl.colorMask(true, true, true, true);
   gl.uniform1f(U('ref'), level.ref || camera);
+  if (roofed) {                                         // (on the wall's plane, above the art's top)
+    const tall = level.roof.rise + 6, l = area.origin, r = l + area.width;
+    const v = (x, row) => [x, row - horizon, deep, x, row];
+    gl.uniform1f(U('origin'), l); gl.uniform1f(U('width'), area.width); gl.uniform1f(U('top'), -tall); gl.uniform1f(U('tall'), tall);
+    draw([v(l, -tall), v(r, -tall), v(r, 0), v(l, -tall), v(r, 0), v(l, 0)].flat(), textures.roof, 0);
+    gl.uniform1f(U('top'), 0); gl.uniform1f(U('tall'), H);
+  }
 
   gl.uniform1f(U('origin'), area.origin); gl.uniform1f(U('width'), area.width);
   const left = level.start || area.left, right = area.right;
@@ -931,9 +1014,9 @@ function place() {
   const scissor = (a, b) => {                          // (a room's wall stops at its side walls' ends)
     const end = x => { const q = planes.find(q => x >= q.x0 - 2 && x <= q.x1 + 2), z = depth(q ? lineAt(q.feet, x) : geometry.wall),
                               from = framed((s0 + s1) / 2), at = from + (x - from) * z / deep - camera, dz = z - deep, t = Math.sin(turn), c = Math.cos(turn);
-                       return 800 + (at * c - dz * t) * deep / (at * t + dz * c + deep) * 1600 / (2 * HALF); };
+                       return 800 + (at * c - dz * t) * deep / (at * t + dz * c + deep) * 1600 / (2 * VIEW); };
     const l = Math.max(0, Math.round(end(a))), r = Math.min(1600, Math.round(end(b)));
-    gl.enable(gl.SCISSOR_TEST); gl.scissor(l, 0, Math.max(0, r - l), 750);
+    gl.enable(gl.SCISSOR_TEST); gl.scissor(l, 0, Math.max(0, r - l), 1200);
   };
   // (under a side wall the floor's line is that wall's foot, so the back wall lies on the same surface, a hair before it or
   // behind: it gives way, by a few units of depth)
@@ -1118,6 +1201,7 @@ function place() {
   }
   // (by what their feet say, farthest first: their depth is no longer where they stand, so that cannot order them)
   const standing = keep => { gl.depthFunc(gl.ALWAYS); for (const p of [...pieces].sort((a, b) => a.foot - b.foot).filter(keep)) {
+    window.FOOT = p.foot;
     gl.uniform1f(U('origin'), p.x0); gl.uniform1f(U('width'), p.x1 - p.x0); gl.uniform1f(U('top'), p.y0); gl.uniform1f(U('tall'), p.y1 - p.y0);
     if (area.name === '2_1' && p.foot === H) {       // (the cage's front fence, on across the view: whole screens of it)
       const v = cardOf(p), u = [], at = [];
@@ -1134,7 +1218,7 @@ function place() {
       const l = corner(Math.min(...u)), r = corner(Math.max(...u)), step = [0, 1, 2].map(k => (v[r + k] - v[l + k]) * 512 / (p.x1 - p.x0));      // (four of its repeats)
       draw(v.map((x, i) => i % 5 < 3 ? x - step[i % 5] : x), p.tex, 0); draw(v, p.tex, 0);
     } else draw(held() && p.y1 === H && p.x1 <= HALL[1] ? column(p) : cardOf(p), p.tex, 0, p === selected ? 0.45 : 0);
-  } };
+  } window.FOOT = null; };
   gl.uniform1f(U('top'), 0); gl.uniform1f(U('tall'), H);
   if (textures.arch) { const v = []; slab(v, HALL[0], HALL[1], 0, ARCH, 0, ARCH); draw(v, textures.arch, 0); }
   // two stand-in figures (you, and an opponent): their size goes in a straight line with depth, the sprite's own halfway
@@ -1152,8 +1236,10 @@ function place() {
     const [x0, y0, x1, y1] = [one.x, one.y, one.x + one.w, one.y + one.h];
     gl.uniform1f(U('origin'), 0); gl.uniform1f(U('width'), one.w); gl.uniform1f(U('top'), 0); gl.uniform1f(U('tall'), one.h);
     figureNow = true;
+    shutWalls(false);   // (someone coming in from outside is seen)
     draw([v(x0, y0, 0, 0), v(x1, y0, one.w, 0), v(x1, y1, one.w, one.h), v(x0, y0, 0, 0), v(x1, y1, one.w, one.h), v(x0, y1, 0, one.h)].flat(), one.tex, 0);
     figureNow = false;
+    shutWalls(true);
   };
   const other = foe;
   // the things standing and the figures, farthest first, each figure after what stands behind its own feet
@@ -1166,39 +1252,29 @@ function place() {
   for (const [who, one] of [[stand, standIn.me], [other, standIn.foe]].sort((a, b) => a[0].line - b[0].line)) { among(who.line); if (one) figure(who, one); }
   among(Infinity);
   gl.depthFunc(gl.LEQUAL);
-  // the game's screen ends at the art's foot: nothing below it (the view shows rows H / 2 - 150 to H / 2 + 150)
+  // the game's screen ends at the art's foot: nothing below it (the view shows rows H / 2 - ROWS to H / 2 + ROWS)
   const foot = H + (H - FRONT_LINE) * stretched();                              // (that foot's row, the floor made taller)
-  gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1600, Math.max(0, Math.round((H / 2 + 150 - foot) * 2.5))); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
-  // a section narrower than the view shows only itself: there is no art beside it (its own screen repeated would stand
-  // there, mirrored against itself). The edges are its own two ends at the back wall, as the camera sees them
-  const [first, last] = CAMERA[area.name];
-  if (!level.painted && last - first < 2 * HALF) {
-    const z = depth(geometry.back), dz = z - deep, t = Math.sin(turn), c = Math.cos(turn);
-    const edge = x => { const at = (x - camera) * z / deep; return Math.min(1600, Math.max(0, Math.round(800 + (at * c - dz * t) * deep / (at * t + dz * c + deep) * 1600 / (2 * HALF)))); };
-    gl.enable(gl.SCISSOR_TEST);
-    for (const [l, r] of [[0, edge(first)], [edge(last), 1600]]) { gl.scissor(l, 0, Math.max(0, r - l), 750); gl.clear(gl.COLOR_BUFFER_BIT); }
-    gl.disable(gl.SCISSOR_TEST);
-  }
+  gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1600, Math.max(0, Math.round((H / 2 + ROWS - foot) * 1600 / (2 * VIEW)))); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
 }
 
 // where a piece is on the picture (at rest), for clicking
 function onScreen(p) {
   const v = cardOf(p);
-  const scale = 1600 / (2 * HALF), D = geometry.deep, c = Math.cos(swing()), t = Math.sin(swing());
+  const scale = 1600 / (2 * VIEW), D = geometry.deep, c = Math.cos(swing()), t = Math.sin(swing());
   const seen = i => {                                   // the shader's own projection
     const x = v[i] - camera, dz = v[i + 2] - D, z = x * t + dz * c + D, y = v[i + 1] - lowered() * (1 - z / D) - lifted() * z / D;
-    return [800 + (x * c - dz * t) * D / z * scale, 375 + (y * D / z + geometry.horizon - H / 2) * scale];
+    return [800 + (x * c - dz * t) * D / z * scale, 600 + (y * D / z + geometry.horizon - H / 2) * scale];
   };
   return [...seen(0), ...seen(10)];
 }
 let drag = null;
-const canvas = $('view'), at = e => [e.offsetX * 1600 / canvas.clientWidth, e.offsetY * 750 / canvas.clientHeight];
+const canvas = $('view'), at = e => [e.offsetX * 1600 / canvas.clientWidth, e.offsetY * 1200 / canvas.clientHeight];
 canvas.onpointerdown = e => { drag = {x: at(e)[0], pos: +$('pos').value, moved: false}; canvas.setPointerCapture(e.pointerId); };
 canvas.onpointermove = e => {
   if (!drag) return;
-  const dx = at(e)[0] - drag.x, [lo, hi] = range();
+  const dx = at(e)[0] - drag.x, [lo, hi] = travel();
   if (Math.abs(dx) > 4) drag.moved = true;
-  if (drag.moved) { $('pos').value = drag.pos - dx / 2.5 / Math.max(1, hi - lo) * 1000; place(); }
+  if (drag.moved) { $('pos').value = drag.pos - dx * 2 * VIEW / 1600 / Math.max(1, hi - lo) * 1000; place(); }
 };
 canvas.onpointerup = e => {
   if (drag && !drag.moved) {
@@ -1215,8 +1291,9 @@ function keep() {
   $('info').textContent = `columns ${selected.x0}-${selected.x1}: line ${selected.foot}, moved ${selected.move}, size ${selected.size.toFixed(2)}`;
 }
 addEventListener('keydown', e => {
-  const walk = {a: [-4, 0], d: [4, 0], w: [0, -2], s: [0, 2]}[e.key];
+  const walk = {a: [-4, 0], d: [4, 0], w: [0, -2], s: [0, 2]}[e.key], other = {j: -4, l: 4}[e.key];
   if (walk) { step(stand, walk[0], walk[1]); place(); return; }
+  if (other) { step(foe, other, 0); place(); return; }
   if (!selected) return;
   const info = selected.info;
   if (e.key === 'ArrowUp') info.foot = Math.max(Math.round(wallAt((selected.x0 + selected.x1) / 2)), info.foot - 1);

@@ -124,7 +124,7 @@ function trim(d, w, mask) {
       if (k >= 0 && k < mask.length && mask[k] && ground(k)) { mask[k] = 0; stack.push(k); }
   }
 }
-const BUILD = 'build 139';                       // (shown by both pages: which code a tab is running)
+const BUILD = 'build 140';                       // (shown by both pages: which code a tab is running)
 // section 3's two spiked fences at the head of the basement stairs, each only its own yellow rails and bars: the front one
 // (thick rail, big post) near, the one behind it (thin rail, tall spikes) farther back
 // (the four tall bars belong to the front fence: they pass in front of the rear fence's rail and end at the front one's)
@@ -149,7 +149,8 @@ function moveGate(area, marks) {
   marks.pieces.find(p => p.id === rear).foot = 187;
   for (const p of marks.planes) if (p.points && p.points.every(([x]) => x >= 2396 && x <= 2430)) p.off = true;
 }
-function addFences(area, marks) {
+function addFences(area, marks, mirror = false) {
+  const turn = ([x0, y0, x1, y1]) => mirror ? [MIRROR - x1, y0, MIRROR - x0, y1] : [x0, y0, x1, y1];
   const d = pixels(area.image).data, w = area.width;
   const yellow = i => d[i * 4 + 3] >= 128 && d[i * 4 + 1] - d[i * 4 + 2] > 20;
   // the old cuts' stray spike tips are the rear fence's
@@ -163,12 +164,40 @@ function addFences(area, marks) {
   for (const [foot, boxes] of [[203, [[2304, 128, 2340, 145], [2340, 137, 2389, 144], [2304, 144, 2353, 193], [2353, 185, 2389, 193], [2389, 50, 2400, 204], ...TALL]],
                                [181, [[2355, 112, 2389, 137], [2340, 125, 2355, 137], [2340, 144, 2389, 185]]]]) {
     const id = marks.pieces.reduce((a, p) => Math.max(a, p.id), 0) + 1;
-    for (const [x0, y0, x1, y1] of boxes) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    for (const [x0, y0, x1, y1] of boxes.map(turn)) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
       const i = y * w + x - area.origin;
       if (!marks.mask[i] && yellow(i)) marks.mask[i] = id;
     }
     marks.pieces.push({id, foot, move: 0, size: 1, kind: 'wall'});
   }
+}
+// Section 1 ends at the same stairwell, painted the other way round (column x there is 3695 - x of section 3's): the same
+// rails standing on the same lines, the floor between them flat, and the one side wall above them. The two solid planes
+// first outlined there stay in the marks, switched off.
+const MIRROR = 3696;
+function addStairs(area, marks) {
+  for (const p of marks.planes) if (p.points.every(([x]) => x >= 1242)) p.off = true;
+  addFences(area, marks, true);
+  const d = pixels(area.image).data, w = area.width, at = (x, y) => y * w + x - area.origin, rear = marks.mask[at(MIRROR - 1 - 2345, 131)];
+  const yellow = (r, g, b) => g - b > 20;
+  for (let y = 50; y < 193; y++) for (let x = MIRROR - 2429; x < MIRROR - 2400; x++) {      // (the far post and its bars)
+    const i = at(x, y);
+    if (!marks.mask[i] && d[i * 4 + 3] >= 128 && yellow(d[i * 4], d[i * 4 + 1], d[i * 4 + 2])) marks.mask[i] = rear;
+  }
+  marks.pieces.find(p => p.id === rear).foot = 187;
+  cutOut(area, marks, box(MIRROR - 2389, 78, MIRROR - 2355, 112), 172, yellow);             // (the barbs on the big post)
+  marks.planes.push({points: [[1344, 0], [1392, 0], [1393, 128], [1344, 127]], feet: [[1344, 172], [1392, 201]]});
+}
+// Level 1's subway entrance, at the end of section 3, has a back and a front, as the gates do, and the walk down is
+// between them: the back wall and the middle block stand just off the building, the front wall and its post stay near.
+function moveSubway(area, marks) {
+  const at = (x, y) => y * area.width + x - area.origin, near = marks.mask[at(3128, 180)];
+  if (!near) return;
+  const id = marks.pieces.reduce((a, p) => Math.max(a, p.id), 0) + 1;
+  let moved = 0;
+  for (let y = 0; y < 160; y++) for (let x = 3152; x < area.origin + area.width; x++)
+    if (marks.mask[at(x, y)] === near) { marks.mask[at(x, y)] = id; moved++; }
+  if (moved) marks.pieces.push({id, foot: 176, move: 0, size: 1, kind: 'wall'});
 }
 // Each section's top edge of floor: the farthest line where its art has the floor meet what stands on it, read off the
 // art's pixels (above it everything is upright). Sections not listed have no edge that could be read.
@@ -280,6 +309,8 @@ function surfaces(area, marks) {
   if (!marks.fences && area.name === '0_2') { addFences(area, marks); marks.fences = true; }
   if (marks.fences !== 3 && area.name === '0_2') { moveTall(area, marks); moveGate(area, marks); marks.fences = 3; }
   if (!marks.more && area.name === '0_0') { startingCuts(area, marks); marks.more = true; }
+  if (area.name === '0_2') moveSubway(area, marks);
+  if (!marks.stairs && area.name === '0_0') { addStairs(area, marks); marks.stairs = true; }
   if (!marks.measured && TOP[area.name]) { marks.back = TOP[area.name]; marks.measured = true; }
   // (the ring's line was first set without its floor in the art)
   if (!marks.ring && area.name === '2_1') { if (marks.line && marks.line.every(p => p[1] === 160)) { marks.line = null; marks.back = TOP['2_1']; } marks.ring = true; }
@@ -422,10 +453,10 @@ async function artOf(area) {
 async function loadMarks(area) {
   await artOf(area);
   const kept = localStorage.getItem('marks:' + area.name);
-  if (kept) { const m = JSON.parse(kept); if (m.width === area.width) return surfaces(area, {pieces: m.pieces, mask: unpackRuns(m.runs, area.width * H), planes: m.planes, fence: m.fence, back: m.back, added: m.added, span: m.span, more: m.more, fences: m.fences, measured: m.measured, line: m.line, mirrored: m.mirrored, ring: m.ring, shared: m.shared, walls: m.walls, met: m.met, crowd: m.crowd, doors: m.doors, doorsAll: m.doorsAll, sixDoors: m.sixDoors, flatStreet: m.flatStreet, ropes: m.ropes}); }
+  if (kept) { const m = JSON.parse(kept); if (m.width === area.width) return surfaces(area, {pieces: m.pieces, mask: unpackRuns(m.runs, area.width * H), planes: m.planes, fence: m.fence, back: m.back, added: m.added, span: m.span, more: m.more, fences: m.fences, measured: m.measured, line: m.line, mirrored: m.mirrored, ring: m.ring, shared: m.shared, walls: m.walls, met: m.met, crowd: m.crowd, doors: m.doors, doorsAll: m.doorsAll, sixDoors: m.sixDoors, flatStreet: m.flatStreet, ropes: m.ropes, stairs: m.stairs}); }
   return surfaces(area, await marksFromCuts(area));
 }
-const packed = (area, marks) => ({width: area.width, origin: area.origin, pieces: marks.pieces, planes: marks.planes, fence: marks.fence, back: marks.back, added: marks.added, span: marks.span, more: marks.more, fences: marks.fences, measured: marks.measured, line: marks.line, mirrored: marks.mirrored, ring: marks.ring, shared: marks.shared, walls: marks.walls, met: marks.met, crowd: marks.crowd, doors: marks.doors, doorsAll: marks.doorsAll, sixDoors: marks.sixDoors, flatStreet: marks.flatStreet, ropes: marks.ropes, runs: packRuns(marks.mask)});
+const packed = (area, marks) => ({width: area.width, origin: area.origin, pieces: marks.pieces, planes: marks.planes, fence: marks.fence, back: marks.back, added: marks.added, span: marks.span, more: marks.more, fences: marks.fences, measured: marks.measured, line: marks.line, mirrored: marks.mirrored, ring: marks.ring, shared: marks.shared, walls: marks.walls, met: marks.met, crowd: marks.crowd, doors: marks.doors, doorsAll: marks.doorsAll, sixDoors: marks.sixDoors, flatStreet: marks.flatStreet, ropes: marks.ropes, stairs: marks.stairs, runs: packRuns(marks.mask)});
 const saveMarks = (area, marks) => localStorage.setItem('marks:' + area.name, JSON.stringify(packed(area, marks)));
 
 // Level 1's opening fence as the 3D view has it (its shader's sums, on the art's pixels), for the editor to show: the

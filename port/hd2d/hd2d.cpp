@@ -36,17 +36,6 @@ namespace {
         info.num_levels = 1;
         return SDL_CreateGPUTexture(device, &info);
     }
-    SDL_GPUShader *MakeShader(SDL_GPUDevice *device, SDL_GPUShaderStage stage, const unsigned char *code, size_t size, int samplers, int uniforms) {
-        SDL_GPUShaderCreateInfo info = {};
-        info.code = code;
-        info.code_size = size;
-        info.entrypoint = "main";
-        info.format = SDL_GPU_SHADERFORMAT_SPIRV;
-        info.stage = stage;
-        info.num_samplers = static_cast<Uint32>(samplers);
-        info.num_uniform_buffers = static_cast<Uint32>(uniforms);
-        return SDL_CreateGPUShader(device, &info);
-    }
     // The street past the board's columns, from the stage's map (Hd2dScene::tile): the map's tile nearest where it
     // is asked, of those its 64 across hold
     struct {
@@ -64,9 +53,21 @@ namespace {
         const int x = g_map.whole ? (near + 8) & ~15 : near + ((column * 16 - near + 512) & 1023) - 512;
         return g_map.tile(x, row * 16, code, attributes);
     }
+    // The text layer without what the game builds scenery out of on it: level four's lift, its railing and floor, by their
+    // palettes (the readouts use none of them)
+    bool NoScenery(int which, int, int, int, uint16_t &code, uint16_t &attr) {
+        const int palette = attr & 0x1F;
+        if (which != 0 || !(palette == 2 || palette == 3 || palette == 4 || palette == 8 || palette == 31)) {
+            return false;
+        }
+        code = 0x4420; // (the blank the game clears the layer with)
+        attr = 0;
+        return true;
+    }
+
     // One layer of the frame by itself, `side` columns more on each side: its pixels solid, the rest clear
     void Alone(const NativeVideo::FrameData &frame, const Raster &raster, int layer, int side, std::vector<uint32_t> &drawn, uint32_t *out,
-               int pitch, bool over = false, bool front = false) {
+               int pitch, bool over = false, bool front = false, bool all = false) {
         NativeVideo::FrameData alone = frame;
         alone.raster = &raster;
         alone.options.side = side;
@@ -78,6 +79,7 @@ namespace {
         alone.options.panelObject = nullptr;
         if (front) {
             alone.options.tile = MapTile;
+            alone.options.tileAll = all;
         }
         const int width = W + 2 * side;
         drawn.assign(static_cast<size_t>(width) * H, 0);
@@ -98,37 +100,17 @@ namespace {
 bool Hd2d::Open(SDL_GPUDevice *device, std::string &error) {
     Close();
     m_device = device;
-    SDL_GPUShader *vert = MakeShader(device, SDL_GPU_SHADERSTAGE_VERTEX, k_hd2d_vert, sizeof(k_hd2d_vert), 0, 0);
-    SDL_GPUShader *frag = MakeShader(device, SDL_GPU_SHADERSTAGE_FRAGMENT, k_hd2d_frag, sizeof(k_hd2d_frag), 5, 1);
-    if (vert && frag) {
-        SDL_GPUGraphicsPipelineCreateInfo info = {};
-        SDL_GPUColorTargetDescription target = {};
-        target.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
-        info.target_info.color_target_descriptions = &target;
-        info.target_info.num_color_targets = 1;
-        info.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
-        info.vertex_shader = vert;
-        info.fragment_shader = frag;
-        m_pipeline = SDL_CreateGPUGraphicsPipeline(device, &info);
-    }
-    SDL_ReleaseGPUShader(device, vert);
-    SDL_ReleaseGPUShader(device, frag);
-    SDL_GPUSamplerCreateInfo sampler = {};
-    sampler.min_filter = sampler.mag_filter = SDL_GPU_FILTER_NEAREST;
-    sampler.address_mode_u = sampler.address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE;
-    m_sampler = SDL_CreateGPUSampler(device, &sampler);
     constexpr SDL_GPUTextureUsageFlags kRead = SDL_GPU_TEXTUREUSAGE_SAMPLER;
-    m_sky = MakeTexture(device, W, H, kRead);
-    m_street = MakeTexture(device, kColumns, H, kRead);
     m_actors = MakeTexture(device, W * 4, H * 4, kRead);
     m_panel = MakeTexture(device, W, H, kRead);
-    m_cuts = MakeTexture(device, kColumns, H * kBands, kRead);
+    m_rest = MakeTexture(device, kColumns, H, kRead);
     m_target = MakeTexture(device, kWidth, kHeight, SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET);
     SDL_GPUTransferBufferCreateInfo upload = {};
     upload.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
-    upload.size = static_cast<Uint32>((W * H * 2 + kColumns * H * (1 + kBands) + W * H * 16) * 4);
+    upload.size = static_cast<Uint32>((W * H * 17 + kColumns * H) * 4);
     m_upload = SDL_CreateGPUTransferBuffer(device, &upload);
-    if (!m_pipeline || !m_sampler || !m_sky || !m_street || !m_actors || !m_panel || !m_cuts || !m_target || !m_upload) {
+    if (!m_mesh.Open(device, k_hd2d_vert, sizeof(k_hd2d_vert), k_hd2d_frag, sizeof(k_hd2d_frag)) || !m_actors || !m_panel || !m_rest || !m_target ||
+        !m_upload) {
         error = std::string("the HD-2D picture's GPU resources: ") + SDL_GetError();
         Close();
         return false;
@@ -137,6 +119,7 @@ bool Hd2d::Open(SDL_GPUDevice *device, std::string &error) {
     m_streetPixels.assign(kColumns * H, 0);
     m_actorPixels.assign(static_cast<size_t>(W) * H * 16, 0);
     m_panelPixels.assign(W * H, 0);
+    m_restPixels.assign(kColumns * H, 0);
     m_cutPixels.assign(static_cast<size_t>(kColumns) * H * kBands, 0);
     m_area = -1;
     return true;
@@ -146,15 +129,12 @@ void Hd2d::Close() {
     if (!m_device) {
         return;
     }
-    SDL_ReleaseGPUGraphicsPipeline(m_device, m_pipeline);
-    SDL_ReleaseGPUSampler(m_device, m_sampler);
-    for (SDL_GPUTexture *texture : {m_sky, m_street, m_actors, m_panel, m_cuts, m_target}) {
+    m_mesh.Close();
+    for (SDL_GPUTexture *texture : {m_actors, m_panel, m_rest, m_target}) {
         SDL_ReleaseGPUTexture(m_device, texture);
     }
     SDL_ReleaseGPUTransferBuffer(m_device, m_upload);
-    m_pipeline = nullptr;
-    m_sampler = nullptr;
-    m_sky = m_street = m_actors = m_panel = m_cuts = m_target = nullptr;
+    m_actors = m_panel = m_rest = m_target = nullptr;
     m_upload = nullptr;
     m_device = nullptr;
 }
@@ -402,6 +382,9 @@ bool Hd2d::Take(cps2recomp::Machine &machine) {
     if (!game.hd2d || !game.hd2d(scene)) {
         return false;
     }
+    if (!m_exporting && (scene.flat || !m_mesh.Load(scene.place) || !m_mesh.Covers(scene.camera))) { // (no recording of it: the game's own picture)
+        return false;
+    }
     if (m_exporting) { // (the stage alone: nobody on it)
         scene.actors.clear();
         scene.ghosts.clear();
@@ -499,6 +482,48 @@ bool Hd2d::Take(cps2recomp::Machine &machine) {
 
     if (!m_exporting) {
         GoOn(m_streetPixels.data(), kColumns, camera - kSide, scene);
+    }
+
+    // What the game has changed in its stage since the recording (a door gone as its enemies come out, a thing broken):
+    // where the screen's memory and the stage's map draw the board's columns differently
+    m_changes.clear();
+    if (!scene.flat && !m_exporting && scene.tile) {
+        static std::vector<uint32_t> live, map, over;
+        // (the far screen ordered in front of the street is no sky: the train that pulls in at level two's platform)
+        const uint16_t control = frame.layers[100].layerControl;
+        int street = -1, far = -1;
+        for (int n = 0; n < 4; n++) {
+            const unsigned layer = (control >> (6 + 2 * n)) & 3u;
+            street = layer == 2 ? n : street;
+            far = layer == 3 ? n : far;
+        }
+        over.assign(static_cast<size_t>(kColumns) * H, 0);
+        if (street >= 0 && far > street) {
+            Alone(frame, raster, 3, kSide, m_drawn, over.data(), kColumns);
+            for (size_t y = 0; y < static_cast<size_t>(H); y++) { // (and before whatever is cut out of the street)
+                for (size_t x = kSide; x < static_cast<size_t>(kSide + W); x++) {
+                    const uint32_t p = over[y * kColumns + x];
+                    m_streetPixels[y * kColumns + x] = p >> 24 ? p | 0xFF000000u : m_streetPixels[y * kColumns + x];
+                }
+            }
+        }
+        live.assign(static_cast<size_t>(kColumns) * H, 0);
+        map = live;
+        Alone(frame, raster, 2, kSide, m_drawn, live.data(), kColumns);
+        const bool whole = g_map.whole;
+        g_map.whole = true;
+        Alone(frame, raster, 2, kSide, m_drawn, map.data(), kColumns, false, true, true);
+        g_map.whole = whole;
+        for (int y = 0; y < H; y++) {
+            for (int x = kSide; x < kSide + W; x++) {
+                const size_t at = static_cast<size_t>(y) * kColumns + x;
+                if (over[at] >> 24) {
+                    m_changes.push_back({camera - kSide + x, y, over[at] | 0xFF000000u});
+                } else if ((live[at] >> 24) && (live[at] & 0xFFFFFF) != (map[at] & 0xFFFFFF)) {
+                    m_changes.push_back({camera - kSide + x, y, live[at] | 0xFF000000u});
+                }
+            }
+        }
     }
 
     // The things cut out of the street: each into the layer of its depth, its place in the street filled in. The stage's
@@ -807,7 +832,7 @@ bool Hd2d::Take(cps2recomp::Machine &machine) {
     for (size_t n = 0; n < tiles.size(); n++) {
         for (const cps2recomp::Hd2dSprite &s : scene.drawn) {
             const unsigned dx = (tiles[n].x - s.x) & 0x1FF, dy = (tiles[n].y - s.y) & 0x1FF;
-            if ((s.attr & 0x1F) != tiles[n].colour || dx >= 16u * ((s.attr >> 8 & 15) + 1) || dx % 16 || dy >= 16u * ((s.attr >> 12) + 1) || dy % 16) {
+            if ((s.attr & 0x1F) * 16 != tiles[n].colour || dx >= 16u * ((s.attr >> 8 & 15) + 1) || dx % 16 || dy >= 16u * ((s.attr >> 12) + 1) || dy % 16) {
                 continue;
             }
             if (!s.object) {
@@ -870,6 +895,7 @@ bool Hd2d::Take(cps2recomp::Machine &machine) {
 
     Uniforms &u = m_uniforms;
     u = {};
+    m_figures.clear();
     // (the parallax: how much faster each line of the floor goes than the one before; the horizon that makes it so)
     const float slope = std::max(0.0015f, 0.0143f * m_depth * scene.depth);
     const float horizon = scene.standing - 1.0f / slope;
@@ -899,6 +925,7 @@ bool Hd2d::Take(cps2recomp::Machine &machine) {
         const bool is = static_cast<size_t>(i) >= real;
         // (one near the screen's edge or past it is drawn in the middle of its card, and put where it stands)
         const float card = is ? W / 2.0f : sx < 72 || sx > W - 72 ? sx + std::round(W / 2.0f - sx) : sx;
+        m_figures.push_back({a.x, a.ground, card, static_cast<int>(k), a.kind == 0 && !is, a.under});
         u.fighter[k][0] = card;
         u.fighter[k][1] = a.ground;
         u.fighter[k][2] = a.height;
@@ -958,14 +985,39 @@ bool Hd2d::Take(cps2recomp::Machine &machine) {
         Raster rest = all;
         size_t n = 0;
         rest.KeepTiles([&](const ObjectTile &) { return owner[n++] < 0; });
-        Alone(frame, rest, 0, kSide, m_drawn, m_streetPixels.data(), kColumns, true);
+        std::fill(m_restPixels.begin(), m_restPixels.end(), 0);
+        Alone(frame, rest, 0, kSide, m_drawn, m_restPixels.data(), kColumns, true);
     }
+    m_lampList.clear();
+    for (const cps2recomp::Hd2dLight &l : scene.lights) {
+        m_lampList.push_back({{l.x, l.y, l.rx, l.ry}, {l.r, l.g, l.b, l.floor ? 1.0f : 0.0f}});
+    }
+    m_shown = {camera, m_yaw, m_back, scene.night, {scene.ambient[0], scene.ambient[1], scene.ambient[2]}, &m_figures, &m_lampList,
+               m_actors, m_rest, m_panel, kColumns, kSide, &m_changes};
     // The panel: its screen (the game's text layer: every readout is on it)
     if (scene.flat) { // (nothing lies over it)
         std::fill(m_panelPixels.begin(), m_panelPixels.end(), 0);
         return true;
     }
     Alone(frame, raster, 1, 0, m_drawn, m_panelPixels.data(), W);
+    // Where the game orders that layer behind the fighters it is not all readouts: what stands below them is in the 3D art
+    const uint16_t control = frame.layers[100].layerControl;
+    int text = -1, objects = -1;
+    for (int n = 0; n < 4; n++) {
+        const unsigned layer = (control >> (6 + 2 * n)) & 3u;
+        text = layer == 1 ? n : text;
+        objects = layer == 0 ? n : objects;
+    }
+    if (text >= 0 && objects > text) {
+        constexpr int kReadouts = 56; // (the health bars' rows; the lift's posts begin here)
+        static std::vector<uint32_t> bare;
+        bare.assign(static_cast<size_t>(W) * H, 0);
+        NativeVideo::FrameData without = frame;
+        without.options.tile = NoScenery;
+        without.options.tileAll = true;
+        Alone(without, raster, 1, 0, m_drawn, bare.data(), W);
+        std::copy(bare.begin() + static_cast<size_t>(kReadouts) * W, bare.end(), m_panelPixels.begin() + static_cast<size_t>(kReadouts) * W);
+    }
     return true;
 }
 
@@ -974,7 +1026,10 @@ SDL_GPUTexture *Hd2d::Draw(SDL_GPUCommandBuffer *commands, const uint32_t *reado
     if (!to) {
         return nullptr;
     }
-    // (the readouts over the panel: colours already times their alpha)
+    // (the readouts over the panel: colours already times their alpha. Kept: a screenshot is drawn again with them)
+    if (readouts && readouts != m_readouts.data()) {
+        m_readouts.assign(readouts, readouts + W * H);
+    }
     std::vector<uint32_t> panel = m_panelPixels;
     for (int i = 0; readouts && i < W * H; i++) {
         const uint32_t over = readouts[i], a = over >> 24;
@@ -991,11 +1046,7 @@ SDL_GPUTexture *Hd2d::Draw(SDL_GPUCommandBuffer *commands, const uint32_t *reado
         const uint32_t *pixels;
         SDL_GPUTexture *texture;
         int width, height;
-    } images[] = {{m_skyPixels.data(), m_sky, W, H},
-                  {m_streetPixels.data(), m_street, kColumns, H},
-                  {m_actorPixels.data(), m_actors, W * 4, H * 4},
-                  {panel.data(), m_panel, W, H},
-                  {m_cutPixels.data(), m_cuts, kColumns, H * kBands}};
+    } images[] = {{m_actorPixels.data(), m_actors, W * 4, H * 4}, {panel.data(), m_panel, W, H}, {m_restPixels.data(), m_rest, kColumns, H}};
     Uint32 offset = 0;
     for (const auto &image : images) {
         memcpy(to + offset / 4, image.pixels, static_cast<size_t>(image.width) * image.height * 4);
@@ -1015,18 +1066,7 @@ SDL_GPUTexture *Hd2d::Draw(SDL_GPUCommandBuffer *commands, const uint32_t *reado
         offset += static_cast<Uint32>(image.width * image.height * 4);
     }
     SDL_EndGPUCopyPass(copy);
-    SDL_GPUColorTargetInfo target = {};
-    target.texture = m_target;
-    target.load_op = SDL_GPU_LOADOP_DONT_CARE;
-    target.store_op = SDL_GPU_STOREOP_STORE;
-    target.cycle = true;
-    SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(commands, &target, 1, nullptr);
-    SDL_BindGPUGraphicsPipeline(pass, m_pipeline);
-    const SDL_GPUTextureSamplerBinding textures[] = {{m_sky, m_sampler}, {m_street, m_sampler}, {m_actors, m_sampler}, {m_panel, m_sampler}, {m_cuts, m_sampler}};
-    SDL_BindGPUFragmentSamplers(pass, 0, textures, 5);
-    SDL_PushGPUFragmentUniformData(commands, 0, &m_uniforms, sizeof(m_uniforms));
-    SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
-    SDL_EndGPURenderPass(pass);
+    m_mesh.Draw(commands, m_target, kWidth, kHeight, m_shown);
     return m_target;
 }
 
@@ -1036,7 +1076,7 @@ bool Hd2d::Save(const std::string &path) {
     if (!c) {
         return false;
     }
-    SDL_GPUTexture *t = Draw(c, nullptr);
+    SDL_GPUTexture *t = Draw(c, m_readouts.empty() ? nullptr : m_readouts.data());
     SDL_GPUTransferBufferCreateInfo info = {};
     info.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD;
     info.size = kWidth * kHeight * 4;

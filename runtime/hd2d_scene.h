@@ -15,6 +15,7 @@ struct Hd2dActor {
     float height = 0; // how far above it they are
     int kind = 0;     // the object's class (0 a player, 2 an enemy, 4 a boss, ...)
     uint32_t object = 0; // the game's own for it (Hd2dSprite::object)
+    bool under = false;  // the game draws it after all the others: what lies on the floor, under whoever is on it
 };
 
 // A sprite the game listed, and which of its objects it drew it for

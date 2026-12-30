@@ -141,6 +141,11 @@ public:
             t.x = static_cast<int16_t>(t.x + across);
         }
     }
+    template <class Change> void Each(Change change) {
+        for (ObjectTile &t : m_tiles) {
+            change(t);
+        }
+    }
     void Add(const Raster &other) {
         m_tiles.insert(m_tiles.end(), other.m_tiles.begin(), other.m_tiles.end());
     }

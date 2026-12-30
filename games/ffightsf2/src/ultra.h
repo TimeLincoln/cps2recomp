@@ -10,5 +10,7 @@ namespace cps2recomp {
 bool UltraMade();
 // Whose ending of Ultra Street Fighter II's a player's fighter has, by that game's numbers (-1: none of its fighters)
 int UltraEnding(int player);
+// Whether the Raging Demon has the screen: the stage gone, its sparks and the one caught alone on black or white
+bool UltraScreenTaken();
 
 } // namespace cps2recomp

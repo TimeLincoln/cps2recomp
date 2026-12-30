@@ -6,7 +6,9 @@
 #include "game.h"
 #include "lift.h"
 #include "m68k.h"
+#include "ultra.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 
@@ -44,9 +46,6 @@ namespace {
         int inner, outer, foot, run;
     };
     constexpr Side kSides[] = {
-        // (the gates' alleys, where no one walks: upright from where each meets the pavement)
-        {0, 0, 0, 1242, 1296, 172, -31},   {0, 0, 0, 1296, 1392, 202, -1},
-        {0, 2, 2, 2456, 2397, 172, -31},   {0, 2, 2, 2397, 2304, 202, -1},
         {0, 1, 1, 1696, 1616, -176, 45},  {0, 1, 1, 2144, 2224, -176, 45},  // Slum: the room (less than 0: nothing past it)
         {0, 2, 2, 1696, 1616, 176, 45},   {0, 2, 2, 2144, 2224, 176, 45},   // ... and from the street after it
         // (a line over 1000: ropes standing on that line less 1000, seen through everywhere else)
@@ -206,10 +205,19 @@ namespace {
             }
             // the bins before the broken gate
             put({208, 0, C::kAll, {1312, 164, 1318, 160, 1346, 162, 1356, 160, 1372, 161, 1376, 164, 1376, 201, 1370, 205, 1356, 206, 1340, 208, 1316, 208, 1312, 204}, 0, 1.09f});
+            // the stairwell beside the gate, where no one walks: it lies flat as the pavement does, and only its railings and
+            // posts stand: the side one (its end post, its bars), the far one (the pipe on the wall above it stays), the corner post
+            put({188, 0, C::kYellow, {1266, 56, 1277, 56, 1277, 190, 1266, 190}});
+            put({195, 0, C::kYellow, {1277, 56, 1296, 56, 1296, 198, 1277, 198}});
+            put({190, 0, C::kYellow, {1306, 56, 1340, 56, 1340, 125, 1392, 125, 1392, 196, 1306, 196}});
+            put({202, 0, C::kYellow, {1296, 56, 1306, 56, 1306, 202, 1296, 202}});
         } else if (stage == 0 && area == 2) {
             // the cans before the gate at its start
             put({208, 0, C::kAll, {2320, 164, 2325, 161, 2336, 160, 2340, 163, 2378, 160, 2384, 164, 2384, 204, 2372, 208, 2344, 208, 2320, 204}, 0, 1.09f});
-            put({172, 0, C::kYellow, {2356, 79, 2389, 79, 2389, 126, 2356, 126}});
+            put({188, 0, C::kYellow, {2419, 56, 2430, 56, 2430, 190, 2419, 190}}); // (the stairwell, as at section 1's end)
+            put({195, 0, C::kYellow, {2399, 56, 2419, 56, 2419, 198, 2399, 198}});
+            put({190, 0, C::kYellow, {2389, 56, 2352, 56, 2352, 125, 2304, 125, 2304, 196, 2389, 196}});
+            put({202, 0, C::kYellow, {2389, 56, 2399, 56, 2399, 202, 2389, 202}});
             // the stairwell to the subway: its near wall, and what stands behind it
             put({207, -128, C::kAll, {3136, 160, 3152, 160, 3152, 144, 3216, 144, 3216, 96, 3248, 96, 3248, 207, 3136, 207}});
         } else if (stage == 1 && area == 3) {
@@ -389,6 +397,7 @@ namespace {
     // changed: not the on-screen flag, the counts of sprites, or the registers
     std::vector<uint16_t> g_beyond;
     std::vector<std::pair<uint32_t, uint32_t>> g_starts; // (this pass: each object drawn, and where its sprites begin)
+    std::vector<uint32_t> g_under; // (and those of them it draws after all the others)
     std::vector<Hd2dSprite> g_drawn[3];                  // (the last three passes' sprites, each with its object)
     int g_next = 0;
     // The listed sprites from `from` to `to`, `object`'s. What the game has in no place of its own (the scenery's set
@@ -409,6 +418,7 @@ namespace {
         }
         inside = true;
         g_starts.clear();
+        g_under.clear();
         Call(c, 0x016638);
         g_beyond.clear();
         g_drawn[g_next].clear();
@@ -516,7 +526,9 @@ namespace {
             scene.right = 384;
             return true;
         }
-        if (step != 6 && step != 0xE) {
+        // (nobody left playing: the game's continue scene, a picture of its own over the stage's screens)
+        // (the Raging Demon's screen is the game's own: it takes the whole picture, stage and all)
+        if ((step != 6 && step != 0xE) || Ram8(0xFFD3A8) || UltraScreenTaken()) {
             return false;
         }
         const int stage = Ram8(kStage), part = Ram8(kArea);
@@ -578,18 +590,35 @@ namespace {
         }
         // (a higher wall leaves more floor: the same spread from its back to its front)
         scene.depth = look.night ? 0.43f : 52.0f / (224.0f - area.wall);
+        constexpr uint32_t kThrown = 0xFFE000; // (ultra.cpp's: what each player has thrown)
         constexpr struct { uint32_t first, slots; } kPools[] = {{kPlayer, 2},           {kEnemies, kEnemySlots}, {kWeapons, kWeaponSlots},
                                                                {kBosses, kBossSlots},  {kContainers, kContainerSlots},
-                                                               {kItems, kItemSlots}};
+                                                               {kItems, kItemSlots},   {kThrown, 2}};
         for (const auto &pool : kPools) {
             for (uint32_t n = 0; n < pool.slots; n++) {
                 const uint32_t o = pool.first + n * kPlayerSize;
                 if (!Ram8(o + kActive)) {
                     continue;
                 }
-                const int y = static_cast<int16_t>(Ram16(o + kY)), z = static_cast<int16_t>(Ram16(o + kZ));
-                scene.actors.push_back({static_cast<float>(static_cast<int16_t>(Ram16(o + kX))), static_cast<float>(240 - z + down),
-                                        static_cast<float>(y > z ? y - z : 0), Ram8(o + kClass), o});
+                const int y = static_cast<int16_t>(Ram16(o + kY)), x = static_cast<int16_t>(Ram16(o + kX));
+                int z = static_cast<int16_t>(Ram16(o + kZ));
+                // Where the game's depth is not where the stage in depth has them (the picture stays on its screen line)
+                if (stage == 0 && part == 2) {
+                    if (Ram8(o + kClass) == 0 && Ram8(o + 2) == 8 && x < 2416) {
+                        z = 51; // (walking up out of the stairwell, the game's depth a placeholder: the depth arrived at)
+                    } else if (Ram8(o + kClass) == 4 && z == 40 && x >= 3136 && y >= 48) {
+                        z = 32; // (the boss sitting on the subway's front wall: with that wall, in front of it)
+                    }
+                }
+                // Level two's ring: the game walks a player in on high and lets the depth down as they jump
+                if (stage == 1 && part == 3 && Ram8(o + kClass) == 0 && Ram8(o + 2) == 8 && z >= 0x80) {
+                    z -= Ram8(o + 0x91) ? 0x58 : 0x68; // (player_intro_s1_a3)
+                }
+                scene.actors.push_back({static_cast<float>(x), static_cast<float>(240 - z + down),
+                                        static_cast<float>(y > z ? y - z : 0), Ram8(o + kClass), o,
+                                        // (and a weapon or a pickup on the floor, under whoever lies or stands over it)
+                                        ((pool.first == kWeapons || pool.first == kItems) && y <= z) ||
+                                            std::find(g_under.begin(), g_under.end(), o) != g_under.end()});
             }
         }
         // the camera goes over after the players standing (both: the middle of them)
@@ -602,7 +631,7 @@ namespace {
                 playing++;
             }
         }
-        scene.eye = playing ? std::clamp(across / static_cast<float>(playing), -192.0f, 192.0f) : 0.0f;
+        scene.eye = playing ? std::clamp(across / static_cast<float>(playing), -192.0f, 192.0f) * 0.25f : 0.0f;
         for (const Lamps &l : kLamps) {
             for (int i = 0; l.stage == stage && l.area == part && i < l.count; i++) {
                 const int x = l.first + i * l.apart;
@@ -684,6 +713,27 @@ namespace {
         if (stage == 0 && part == 2) { // (past the subway's stairs the map is blank)
             scene.right = std::min(scene.right, 3248);
         }
+        // Each section keeps to its own columns, the stage viewer's (the first shown, and the end): the view is held at
+        // them, and nothing past them is drawn. Not while the game walks on from one to the next, its camera outside
+        // them. (The cage, the ring and the last stage have their own rules above)
+        constexpr struct { int stage, area, first, last; } kShown[] = {
+            {0, 0, 96, 1392},   {0, 1, 1616, 2224}, {0, 2, 2304, 3248}, {1, 0, 0, 1280},    {1, 1, 1280, 3680},
+            {1, 2, 3840, 4608}, {2, 0, 0, 2256},    {2, 2, 1792, 3840}, {3, 0, 0, 3264},    {3, 1, 3328, 3712},
+            {4, 0, 0, 9216},    {5, 0, 0, 1920},    {5, 1, 5136, 9840}, {5, 2, 9984, 13248}, {7, 0, 0, 1024},
+        };
+        for (const auto &w : kShown) {
+            if (w.stage != stage || w.area != part) {
+                continue;
+            }
+            if (scene.camera >= w.first - 16) {
+                scene.stop = std::max({scene.stop, w.first, 1});
+                scene.left = std::max(scene.left, w.first);
+            }
+            if (scene.camera + 384 <= w.last + 16) {
+                scene.end = scene.end ? std::min(scene.end, w.last) : w.last;
+                scene.right = std::min(scene.right, w.last);
+            }
+        }
         scene.beyond = g_beyond;
         if (step == 6) {
             Ghosts(scene);
@@ -693,7 +743,11 @@ namespace {
     }
 } // namespace
 
-void Hd2dDrawing(uint32_t object, uint32_t to) {
+// (`list`: where the game's loop is in the draw list it takes the object from, A3; the last list's lies from FFD296 to FFD2D0)
+void Hd2dDrawing(uint32_t object, uint32_t to, uint32_t list) {
+    if ((list & 0xFFFF) >= 0xD296 && (list & 0xFFFF) < 0xD2D2) {
+        g_under.push_back(object);
+    }
     if (g_starts.size() < 200) {
         g_starts.emplace_back(object, to);
     }

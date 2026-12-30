@@ -93,6 +93,7 @@ namespace native_video {
         const int16_t *rows = nullptr;
         int (*object)(uint32_t tile, uint16_t attributes, int entry) = nullptr;
         bool (*tile)(int which, int column, int row, int at, uint16_t &code, uint16_t &attributes) = nullptr;
+        bool tileAll = false; // (`tile` asked for the board's own columns too)
         bool fillHoles = false;
         bool signedCps1X = false; // keep software sprite positions beyond the edges of the 512-column raster
         bool (*hideObject)(uint32_t tile, uint16_t attributes) = nullptr;
