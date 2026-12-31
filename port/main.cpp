@@ -1561,7 +1561,7 @@ bool Port::Init(std::string &error) {
                                     : LoadGuest(guest, folder + "/" + guest.id, guestError) || LoadGuest(guest, folder + "/" + guest.set, guestError);
             if (loaded) {
                 const RomSet *its = GuestRoms(guest.id); // (its own or another that will do)
-                const bool other = its && !its->set.empty() && its->set != guest.set;
+                const bool other = its && !its->set.empty() && !its->name.empty(); // (the one found: a release or region of the set)
                 fprintf(stderr, "%s: the set %s too (%s)\n", GAME_NAME, other ? its->set.c_str() : guest.set, other ? its->name.c_str() : guest.name);
 #ifdef GAME_GUEST_VIDEO
                 // (its board's own records: its game's instructions that write the video's registers, watched)

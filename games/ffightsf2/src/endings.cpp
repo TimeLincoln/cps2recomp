@@ -35,7 +35,7 @@ namespace {
     const char *TheGuest() {
         return PatchedSet() == "ffightst" ? "ssf2t" : PatchedSet() == "ffights2" ? "ssf2" : "usf2u";
     }
-    // Ultra Street Fighter II's (USA, rc9), Super Street Fighter II's and its Turbo's: the mode words (in a game: 2; the ending: 6; within
+    // Ultra Street Fighter II's (USA, rc9 and rc10), Super Street Fighter II's and its Turbo's: the mode words (in a game: 2; the ending: 6; within
     // it the staff roll: 6) and the credits
     constexpr uint32_t kTheirStep = 0xFF8000, kTheirMode = 0xFF8004, kTheirScene = 0xFF8008, kTheirCredits = 0xFF82E9;
     // (the modes of a fight and an ending; a fight's scenes: set up, up to 6, and the round on. A player's health and

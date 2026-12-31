@@ -46,8 +46,13 @@ def load_guest(guest):
 
 def guest_sets(cfg, guest):
     """The other sets a guest's board can be, when the host names any (its guest_sets: GUEST: set | name | program | key), as no
-    program is translated for one"""
-    return " || ".join(line.split(":", 1)[1].strip() for line in cfg.get("guest_sets", "").split(" || ") if line.split(":")[0].strip() == guest)
+    program is translated for one; and a patched set's older releases, as for the game's own (other_sets)"""
+    lines = [line.split(":", 1)[1].strip() for line in cfg.get("guest_sets", "").split(" || ") if line.split(":")[0].strip() == guest]
+    for path in cfg.get("guests", "").split():
+        game, _, name = path.partition("/")
+        if name == guest:
+            lines += [set_line(one, own) for one, own in patched(game) if one["rom_set"] == name and one["older_release"]]
+    return " || ".join(lines)
 
 
 def older_release(name):
@@ -81,12 +86,16 @@ def patched(game):
     return sets
 
 
+def set_line(one, own):
+    """A patched set as a list of other sets has it (ParseRomList)"""
+    return " | ".join([one["rom_set"], one["rom_name"], one["program"], one.get("key", ""), own["graphics"], own["sound_program"],
+                       own["samples"]] + ([own["board"]] if own["board"] else []))
+
+
 def other_sets(game):
     """other_set as the game's program is told it: the other regions' sets, then the patched ones (RomList::Other)"""
     lines = [load(game).get("other_set", "")]
-    for one, own in patched(game):
-        lines.append(" | ".join([one["rom_set"], one["rom_name"], one["program"], one.get("key", ""), own["graphics"], own["sound_program"],
-                                 own["samples"]] + ([own["board"]] if own["board"] else [])))
+    lines += [set_line(one, own) for one, own in patched(game)]
     return " || ".join(line for line in lines if line)
 
 
