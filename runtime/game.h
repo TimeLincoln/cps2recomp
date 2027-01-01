@@ -149,6 +149,19 @@ struct Game {
     bool (*focus)(int player, int &x, int &y) = nullptr;
     // For the HD-2D picture (port/hd2d.h): the scene now, when the player has it on and it is a stage that has one.
     bool (*hd2d)(Hd2dScene &scene) = nullptr;
+    // The HD-2D export's areas without playing them: the index-th loaded by the game's own routines (its place, or -1
+    // past the last); then each frame before it is run, the frame-th: 0 to go on, 1 to see what goes by on the far
+    // screen, 2 when the area is to be taken
+    int (*hd2dLoad)(class M68K &c, int index) = nullptr;
+    int (*hd2dSettle)(class M68K &c, int frame) = nullptr;
+    // ... and the board's own tables that go with them: the first column of a section its camera shows and the one past
+    // the last (place: stage * 16 + area), and whether a floor point may be stood on, by the stage map's collision shape
+    void (*hd2dCamera)(int place, int &from, int &to) = nullptr;
+    bool (*hd2dFree)(int shape, int x, int y) = nullptr;
+    // ... a tile of one of the board's numbered scenery changes (a door broken open), at a stage column and map line: false
+    // where the change leaves the map as it is; and the farthest screen's map (the posts before the doors are on it)
+    bool (*hd2dChange)(int number, int x, int line, uint16_t &code, uint16_t &attributes) = nullptr;
+    void (*hd2dFarTile)(int x, int line, uint16_t &code, uint16_t &attributes) = nullptr;
     // Walking the stages to look them over (a game's stage_tour feature): false when it is off or no stage is being
     // played; else where the view is, for a note, and with `next` the game goes on to the next area
     bool (*tour)(std::string &place, bool next) = nullptr;

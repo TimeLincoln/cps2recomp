@@ -2,6 +2,7 @@
 // The HD-2D picture's scenes (port/hd2d.h): for each stage's area that has one, where its floor meets the wall, whether
 // it is night, and its lights (marked from the stage's own picture); and each frame who stands where.
 
+#include "machine.h"
 #include "ffight.h"
 #include "game.h"
 #include "lift.h"
@@ -258,9 +259,7 @@ namespace {
     // The street's map as the game reads it (its column drawer, 62b38): the stage's blocks of 256 x 256 (16 x 16 tiles
     // at 90000), laid out in a grid its layer keeps (FF840C: +14 the grid's shape, +16 where it is). `x`: across the
     // stage; `y`: the layer's own line
-    uint32_t BlockOf(int x, int y) {
-        const int type = Ram16(0xFF8420);
-        const uint32_t layout = Ram32(0xFF8422);
+    uint32_t BlockIn(int type, uint32_t layout, int x, int y) {
         int at;
         switch (type / 2) { // (62d50's table)
         case 0: at = (x & 0xF00) >> 8; break;
@@ -275,6 +274,9 @@ namespace {
         default: at = ((y & 0x300) >> 1) + ((x & 0x7F00) >> 8); break;
         }
         return *Program(layout + static_cast<uint32_t>(at));
+    }
+    uint32_t BlockOf(int x, int y) {
+        return BlockIn(Ram16(0xFF8420), Ram32(0xFF8422), x, y);
     }
     bool Tile(int x, int y, uint16_t &code, uint16_t &attributes) {
         if (x < 0) {
@@ -489,6 +491,198 @@ namespace {
         return true;
     }
 
+    void NextArea() { // (the game's own step to the next area)
+        SetRam16(kStep, 8);
+        SetRam16(kStep + 2, 0);
+        SetRam16(kStep + 4, 0);
+    }
+
+    // The camera's stops (stage_view_start_data at 625f2, scroll2_area_limits_set_data at 6262c)
+    void CameraStops(int place, int &from, int &to) {
+        const auto word = [](uint32_t at) { return (Program(at)[0] << 8) | Program(at)[1]; };
+        const int stage = place / 16, area = place % 16;
+        from = word(0x62872 + word(0x62872 + 2 * stage) + 8 * area);
+        int limit = word(0x6278e + word(0x6278e + 2 * stage) + 8 * area + 2);
+        if (place == 0x02) { // (a stage routine raises it later on, at 3ece4: level 1's boss)
+            limit = 0xB30;
+        }
+        to = std::max(limit, from) + 384;
+    }
+
+    // Whether map_collide lets a point be stood on: the shape's own routine (from its table at 7fa8), stepped through for
+    // the few instructions they are made of, x in d3 and y in d4; the ways out answer 0 or less for free floor
+    bool FreeFloor(int shape, int x, int y) {
+        const auto word = [](uint32_t at) { return static_cast<uint16_t>((Program(at)[0] << 8) | Program(at)[1]); };
+        uint32_t pc = 0x7FA8 + static_cast<int16_t>(word(0x7FA8 + 2 * shape));
+        uint16_t d[8] = {};
+        d[3] = static_cast<uint16_t>(x & 15), d[4] = static_cast<uint16_t>(y & 15);
+        uint32_t a0 = 0;
+        bool negative = false, zero = false;
+        for (int steps = 0; steps < 100; steps++) {
+            if (pc >= 0x7C0E && pc <= 0x7C24) {
+                return pc == 0x7C0E || pc == 0x7C10 || pc == 0x7C24;
+            }
+            const uint16_t op = word(pc);
+            pc += 2;
+            const int r = op & 7, t = (op >> 9) & 7;
+            const auto next = [&] {
+                const uint16_t v = word(pc);
+                pc += 2;
+                return v;
+            };
+            const auto flags = [&](uint16_t v) { negative = v >> 15, zero = !v; };
+            if ((op & 0xF1F8) == 0x3000) {
+                flags(d[t] = d[r]);
+            } else if ((op & 0xF1FF) == 0x303C) {
+                flags(d[t] = next());
+            } else if ((op & 0xFFF8) == 0x0240) {
+                flags(d[r] &= next());
+            } else if ((op & 0xFFF8) == 0x0440) {
+                flags(d[r] -= next());
+            } else if ((op & 0xFFF8) == 0x4640) {
+                flags(d[r] = static_cast<uint16_t>(~d[r]));
+            } else if ((op & 0xFFF8) == 0x4440) {
+                flags(d[r] = static_cast<uint16_t>(-d[r]));
+            } else if ((op & 0xFFF8) == 0x4240) {
+                flags(d[r] = 0);
+            } else if ((op & 0xF1F8) == 0x9040) {
+                flags(d[t] -= d[r]);
+            } else if ((op & 0xF1F8) == 0x5140) {
+                flags(d[r] -= t ? t : 8);
+            } else if ((op & 0xF1F8) == 0x5040) {
+                flags(d[r] += t ? t : 8);
+            } else if (op == 0x41FA) {
+                a0 = pc + static_cast<int16_t>(word(pc));
+                pc += 2;
+            } else if ((op & 0xF1F8) == 0x1030) { // move.b (a0,dn.w),dm
+                const uint16_t ext = next();
+                const uint8_t v = *Program(a0 + static_cast<int16_t>(d[(ext >> 12) & 7]) + (ext & 0xFF));
+                d[t] = static_cast<uint16_t>((d[t] & 0xFF00) | v);
+                negative = v >> 7, zero = !v;
+            } else if ((op & 0xF000) == 0x6000) {
+                const int condition = (op >> 8) & 15;
+                const uint32_t base = pc;
+                int by = static_cast<int8_t>(op & 0xFF);
+                if (!by) {
+                    by = static_cast<int16_t>(next());
+                }
+                if (condition == 0 || (condition == 6 && !zero) || (condition == 7 && zero) ||
+                    (condition == 10 && !negative) || (condition == 11 && negative)) {
+                    pc = base + by;
+                }
+            } else {
+                break;
+            }
+        }
+        return false;
+    }
+
+    // The board's scenery changes (handler_type_01): each a block of tiles (its columns and rows at 1abbc, its tile and
+    // attribute words column by column from 1aad0) laid where its handler stands (x, y and number, the board's test lists
+    // at 63456, one a stage; level three's doors are 9, 10 and 11 of its third)
+    bool ChangeTile(int number, int x, int line, uint16_t &code, uint16_t &attributes) {
+        const auto word = [](uint32_t at) { return (Program(at)[0] << 8) | Program(at)[1]; };
+        uint32_t at = 0x63456 + word(0x63456 + 2 * 2);
+        for (int n = 0; n < 6 && word(at + 4) != number; n++) {
+            at += 6;
+        }
+        if (word(at + 4) != number) {
+            return false;
+        }
+        const int columns = word(0x1ABBC + 4 * number), rows = word(0x1ABBC + 4 * number + 2);
+        const int column = (x >> 4) - (word(at) >> 4), row = ((line & 0x3FF) >> 4) - ((~word(at + 2) & 0x3FF) >> 4);
+        if (column < 0 || column >= columns || row < 0 || row >= rows) {
+            return false;
+        }
+        const uint32_t tile = 0x1AAD0 + word(0x1AAD0 + 2 * number) + 4 * (column * rows + row);
+        code = static_cast<uint16_t>(word(tile) + 0x3000);
+        attributes = static_cast<uint16_t>(word(tile + 2));
+        return true;
+    }
+
+    // The farthest screen's map, as the game reads it (scroll3_map_addr, 62d1e): blocks of 8 x 8 tiles at 80000, in its
+    // layer's own grid (FF848C: +14 the shape, +16 where)
+    void FarTile(int x, int line, uint16_t &code, uint16_t &attributes) {
+        const int from = static_cast<uint16_t>(~(static_cast<int16_t>(Ram16(0xFF8496)) + 0x180));
+        const int y = from + ((line - from) & 2047);
+        const uint8_t *p = Program(0x80000 + BlockIn(Ram16(0xFF84A0), Ram32(0xFF84A2), x, y) * 0x100 + (y & 0xE0) +
+                                   ((x & 0xE0) >> 3));
+        code = static_cast<uint16_t>(((p[0] << 8) | p[1]) + 0x980);
+        attributes = static_cast<uint16_t>((p[2] << 8) | p[3]);
+    }
+
+    // The export's areas, each set up by the game's own loading routines and nothing played: its tasks are left where
+    // they are, and only its scenery is run
+    constexpr int kStageAreas[] = {3, 4, 3, 2, 1, 3, 1, 1}; // (each stage's)
+    constexpr uint32_t kIdle = 0x0009CE;                // (a branch to itself, in the game's program)
+    int g_loaded = 0, g_down = 0;                       // (the place loaded, and the camera's line it began at)
+
+    void Run(M68K &c, uint32_t routine) {
+        c.a[5] = 0xFF8000;
+        Call(c, routine);
+        c.pc = kIdle;
+    }
+
+    // The index-th area loaded: its place (stage * 16 + area), or -1 past the last
+    int Load(M68K &c, int index) {
+        int stage = 0;
+        for (; stage < static_cast<int>(std::size(kStageAreas)) && index >= kStageAreas[stage]; stage++) {
+            index -= kStageAreas[stage];
+        }
+        if (stage == static_cast<int>(std::size(kStageAreas))) {
+            return -1;
+        }
+        g_loaded = stage * 16 + index;
+        c.SetSR(0x2000);
+        c.a[7] = 0xFF0F00;
+        SetRam8(0xFF80BE, static_cast<uint8_t>(stage));
+        SetRam8(0xFF80BF, static_cast<uint8_t>(index));
+        SetRam16(kStep, 6);
+        SetRam8(0xFF1010, 1);
+        // (the screen reset, the stage's colours, its layers at the area's start, its objects cleared, its layers' order)
+        for (const uint32_t routine : {0x0092F6u, 0x064504u, 0x06256Cu, 0x0095E0u, 0x002260u, 0x061D56u, 0x061D56u}) {
+            Run(c, routine);
+        }
+        SetRam8(0xFF808C, 0); // (a fade was started, and its task will never run: scenery waits for none to be going)
+        g_down = Ram16(kCameraY);
+        return g_loaded;
+    }
+
+    // A frame of the loaded area's scenery, the frame-th: 0 to go on, 1 when the far screen shows what goes by (level
+    // two's train), 2 when the area is ready to be taken
+    int Settle(M68K &c, int frame) {
+        constexpr int kTrain = 8, kSeen = 16, kReady = 239, kMost = 480; // (239: the lamp of level one's middle area lit as in the pictures)
+        if (g_loaded == 0x13 && frame == kTrain) {
+            c.a[0] = 0x914CA0; // (the crowd's colours once the camera is past 4800, on the way into the ring)
+            c.a[1] = 0x01A6F8;
+            Run(c, 0x004796);
+            // (the far screen as far along as in the pictures, started over there)
+            SetRam16(0xFF8492, 1021);
+            SetRam8(0xFF848E, 0);
+        }
+        if (g_loaded == 0x10 && (frame == kTrain || frame == kSeen + 1)) { // (the far screen started over at the train, then back)
+            static uint16_t back = 0;
+            back = frame == kTrain ? Ram16(0xFF8492) : back;
+            SetRam16(0xFF8492, frame == kTrain ? 4542 : back); // (4542: the cars as far in as in the pictures)
+            SetRam8(0xFF848E, 0);
+        }
+        Run(c, 0x005676); // (the game's step without its enemies, bosses and items: the scenery's own)
+        if (g_loaded == 0x10 && frame >= kSeen) { // (the layers' order as the train leaves it: the platform's far end not in front)
+            SetRam16(0xFF806E, 0x138E);
+        }
+        if (g_loaded == 0x13) { // (the car's pictures were taken as the screen scrolled: their main screen 4 behind the map)
+            SetRam16(0xFF802A, static_cast<uint16_t>(Ram16(kCameraX) - 4));
+        }
+        if (g_loaded == 0x31) { // (the lift on its way: as far as it has come in the pictures the hand marks are drawn on)
+            SetRam16(0xFF802C, 29); // (the main screen's and the far screen's lines, as the step leaves them for the board)
+            SetRam16(0xFF8496, 7);
+        }
+        if (g_loaded == 0x10 && frame == kSeen) {
+            return 1;
+        }
+        return frame >= kReady && (Ram16(kCameraY) == g_down || frame >= kMost) ? 2 : 0; // (at rest: nothing shaking it)
+    }
+
     bool Tour(std::string &place, bool next) {
         const uint16_t step = Ram16(kStep);
         if (!FeatureOn("stage_tour") || !Ram8(0xFF1010) || (step != 6 && step != 0xE)) {
@@ -496,10 +690,8 @@ namespace {
         }
         place = "stage " + std::to_string(Ram8(0xFF80BE)) + " area " + std::to_string(Ram8(0xFF80BF)) + " camera " +
                 std::to_string(Ram16(0xFF8412)) + (step == 0xE ? " (bonus)" : "");
-        if (next && step == 6) { // (the game's own step to the next area)
-            SetRam16(kStep, 8);
-            SetRam16(kStep + 2, 0);
-            SetRam16(kStep + 4, 0);
+        if (next && step == 6) {
+            NextArea();
         }
         return true;
     }
@@ -563,6 +755,9 @@ namespace {
         if ((stage == 1 || stage == 3) && part == 0) { // (nor left of the stage's start: nothing is there)
             scene.stop = 1;
         }
+        // (level two's first two areas: the hand marks were drawn on pictures a passing train had shaken this far)
+        scene.rise = stage == 1 && part == 0 ? 3 : stage == 1 && part == 1 ? 1 : 0;
+        scene.passing = stage == 1 && part == 0; // (the train at the platform)
         if (stage == 6) {
             scene.body = 208; // (its body is on the farthest screen)
             scene.end = 392;  // (no further than the board's own screen on the right: past it the map is nothing)
@@ -648,6 +843,9 @@ namespace {
         while (scene.left > 0 && scene.left > scene.camera - kPast && !Filler(scene.left - 16)) {
             scene.left -= 16;
         }
+        while (scene.whole && scene.left < scene.camera + 368 && Filler(scene.left)) { // (the view at the map's start: blank there)
+            scene.left += 16;
+        }
         scene.right = (scene.camera + 384) & ~15;
         while (scene.right < scene.camera + 384 + kPast && !Filler(scene.right)) {
             scene.right += 16;
@@ -722,7 +920,8 @@ namespace {
             {4, 0, 0, 9216},    {5, 0, 0, 1920},    {5, 1, 5136, 9840}, {5, 2, 9984, 13248}, {7, 0, 0, 1024},
         };
         for (const auto &w : kShown) {
-            if (w.stage != stage || w.area != part) {
+            // (an export takes the layers to their ends: the bake holds its view by these columns itself, camera.js)
+            if (w.stage != stage || w.area != part || scene.whole) {
                 continue;
             }
             if (scene.camera >= w.first - 16) {
@@ -760,6 +959,12 @@ void RegisterHd2d(Game &g) {
     g.features.push_back({"hd2d", "Display", "HD-2D picture",
                           "The stages with depth, shadows and light. Drag with the mouse's button held to swing the camera; the wheel moves it back and forth, Shift and the wheel sets the depth, a middle click puts them back."});
     g.hd2d = ffight::Scene;
+    g.hd2dSettle = ffight::Settle;
+            g.hd2dCamera = ffight::CameraStops;
+            g.hd2dFree = ffight::FreeFloor;
+            g.hd2dChange = ffight::ChangeTile;
+            g.hd2dLoad = ffight::Load;
+            g.hd2dFarTile = ffight::FarTile;
     g.features.push_back({"stage_tour", "Display", "Stage tour",
                           "Walk the stages to look them over: every enemy drops in one hit, F8 writes a note with a picture, F10 goes to the next area."});
     g.tour = ffight::Tour;

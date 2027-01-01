@@ -29,6 +29,7 @@ public:
     }
     bool Open(SDL_GPUDevice *device, std::string &error);
     void Close();
+    void Buffers(); // (the layers' pixels, sized)
     SDL_GPUDevice *Device() const {
         return m_device;
     }
@@ -40,6 +41,12 @@ public:
     // The stage viewer's data for the area being played: its layers from end to end as they are drawn with, written
     // into `folder` as area_<stage>_<area>.js (game art: the folder stays on this computer)
     bool Export(cps2recomp::Machine &machine, const std::string &folder);
+    // Before an export, on every frame of an area with something going by (scene.passing): the fullest farthest screen
+    // seen is the one its export takes
+    void Watch(cps2recomp::Machine &machine);
+    // After the last export, the files that go with the areas: camera.js, limits.js and doorart.js (liftart.js is
+    // written with its area)
+    bool Finish(const std::string &folder);
     // The frame taken, drawn (`readouts`: 384 x 224, what the port draws over the picture; may be none)
     SDL_GPUTexture *Draw(SDL_GPUCommandBuffer *commands, const uint32_t *readouts);
 
@@ -83,6 +90,10 @@ private:
     std::vector<uint32_t> m_readouts; // (the last frame's, for Save)
     Uniforms m_uniforms = {};
     bool m_exporting = false;
+    std::map<int, std::string> m_limits;                        // (the areas exported: their lines of limits.js)
+    std::map<int, std::pair<std::vector<uint32_t>, std::vector<uint32_t>>> m_doors; // (by column: open door, post)
+    std::vector<uint32_t> m_far; // (Watch's fullest farthest screen)
+    size_t m_farFull = 0;
     int m_viewCamera = 0, m_left = 0, m_right = 0, m_place = 0; // (while exporting)
     std::vector<uint32_t> m_raw;                               // (the street before anything is cut out of it)
     cps2recomp::Hd2dScene m_last;                              // (the scene taken last)

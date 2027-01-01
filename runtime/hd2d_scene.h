@@ -64,6 +64,8 @@ struct Hd2dScene {
     float ambient[3] = {1.20f, 1.17f, 1.10f};             // the light all over
     std::vector<Hd2dActor> actors;
     bool whole = false; // (asked before the scene is: the area from end to end, for the stage viewer)
+    bool passing = false; // (something goes by on the farthest screen: an export keeps the fullest it saw of it)
+    int rise = 0;       // (lines an export takes the area's picture above where the board rests it: hand marks drawn so)
     // Side walls drawn slanting down the floor, stood up along their foot: the columns of the stage where each foot
     // leaves the back wall and where it ends, `sideFoot` the line it leaves at and `sideRun` how far down it goes
     std::vector<std::array<float, 4>> sides;

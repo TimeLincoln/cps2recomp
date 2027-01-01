@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <set>
 #include <fstream>
+#include <sstream>
 #include <zlib.h>
 
 #include <algorithm>
@@ -65,6 +66,43 @@ namespace {
         return true;
     }
 
+    // ... and only that scenery, without the readouts
+    bool OnlyScenery(int which, int column, int row, int at, uint16_t &code, uint16_t &attr) {
+        const int palette = attr & 0x1F;
+        if (which != 0 || palette == 2 || palette == 3 || palette == 4 || palette == 8 || palette == 31) {
+            return false;
+        }
+        code = 0x4420;
+        attr = 0;
+        return true;
+    }
+
+    // A door broken open: the map with the board's change laid on it; and one column of the far screen all the way across
+    struct {
+        bool (*under)(int x, int y, uint16_t &code, uint16_t &attributes) = nullptr; // (the stage's map)
+        int number = 0, column = 0;
+    } g_door;
+    bool DoorTile(int x, int y, uint16_t &code, uint16_t &attributes) {
+        return cps2recomp::TheGame().hd2dChange(g_door.number, x, y, code, attributes) || g_door.under(x, y, code, attributes);
+    }
+    bool PostTile(int which, int, int row, int, uint16_t &code, uint16_t &attributes) {
+        if (which != 2) {
+            return false;
+        }
+        cps2recomp::TheGame().hd2dFarTile(g_door.column, row * 32, code, attributes);
+        return true;
+    }
+
+    // Level three's doors that break open: their columns, the line its far jamb stands on, the columns of the opening
+    // (to `right` whole, from there to `end` only what is lit) and whether a post stands before them
+    struct Door {
+        int x0, x1, far, left, right, end;
+        bool post;
+        int place, change; // (the area it is broken through in; the board's scenery change that opens it)
+    };
+    constexpr Door kDoors[] = {{896, 1024, 160, 80, 128, 128, true, 0x20, 9}, {1632, 1760, 160, 80, 128, 128, true, 0x20, 10},
+                               {2128, 2256, 176, 48, 87, 96, false, 0x22, 11}};
+
     // One layer of the frame by itself, `side` columns more on each side: its pixels solid, the rest clear
     void Alone(const NativeVideo::FrameData &frame, const Raster &raster, int layer, int side, std::vector<uint32_t> &drawn, uint32_t *out,
                int pitch, bool over = false, bool front = false, bool all = false) {
@@ -97,6 +135,15 @@ namespace {
     }
 }
 
+void Hd2d::Buffers() {
+    m_skyPixels.assign(W * H, 0);
+    m_streetPixels.assign(kColumns * H, 0);
+    m_actorPixels.assign(static_cast<size_t>(W) * H * 16, 0);
+    m_panelPixels.assign(W * H, 0);
+    m_restPixels.assign(kColumns * H, 0);
+    m_cutPixels.assign(static_cast<size_t>(kColumns) * H * kBands, 0);
+}
+
 bool Hd2d::Open(SDL_GPUDevice *device, std::string &error) {
     Close();
     m_device = device;
@@ -115,12 +162,7 @@ bool Hd2d::Open(SDL_GPUDevice *device, std::string &error) {
         Close();
         return false;
     }
-    m_skyPixels.assign(W * H, 0);
-    m_streetPixels.assign(kColumns * H, 0);
-    m_actorPixels.assign(static_cast<size_t>(W) * H * 16, 0);
-    m_panelPixels.assign(W * H, 0);
-    m_restPixels.assign(kColumns * H, 0);
-    m_cutPixels.assign(static_cast<size_t>(kColumns) * H * kBands, 0);
+    Buffers();
     m_area = -1;
     return true;
 }
@@ -422,6 +464,17 @@ bool Hd2d::Take(cps2recomp::Machine &machine) {
     const int camera = m_exporting ? m_viewCamera : scene.camera + lag;
     m_last = scene;
     const Raster &raster = *frame.raster;
+    static std::vector<cps2recomp::native_video::Layers> lines;
+    if (m_exporting) { // (the street layer scrolled to the view asked, so that the map is read where it is looked at)
+        lines.assign(frame.layers, frame.layers + H);
+        for (cps2recomp::native_video::Layers &line : lines) {
+            line.scroll[1][0] = static_cast<uint16_t>(line.scroll[1][0] + camera - scene.camera);
+            for (auto &screen : line.scroll) {
+                screen[1] = static_cast<uint16_t>(screen[1] - scene.rise);
+            }
+        }
+        frame.layers = lines.data();
+    }
     g_mapTop = (frame.layers[100].scroll[1][1] + Video::kFirstLine) & 1023;
     if (scene.flat) {
         std::fill(m_skyPixels.begin(), m_skyPixels.end(), 0);
@@ -429,14 +482,6 @@ bool Hd2d::Take(cps2recomp::Machine &machine) {
         Alone(frame, raster, 3, 0, m_drawn, m_skyPixels.data(), W);
     }
     // the street, past the screen's edges too: black beyond the section's ends
-    static std::vector<cps2recomp::native_video::Layers> lines;
-    if (m_exporting) { // (the street layer scrolled to the view asked, so that the map is read where it is looked at)
-        lines.assign(frame.layers, frame.layers + H);
-        for (cps2recomp::native_video::Layers &line : lines) {
-            line.scroll[1][0] = static_cast<uint16_t>(line.scroll[1][0] + camera - scene.camera);
-        }
-        frame.layers = lines.data();
-    }
     g_map = {scene.tile, camera, kSide + frame.options.scroll[1], m_exporting};
     std::fill(m_streetPixels.begin(), m_streetPixels.end(), 0);
     if (scene.flat) {
@@ -1160,7 +1205,76 @@ std::string PngAddress(const std::vector<uint32_t> &pixels, int w, int h) {
 
 } // namespace
 
+void Hd2d::Watch(cps2recomp::Machine &machine) {
+    Buffers();
+    m_exporting = true;
+    cps2recomp::Hd2dScene scene;
+    if (cps2recomp::TheGame().hd2d(scene) && scene.passing) {
+        m_viewCamera = scene.camera;
+        if (Take(machine)) {
+            const size_t full = static_cast<size_t>(std::count_if(m_skyPixels.begin(), m_skyPixels.end(), [](uint32_t p) { return p >> 24; }));
+            if (full > m_farFull) {
+                m_farFull = full;
+                m_far = m_skyPixels;
+            }
+        }
+    }
+    m_exporting = false;
+    m_area = -1;
+}
+
+bool Hd2d::Finish(const std::string &folder) {
+    const cps2recomp::Game &game = cps2recomp::TheGame();
+    std::ofstream camera(std::filesystem::u8path(folder + "/camera.js"), std::ios::binary);
+    std::ofstream limits(std::filesystem::u8path(folder + "/limits.js"), std::ios::binary);
+    std::ofstream doors(std::filesystem::u8path(folder + "/doorart.js"), std::ios::binary);
+    camera << "const CAMERA = {";
+    limits << "const LIMITS = {";
+    const char *comma = "";
+    for (const auto &[place, line] : m_limits) {
+        int from = 0, to = 0;
+        game.hd2dCamera(place, from, to);
+        const std::string name = std::to_string(place / 16) + "_" + std::to_string(place % 16);
+        camera << comma << (*comma ? " " : "") << "'" << name << "': [" << from << ", " << to << "]";
+        limits << comma << "\"" << name << "\":" << line;
+        comma = ",";
+    }
+    camera << "};\n";
+    limits << "};\n";
+    doors << "const DOORART = {";
+    comma = "";
+    for (const Door &door : kDoors) {
+        const auto found = m_doors.find(door.x0);
+        if (found == m_doors.end()) {
+            continue;
+        }
+        std::vector<uint32_t> open = found->second.first, view(open.size(), 0);
+        const int n = door.x1 - door.x0;
+        // (the opening is a hole: what the game paints inside it goes on the wall behind, not on the door)
+        for (int x = door.left; x < door.end; x++) {
+            for (int y = 80; y < x / 2 + door.far - 8; y++) {
+                const size_t i = static_cast<size_t>(y) * n + x;
+                if (x >= door.right && y < 176 && (open[i] & 255) <= 150) {
+                    continue;
+                }
+                view[i] = open[i];
+                open[i] &= 0x00FFFFFF;
+            }
+        }
+        doors << comma << "\"" << door.x0 << "\":{\"open\":\"" << PngAddress(open, n, H) << "\",\"view\":\""
+              << PngAddress(view, n, H) << "\"";
+        if (door.post) {
+            doors << ",\"post\":\"" << PngAddress(found->second.second, 32, H) << "\"";
+        }
+        doors << "}";
+        comma = ",";
+    }
+    doors << "};\n";
+    return camera && limits && doors && m_doors.size() == std::size(kDoors);
+}
+
 bool Hd2d::Export(cps2recomp::Machine &machine, const std::string &folder) {
+    Buffers(); // (with no device opened too)
     m_exporting = true;
     m_viewCamera = 0;
     bool ok = Take(machine) && !m_last.flat;
@@ -1183,7 +1297,7 @@ bool Hd2d::Export(cps2recomp::Machine &machine, const std::string &folder) {
             at = m_last;
             u = m_uniforms;
             if (sky.empty()) {
-                sky = m_skyPixels;
+                sky = m_far.empty() ? m_skyPixels : m_far;
             }
             walls.insert(at.sides.begin(), at.sides.end());
             for (const cps2recomp::Hd2dLight &l : at.lights) {
@@ -1299,11 +1413,111 @@ bool Hd2d::Export(cps2recomp::Machine &machine, const std::string &folder) {
             }
             out << "]});\n";
             ok = static_cast<bool>(out);
+            // limits.js: the floor's shapes column by column, and in each the lines that can be stood on
+            const cps2recomp::Game &game = cps2recomp::TheGame();
+            std::ostringstream limits, far, near;
+            limits << "{\"origin\":" << origin << ",\"width\":" << width << ",\"top\":" << top << ",\"t\":[";
+            std::vector<int> column(H / 16 + 1);
+            std::vector<uint8_t> free(H);
+            for (int x = 0; x < width; x++) {
+                if (!(x & 15)) {
+                    limits << (x ? "," : "") << "[";
+                    for (int row = 0; row <= H / 16; row++) {
+                        uint16_t code = 0, attributes = 0;
+                        at.tile(origin + x, ((top & ~15) + row * 16) & 1023, code, attributes);
+                        column[row] = attributes >> 10;
+                        limits << (row ? "," : "") << column[row];
+                    }
+                    limits << "]";
+                }
+                for (int line = 0; line < H; line++) {
+                    const int m = (top + line) & 1023;
+                    free[line] = game.hd2dFree(column[((m - (top & ~15)) & 1023) >> 4], origin + x, ~m & 15);
+                }
+                int back = H - 1, front = H - 1;
+                while (back >= 0 && !free[back]) {
+                    back--;
+                }
+                front = back; // (the lowest line stood on; the farthest reachable from it without a gap)
+                while (back > 0 && free[back - 1]) {
+                    back--;
+                }
+                far << (x ? "," : "") << back;
+                near << (x ? "," : "") << front;
+            }
+            limits << "],\"far\":[" << far.str() << "],\"near\":[" << near.str() << "]}";
+            m_limits[place] = limits.str();
+            for (const Door &door : kDoors) {
+                static NativeVideo::FrameData frame;
+                if (door.place != place || !machine.nativeVideo.ShownFrame(frame)) {
+                    continue;
+                }
+                const int n = door.x1 - door.x0, camera = door.x0 - 64;
+                auto &[open, post] = m_doors[door.x0];
+                std::vector<uint32_t> screen(static_cast<size_t>(W) * H, 0);
+                std::vector<cps2recomp::native_video::Layers> lines(frame.layers, frame.layers + H);
+                for (cps2recomp::native_video::Layers &line : lines) {
+                    line.scroll[1][0] = static_cast<uint16_t>(line.scroll[1][0] + camera - at.camera);
+                }
+                frame.layers = lines.data();
+                g_door = {at.tile, door.change, door.x1 + 256}; // (the last: the post's column on the far screen)
+                g_map = {DoorTile, camera, frame.options.scroll[1], true};
+                Alone(frame, *frame.raster, 2, 0, m_drawn, screen.data(), W, false, true, true);
+                open.assign(static_cast<size_t>(n) * H, 0);
+                for (int y = 0; y < H; y++) {
+                    for (int x = 0; x < n; x++) {
+                        const uint32_t p = screen[static_cast<size_t>(y) * W + 64 + x];
+                        open[static_cast<size_t>(y) * n + x] = p >> 24 ? p | 0xFF000000u : 0;
+                    }
+                }
+                if (door.post) {
+                    frame.options.tile = PostTile;
+                    frame.options.tileAll = true;
+                    Alone(frame, *frame.raster, 3, 0, m_drawn, screen.data(), W);
+                    // (the column's tiles fall where the far screen's fine scroll puts them)
+                    const int phase = (lines[0].scroll[2][0] + Video::kFirstColumn - frame.options.scroll[2]) & 31;
+                    post.assign(static_cast<size_t>(32) * H, 0);
+                    for (int y = 0; y < H; y++) {
+                        std::copy_n(&screen[static_cast<size_t>(y) * W + ((32 - phase) & 31)], 32, &post[static_cast<size_t>(y) * 32]);
+                    }
+                }
+            }
+            if (place == 0x31) { // liftart.js: level four's lift, built of the text layer
+                static NativeVideo::FrameData frame;
+                std::vector<uint32_t> lift(static_cast<size_t>(W) * H, 0);
+                if (machine.nativeVideo.ShownFrame(frame)) {
+                    frame.options.tile = OnlyScenery;
+                    frame.options.tileAll = true;
+                    Alone(frame, *frame.raster, 1, 0, m_drawn, lift.data(), W);
+                }
+                // (between the posts, over the back rail, is only the hand that says go on: it is no part of the lift)
+                for (int y = 0; y < 100; y++) {
+                    std::fill(&lift[static_cast<size_t>(y) * W + 44], &lift[static_cast<size_t>(y) * W + 340], 0u);
+                }
+                // (the tops of the two tall posts and their rails are objects, in the picture's top corners)
+                std::vector<uint32_t> tops(lift.size(), 0);
+                if (machine.nativeVideo.ShownFrame(frame)) {
+                    Alone(frame, *frame.raster, 0, 0, m_drawn, tops.data(), W);
+                }
+                for (int y = 0; y < 64; y++) {
+                    for (int x = 0; x < W; x += x == 43 ? 297 : 1) {
+                        const size_t i = static_cast<size_t>(y) * W + x;
+                        lift[i] = tops[i] >> 24 ? tops[i] : lift[i];
+                    }
+                }
+                std::ofstream art(std::filesystem::u8path(folder + "/liftart.js"), std::ios::binary);
+                art << "const LIFTART = '" << PngAddress(lift, W, H) << "';\n";
+                ok = ok && static_cast<bool>(art);
+            }
             fprintf(stderr, "stage viewer: area %s, %d columns, %zu layers\n", name.c_str(), width, cuts.size());
         }
     }
     m_exporting = false;
     m_area = -1;
+    if (ok) {
+        m_far.clear();
+        m_farFull = 0;
+    }
     return ok;
 }
 

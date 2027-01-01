@@ -30,6 +30,7 @@
 #include "gpu_picture.h"
 #include "../runtime/spare.h"
 #include "../runtime/guest.h"
+#include "hd2d/make.h"
 #include "port.h"
 #include "controls.h"
 #include "state_file.h"
@@ -7572,6 +7573,8 @@ bool ParseArgs(int argc, char **argv, port::Options &o) {
             o.romSet = next();
         } else if (a == "--make-side-art") {
             o.sideArtOut = next();
+        } else if (a == "--hd2d-export") {
+            o.hd2dExportOut = next();
         } else if (a == "--art-scan") {
             o.artScanOut = next();
         } else if (a == "--make-side-art-here") {
@@ -8096,6 +8099,12 @@ int main(int argc, char **argv) {
     if (!p.opt.artScanOut.empty()) {
         StartArtScan(p);
     }
+    if (!p.opt.hd2dExportOut.empty()) { // (unseen, on a new board: nothing of the player's read or kept)
+        p.opt.headless = p.opt.mute = p.opt.unthrottled = true;
+        p.opt.settingsPath.clear();
+        p.opt.eepromPath.clear();
+        p.opt.features = "hd2d";
+    }
     if (!p.opt.sideArtOut.empty()) {
         if (const int code = StartSideArt(p); code >= 0) {
             return code;
@@ -8154,6 +8163,11 @@ int main(int argc, char **argv) {
             }
         }
         return 0;
+    }
+    if (!p.opt.hd2dExportOut.empty()) {
+        const int areas = port::Hd2dExportAreas(*p.machine, p.opt.hd2dExportOut);
+        printf("HD-2D: %d areas in %s\n", areas, p.opt.hd2dExportOut.c_str());
+        return areas ? 0 : 1;
     }
     if (p.opt.online && !p.StartOnline(error)) {
         SayFailed(p.opt, error);

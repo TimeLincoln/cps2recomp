@@ -297,6 +297,15 @@ function fill(from, to, w, h, gap, bad, part = () => 0) {
   }
 }
 
+// A gap the camera can see is filled only from columns it can see: past a section's ends the game's maps hold anything
+function fillSeen(from, to, w, h, gap, bad, part) {
+  fill(from, to, w, h, gap, bad, part);
+  const [first, last] = CAMERA[area.name], unseen = k => k % w + area.origin < first || k % w + area.origin >= last;
+  const seen = Uint8ClampedArray.from(to), inView = Uint8Array.from(gap, (v, k) => v && !unseen(k) ? 1 : 0);
+  fill(from, seen, w, h, inView, Uint8Array.from(bad, (v, k) => v || unseen(k) ? 1 : 0), part);
+  for (let k = 0; k < w * h; k++) if (inView[k] && part(k % w, k / w | 0)) to.set(seen.subarray(k * 4, k * 4 + 4), k * 4);    // (the ground)
+}
+
 // the art with what is marked taken out, the gaps filled from beside them; and each marked piece by itself
 // The buildings' tops: rows -(rise + 6) to -1 of the art, in the area's columns. A course of bricks is 8 rows and sits 8
 // columns over from the one below; a brick is 16 columns
@@ -379,7 +388,7 @@ async function split() {
   const marked = Uint8Array.from(marks.mask, id => id ? 1 : 0);
   const lineIn = Float64Array.from({length: w}, (_, x) => wallAt(x + area.origin + 0.5));   // (once a column: asked for at every pixel, it took most of a minute on level 6)
   const part = (x, y) => y < lineIn[x] ? 0 : 1;                                             // wall above its line, floor below
-  fill(d, back.data, w, H, marked, marked, part);
+  fillSeen(d, back.data, w, H, marked, marked, part);
   for (let i = 0; i < marked.length; i++) if (marked[i] && back.data[i * 4 + 3] === 254) back.data[i * 4 + 3] = 255;
   // (a cut-out drawn wider than what is painted in it hides nothing there: the wall stays open, the far screen behind.
   // The ring's lights, marked 38 columns past their art on each side, had a wall made up round them)

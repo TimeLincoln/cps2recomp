@@ -286,6 +286,27 @@ function startingCuts(area, marks) {
   if (area.name === '0_1') addBasement(area, marks);
   if (area.name === '0_2') { addBasement(area, marks); addStreet(area, marks); addFences(area, marks); }
 }
+// The stairwell beside each gate of level 1's first alley, where no one walks: it lies flat as the pavement does, and only
+// its railings and posts stand (their yellow): the side one (its end post, its bars), the far one (the pipe on the wall
+// above it stays), the corner post. No wall goes up round it.
+const STAIRWELLS = {
+  '0_0': {from: 1242, to: 1392, posts: [[188, box(1266, 56, 1277, 190)], [195, box(1277, 56, 1296, 198)],
+    [190, [[1306, 56], [1340, 56], [1340, 125], [1392, 125], [1392, 196], [1306, 196]]], [202, box(1296, 56, 1306, 202)]]},
+  '0_2': {from: 2304, to: 2430, posts: [[188, box(2419, 56, 2430, 190)], [195, box(2399, 56, 2419, 198)],
+    [190, [[2389, 56], [2352, 56], [2352, 125], [2304, 125], [2304, 196], [2389, 196]]], [202, box(2389, 56, 2399, 202)]]},
+};
+const yellow = (r, g, b) => r > b + 30 && g > b + 20;
+function openStairwell(area, marks) {
+  const {from, to, posts} = STAIRWELLS[area.name], w = area.width;
+  for (const p of marks.planes) if (p.points.every(c => c[0] >= from && c[0] <= to)) p.off = true;
+  // the wall pieces that stood there go back into the street
+  const walls = new Set(marks.pieces.filter(p => p.kind === 'wall').map(p => p.id));
+  marks.mask.forEach((id, at) => { const x = at % w + area.origin; if (walls.has(id) && (x < from || x >= to)) walls.delete(id); });
+  marks.mask.forEach((id, at) => { if (walls.has(id)) marks.mask[at] = 0; });
+  marks.pieces = marks.pieces.filter(p => !walls.has(p.id));
+  for (const [foot, poly] of posts) cutOut(area, marks, poly, foot, yellow);
+  marks.stairwells = true;
+}
 function surfaces(area, marks) {
   if (!marks.planes) marks.planes = area.sides.filter(s => Math.abs(s[2]) < 1000).map(([inner, outer, foot, run]) => {
     const l0 = Math.abs(foot), l1 = Math.min(H, l0 + Math.abs(run));
@@ -425,6 +446,7 @@ function surfaces(area, marks) {
     marks.flatStreet = true;
   }
   marks.back = Math.min(...marks.line.map(p => p[1]));
+  if (!marks.stairwells && STAIRWELLS[area.name]) openStairwell(area, marks);
   return marks;
 }
 // A section's art. Section 3 of level 1 sees the basement from outside it, the game putting the room's far end on the far
@@ -453,10 +475,10 @@ async function artOf(area) {
 async function loadMarks(area) {
   await artOf(area);
   const kept = localStorage.getItem('marks:' + area.name);
-  if (kept) { const m = JSON.parse(kept); if (m.width === area.width) return surfaces(area, {pieces: m.pieces, mask: unpackRuns(m.runs, area.width * H), planes: m.planes, fence: m.fence, back: m.back, added: m.added, span: m.span, more: m.more, fences: m.fences, measured: m.measured, line: m.line, mirrored: m.mirrored, ring: m.ring, shared: m.shared, walls: m.walls, met: m.met, crowd: m.crowd, doors: m.doors, doorsAll: m.doorsAll, sixDoors: m.sixDoors, flatStreet: m.flatStreet, ropes: m.ropes, stairs: m.stairs}); }
+  if (kept) { const m = JSON.parse(kept); if (m.width === area.width) return surfaces(area, {pieces: m.pieces, mask: unpackRuns(m.runs, area.width * H), planes: m.planes, fence: m.fence, back: m.back, added: m.added, span: m.span, more: m.more, fences: m.fences, measured: m.measured, line: m.line, mirrored: m.mirrored, ring: m.ring, shared: m.shared, walls: m.walls, met: m.met, crowd: m.crowd, doors: m.doors, doorsAll: m.doorsAll, sixDoors: m.sixDoors, flatStreet: m.flatStreet, ropes: m.ropes, stairs: m.stairs, stairwells: m.stairwells}); }
   return surfaces(area, await marksFromCuts(area));
 }
-const packed = (area, marks) => ({width: area.width, origin: area.origin, pieces: marks.pieces, planes: marks.planes, fence: marks.fence, back: marks.back, added: marks.added, span: marks.span, more: marks.more, fences: marks.fences, measured: marks.measured, line: marks.line, mirrored: marks.mirrored, ring: marks.ring, shared: marks.shared, walls: marks.walls, met: marks.met, crowd: marks.crowd, doors: marks.doors, doorsAll: marks.doorsAll, sixDoors: marks.sixDoors, flatStreet: marks.flatStreet, ropes: marks.ropes, stairs: marks.stairs, runs: packRuns(marks.mask)});
+const packed = (area, marks) => ({width: area.width, origin: area.origin, pieces: marks.pieces, planes: marks.planes, fence: marks.fence, back: marks.back, added: marks.added, span: marks.span, more: marks.more, fences: marks.fences, measured: marks.measured, line: marks.line, mirrored: marks.mirrored, ring: marks.ring, shared: marks.shared, walls: marks.walls, met: marks.met, crowd: marks.crowd, doors: marks.doors, doorsAll: marks.doorsAll, sixDoors: marks.sixDoors, flatStreet: marks.flatStreet, ropes: marks.ropes, stairs: marks.stairs, stairwells: marks.stairwells, runs: packRuns(marks.mask)});
 const saveMarks = (area, marks) => localStorage.setItem('marks:' + area.name, JSON.stringify(packed(area, marks)));
 
 // Level 1's opening fence as the 3D view has it (its shader's sums, on the art's pixels), for the editor to show: the
